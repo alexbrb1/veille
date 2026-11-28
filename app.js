@@ -32,14 +32,18 @@ async function nuage(fn, args) {
 let horsLigne = false;
 async function envoyer() {
   if (!BASE || !P || !codes[P.nom]) return;
-  try { await nuage('veille_ecrire', { p_nom: P.nom, p_code: codes[P.nom], p_donnees: P, p_acces: CODE }); horsLigne = false; }
-  catch { if (!horsLigne) bulle('Hors ligne : ta progression reste sur cet appareil, elle sera envoyée dès que possible.'); horsLigne = true; }
+  let etat = 'reseau';
+  try { etat = await nuage('veille_ecrire', { p_nom: P.nom, p_code: codes[P.nom], p_donnees: P, p_acces: CODE }); } catch { /* pas de réseau */ }
+  if (etat !== 'ok' && !horsLigne) bulle(etat === 'reseau' ? 'Hors ligne : ta progression reste sur cet appareil, elle sera envoyée dès que possible.'
+    : 'Sauvegarde en ligne refusée : ta progression reste sur cet appareil. Reviens à ton profil pour vérifier ton code.');
+  horsLigne = etat !== 'ok';
 }
 // Prend la version en ligne si elle est plus récente (vrai dans ce cas), sinon envoie celle de l'appareil.
 async function accorder() {
   if (!BASE || !P || !codes[P.nom]) return false;
   try {
-    const d = await nuage('veille_lire', { p_nom: P.nom, p_code: codes[P.nom] });
+    const { etat, donnees: d } = await nuage('veille_lire', { p_nom: P.nom, p_code: codes[P.nom] });
+    if (etat !== 'ok' && etat !== 'absent') return false; // code refusé : on n'écrase rien
     if ((d?.maj || 0) > (P.maj || 0)) { P = { ...vide(), ...d, nom: P.nom }; poser(); return true; }
     if ((P.maj || 0) > (d?.maj || 0)) envoyer();
   } catch { /* hors ligne : on garde la version de l'appareil */ }
@@ -142,8 +146,11 @@ function ecranProfils() {
     let enLigne = null; // la progression déjà enregistrée en ligne sous ce prénom, s'il y en a une
     if (BASE) {
       if (perso.length < 4) return refuser("Choisis un code personnel d'au moins 4 caractères.");
-      try { enLigne = await nuage('veille_lire', { p_nom: nom, p_code: perso }); }
-      catch (x) { return refuser(x.message === 'code' ? "Ce prénom existe déjà avec un autre code personnel. Vérifie ton code, ou ajoute une initiale si ce n'est pas toi." : 'Connexion impossible. Réessaie dans un instant.'); }
+      let r;
+      try { r = await nuage('veille_lire', { p_nom: nom, p_code: perso }); } catch { return refuser('Connexion impossible. Réessaie dans un instant.'); }
+      if (r.etat === 'bloque') return refuser("Trop d'essais sur ce prénom. Réessaie dans un quart d'heure.");
+      if (r.etat === 'code') return refuser("Ce prénom existe déjà avec un autre code personnel. Vérifie ton code, ou ajoute une initiale si ce n'est pas toi.");
+      enLigne = r.donnees;
     }
     if (!enLigne && $('#code').value.trim().toUpperCase() !== CODE) {
       $('#code').select();
