@@ -1,6 +1,8 @@
 -- Veille : sauvegarde en ligne de la progression (Supabase / Postgres).
 -- Une ligne par profil. La table n'est lisible par personne directement :
--- tout passe par veille_lire et veille_ecrire, qui exigent le code personnel du profil.
+-- tout passe par veille_lire et veille_ecrire, qui exigent le code personnel du profil, et ces fonctions
+-- ne sont appelables que par la fonction serveur supabase/functions/veille : un appelant direct pourrait
+-- faire annuler la transaction qui compte les codes faux.
 -- Les fonctions rendent un état au lieu de lever une erreur : une erreur annulerait le compteur d'échecs.
 create extension if not exists pgcrypto with schema extensions;
 
@@ -61,20 +63,7 @@ begin
   return e;
 end $$;
 
+-- Aucun accès direct depuis le navigateur : seule la fonction serveur (rôle service_role) appelle ces fonctions.
 revoke all on function public.veille_verifier(text, text), public.veille_lire(text, text),
   public.veille_ecrire(text, text, jsonb, text) from public, anon, authenticated;
-grant execute on function public.veille_lire(text, text), public.veille_ecrire(text, text, jsonb, text) to anon;
-
--- Garde-fou avant chaque requête de l'API : refuse les en-têtes qui peuvent faire annuler la transaction
--- après coup (Prefer, réponse « singulière »), pour que le compteur d'échecs ne puisse pas être effacé.
-create or replace function public.veille_garde() returns void
-language plpgsql set search_path = '' as $$
-declare h json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
-begin
-  if coalesce(h->>'prefer', '') <> '' or coalesce(h->>'accept', '') ilike '%vnd.pgrst%' then
-    raise exception 'refus' using errcode = '22023';
-  end if;
-end $$;
-grant execute on function public.veille_garde() to anon;
-alter role authenticator set pgrst.db_pre_request = 'public.veille_garde';
-notify pgrst, 'reload config';
+grant execute on function public.veille_lire(text, text), public.veille_ecrire(text, text, jsonb, text) to service_role;

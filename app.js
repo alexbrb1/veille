@@ -11,7 +11,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const memo = () => M.memo || 'Formulaire'; // nom du panneau F : « Formulaire » en maths, « Mémo » ailleurs
 
 /* ---------- Sauvegarde : dans le navigateur (une entrée par profil), et en ligne si BASE est renseignée ---------- */
-const BASE = '', CLE = ''; // adresse du projet Supabase et sa clé publique (faite pour être lue dans le code) ; vides : tout reste sur l'appareil
+const BASE = ''; // adresse de la fonction de sauvegarde (supabase/functions/veille) ; vide : tout reste sur l'appareil
 const lireJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 let profils = lireJSON('veille.profils', []);
 const codes = lireJSON('veille.codes', {}); // code personnel de chaque profil, gardé sur cet appareil
@@ -22,18 +22,17 @@ const poser = () => localStorage.setItem('veille.p.' + P.nom, JSON.stringify(P))
 function sauver() { P.maj = Date.now(); poser(); clearTimeout(sauver.t); sauver.t = setTimeout(envoyer, 1500); }
 function charger(nom) { P = { ...vide(), ...lireJSON('veille.p.' + nom, {}), nom }; }
 
-async function nuage(fn, args) {
-  const r = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: 'POST', signal: AbortSignal.timeout(6000),
-    headers: { apikey: CLE, Authorization: 'Bearer ' + CLE, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'reseau');
-  return r.status === 204 ? null : r.json();
+async function nuage(corps) { // rend toujours { etat, ... }
+  const r = await fetch(BASE, { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  if (!r.ok) throw new Error('reseau');
+  return r.json();
 }
 // ponytail: le dernier enregistrement gagne, profil entier. Fusionner notion par notion si deux appareils servent vraiment en même temps.
 let horsLigne = false;
 async function envoyer() {
   if (!BASE || !P || !codes[P.nom]) return;
   let etat = 'reseau';
-  try { etat = await nuage('veille_ecrire', { p_nom: P.nom, p_code: codes[P.nom], p_donnees: P, p_acces: CODE }); } catch { /* pas de réseau */ }
+  try { etat = (await nuage({ action: 'ecrire', nom: P.nom, code: codes[P.nom], donnees: P, acces: CODE })).etat; } catch { /* pas de réseau */ }
   if (etat !== 'ok' && !horsLigne) bulle(etat === 'reseau' ? 'Hors ligne : ta progression reste sur cet appareil, elle sera envoyée dès que possible.'
     : 'Sauvegarde en ligne refusée : ta progression reste sur cet appareil. Reviens à ton profil pour vérifier ton code.');
   horsLigne = etat !== 'ok';
@@ -42,7 +41,7 @@ async function envoyer() {
 async function accorder() {
   if (!BASE || !P || !codes[P.nom]) return false;
   try {
-    const { etat, donnees: d } = await nuage('veille_lire', { p_nom: P.nom, p_code: codes[P.nom] });
+    const { etat, donnees: d } = await nuage({ action: 'lire', nom: P.nom, code: codes[P.nom] });
     if (etat !== 'ok' && etat !== 'absent') return false; // code refusé : on n'écrase rien
     if ((d?.maj || 0) > (P.maj || 0)) { P = { ...vide(), ...d, nom: P.nom }; poser(); return true; }
     if ((P.maj || 0) > (d?.maj || 0)) envoyer();
@@ -147,7 +146,7 @@ function ecranProfils() {
     if (BASE) {
       if (perso.length < 6) return refuser("Choisis un code personnel d'au moins 6 caractères.");
       let r;
-      try { r = await nuage('veille_lire', { p_nom: nom, p_code: perso }); } catch { return refuser('Connexion impossible. Réessaie dans un instant.'); }
+      try { r = await nuage({ action: 'lire', nom, code: perso }); } catch { return refuser('Connexion impossible. Réessaie dans un instant.'); }
       if (r.etat === 'bloque') return refuser("Trop d'essais sur ce prénom. Réessaie dans un quart d'heure.");
       if (r.etat === 'code') return refuser("Ce prénom existe déjà avec un autre code personnel. Vérifie ton code, ou ajoute une initiale si ce n'est pas toi.");
       enLigne = r.donnees;
