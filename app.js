@@ -11,7 +11,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const memo = () => M.memo || 'Formulaire'; // nom du panneau F : « Formulaire » en maths, « Mémo » ailleurs
 
 /* ---------- Sauvegarde : dans le navigateur (une entrée par profil), et en ligne si BASE est renseignée ---------- */
-const BASE = ''; // adresse de la fonction de sauvegarde (supabase/functions/veille) ; vide : tout reste sur l'appareil
+const BASE = 'https://qmhcyoobkywvkgwnlhmf.supabase.co/functions/v1/veille'; // adresse de la fonction de sauvegarde (supabase/functions/veille) ; vide : tout reste sur l'appareil
 const lireJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 let profils = lireJSON('veille.profils', []);
 const codes = lireJSON('veille.codes', {}); // code personnel de chaque profil, gardé sur cet appareil
