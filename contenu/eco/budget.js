@@ -1,0 +1,1094 @@
+// Unité 14 : chômage et politique fiscale (séances 10 et 11).
+// Sources : diapositives « Unité 14 » du cours (vocabulaire et notations du prof), manuel CORE L'Économie, unité 14.
+import { fr, tirer } from '../../outils.js';
+const r = String.raw;
+
+/* ---------- Graphiques du modèle du multiplicateur ---------- */
+const D45 = { f: x => x, nom: '45° : Y = AD' };
+const AXES = ['Production (revenu) Y', 'Demande agrégée AD'];
+
+// Fonction de consommation : c0 déplace la droite, c1 change sa pente.
+const visConso = {
+  type: 'courbe', x: [0, 100], y: [0, 130], axes: ['Revenu Y', 'Consommation C'],
+  courbes: [{ f: (x, p) => p.c0 + p.c1 * x, nom: 'C = c₀ + c₁Y', nomDessous: true }],
+  params: [
+    { id: 'c0', nom: 'consommation autonome $c_0$', min: 0, max: 40, pas: 5, val: 20 },
+    { id: 'c1', nom: 'PMC $c_1$', min: .1, max: .9, pas: .1, val: .6 }],
+  point: { x: 50, pas: 10 },
+  lecture: ({ x, y, p }) => r`Revenu $Y = ${fr(x, 0)}$ : $C = ${fr(p.c0)} + ${fr(p.c1)} \times ${fr(x, 0)} = ${fr(y, 1)}$<small>10 de revenu en plus font monter la consommation de $${fr(10 * p.c1, 1)}$</small>`,
+};
+
+// AD = C + I : ajouter l'investissement déplace la droite de consommation vers le haut.
+const visComposantes = {
+  type: 'courbe', x: [0, 24], y: [0, 24], axes: AXES,
+  courbes: [
+    { f: (x, p) => 2 + p.I + .6 * x, nom: 'AD = C + I' },
+    { f: x => 2 + .6 * x, nom: 'C = c₀ + c₁Y', nomDessous: true, pointille: true },
+    D45],
+  params: [{ id: 'I', nom: 'investissement $I$', min: 0, max: 5, pas: .5, val: 2 }],
+  lecture: ({ p }) => r`La droite AD part de $c_0 + I = 2 + ${fr(p.I)} = ${fr(2 + p.I)}$<small>Sa pente reste $c_1 = 0{,}6$ : elle est parallèle à la droite de consommation (en pointillé)</small>`,
+};
+
+// Équilibre du marché des produits, avec c0 = 2.
+const visEquilibre = {
+  type: 'courbe', x: [0, 32], y: [0, 32], axes: AXES,
+  courbes: [{ f: (x, p) => 2 + p.I + p.c1 * x, nom: 'AD = c₀ + c₁Y + I', nomDessous: true }, D45],
+  params: [
+    { id: 'c1', nom: 'PMC $c_1$', min: .5, max: .8, pas: .05, val: .6 },
+    { id: 'I', nom: 'investissement $I$', min: 1, max: 4, pas: .5, val: 2 }],
+  reperes: p => { const y = (2 + p.I) / (1 - p.c1); return [{ x: y, y, nom: 'A', dessus: true }]; },
+  lecture: ({ p }) => r`Équilibre A : $Y = \dfrac{c_0 + I}{1 - c_1} = \dfrac{${fr(2 + p.I)}}{${fr(1 - p.c1)}} = ${fr((2 + p.I) / (1 - p.c1), 1)}$<small>AD part de $c_0 + I = ${fr(2 + p.I)}$ et monte avec une pente de $${fr(p.c1)}$</small>`,
+};
+
+// Les tours successifs après une baisse de l'investissement de 1,5 milliard.
+const visTours = {
+  type: 'suite', n: [1, 12], y: [0, 8], choisi: 1, axes: ['Tours', 'Baisse cumulée de Y'],
+  u: (n, p) => 1.5 * (1 - p.c1 ** n) / (1 - p.c1),
+  limite: p => 1.5 / (1 - p.c1),
+  params: [{ id: 'c1', nom: 'PMC $c_1$', min: .5, max: .8, pas: .05, val: .6 }],
+  lecture: ({ n, u, p }) => r`Après ${n} tour${n > 1 ? 's' : ''} : baisse cumulée de la production $= ${fr(u, 2)}$ (milliards d'euros)<small>Limite (trait pointillé) : $1{,}5 \times \dfrac{1}{1 - ${fr(p.c1)}} = ${fr(1.5 / (1 - p.c1), 2)}$</small>`,
+};
+
+// Un choc d'investissement : ancien équilibre A, nouvel équilibre Z.
+const visChoc = {
+  type: 'courbe', x: [0, 32], y: [0, 32], axes: AXES,
+  courbes: [
+    { f: (x, p) => 6 - p.d + p.c1 * x, nom: 'AD après le choc', nomDessous: true },
+    { f: (x, p) => 6 + p.c1 * x, pointille: true },
+    D45],
+  params: [
+    { id: 'c1', nom: 'PMC $c_1$', min: .5, max: .8, pas: .05, val: .6 },
+    { id: 'd', nom: 'baisse de $I$', min: 0, max: 3, pas: .5, val: 1.5 }],
+  reperes: p => { const a = 6 / (1 - p.c1), z = (6 - p.d) / (1 - p.c1); return [{ x: a, y: a, nom: 'A', dessus: true }, ...(p.d ? [{ x: z, y: z, nom: 'Z' }] : [])]; },
+  lecture: ({ p }) => r`Multiplicateur : $k = \dfrac{1}{1 - ${fr(p.c1)}} = ${fr(1 / (1 - p.c1), 2)}$<small>Baisse de $I$ : $${fr(p.d)}$. Baisse de $Y$ : $k \times ${fr(p.d)} = ${fr(p.d / (1 - p.c1), 2)}$</small>`,
+};
+
+// La Grande Dépression, version schématique (multiplicateur de 2, valeurs illustratives).
+const visDepression = {
+  type: 'courbe', x: [0, 20], y: [0, 20], axes: AXES,
+  courbes: [
+    { f: (x, p) => 8 - p.i - p.c + .5 * x, nom: 'AD', nomDessous: true },
+    { f: x => 8 + .5 * x, pointille: true },
+    D45],
+  params: [
+    { id: 'i', nom: "chute de l'investissement", min: 0, max: 2, pas: .5, val: 1 },
+    { id: 'c', nom: 'chute de la consommation autonome', min: 0, max: 2, pas: .5, val: 0 }],
+  reperes: p => { const b = 2 * (8 - p.i), c = 2 * (8 - p.i - p.c); return [{ x: 16, y: 16, nom: 'A', dessus: true }, ...(p.i ? [{ x: b, y: b, nom: 'B', dessus: true }] : []), ...(p.c ? [{ x: c, y: c, nom: 'C' }] : [])]; },
+  lecture: ({ p }) => r`Production d'équilibre : $2 \times ${fr(8 - p.i - p.c)} = ${fr(2 * (8 - p.i - p.c))}$ (au départ, en A : 16)<small>${p.i && p.c ? r`La consommation autonome a baissé aussi : la droite AD descend une deuxième fois, de B vers C.` : p.i ? r`Pour l'instant, seule la chute de l'investissement joue : récession ordinaire, de A vers B. Fais maintenant baisser la consommation autonome.` : p.c ? r`Seule la consommation autonome a baissé : la droite AD descend, de A vers C. Fais aussi chuter l'investissement pour retrouver les deux étapes du cours.` : r`Aucun choc : l'économie est en A, comme en 1929. Fais chuter l'investissement.`}</small>`,
+};
+
+// Fonction d'investissement agrégée : taux d'intérêt en vertical, investissement en horizontal (échelle illustrative).
+const visInvest = {
+  type: 'courbe', x: [0, 30], y: [0, 6], axes: ['Investissement', "Taux d'intérêt (%)"],
+  courbes: [
+    { f: (x, p) => 4 - (x - 10 - p.d) / 2 },
+    { f: x => 4 - (x - 10) / 2, pointille: true }],
+  params: [
+    { id: 'r', nom: "taux d'intérêt $r$", min: 1, max: 5, pas: .5, val: 4, unite: ' %' },
+    { id: 'd', nom: 'hausse des profits attendus', min: 0, max: 10, pas: 2, val: 0 }],
+  reperes: p => [{ x: 10 + p.d + 2 * (4 - p.r), y: p.r, nom: 'I = ' + (10 + p.d + 2 * (4 - p.r)) }],
+  lecture: ({ p }) => r`Taux d'intérêt de $${fr(p.r)}\,\%$ : investissement $= ${fr(10 + p.d + 2 * (4 - p.r))}$<small>${p.d ? r`Les profits attendus ont augmenté : toute la droite s'est déplacée vers la droite. À taux d'intérêt égal, l'investissement gagne $${fr(p.d)}$.` : r`Baisse le taux de 4 % à 3 % : l'investissement passe seulement de 10 à 12. La droite est très pentue, l'investissement réagit peu au taux d'intérêt.`}</small>`,
+};
+
+// Les fuites : impôts et importations aplatissent la droite AD (c1 = 0,8, demande autonome = 4).
+const visFuites = {
+  type: 'courbe', x: [0, 24], y: [0, 24], axes: AXES,
+  courbes: [
+    { f: (x, p) => 4 + (.8 * (1 - p.t) - p.m) * x, nom: 'AD', nomDessous: true },
+    { f: x => 4 + .8 * x, pointille: true },
+    D45],
+  params: [
+    { id: 't', nom: "taux d'imposition $t$", min: 0, max: .5, pas: .05, val: .25 },
+    { id: 'm', nom: 'propension marginale à importer $m$', min: 0, max: .4, pas: .05, val: .1 }],
+  reperes: p => { const y = 4 / (1 - .8 * (1 - p.t) + p.m); return [{ x: y, y, nom: 'équilibre' }]; },
+  lecture: ({ p }) => { const s = .8 * (1 - p.t) - p.m; return r`Pente de AD : $0{,}8 \times (1 - ${fr(p.t)}) - ${fr(p.m)} = ${fr(s)}$. Multiplicateur : $k = \dfrac{1}{1 - ${fr(s)}} = ${fr(1 / (1 - s), 2)}$<small>Sans impôts ni importations (pointillé) : pente $0{,}8$, multiplicateur $5$, production d'équilibre $20$. Ici : $${fr(4 / (1 - s), 1)}$</small>`; },
+};
+
+// Stimulus fiscal ou austérité : multiplicateur de 2, départ en A (Y = 16) avec c0 = 3, I + X = 2, G = 3.
+const visBudget = (c0, G) => ({
+  type: 'courbe', x: [0, 24], y: [0, 24], axes: AXES,
+  courbes: [
+    { f: (x, p) => p.c0 + 2 + p.G + .5 * x, nom: 'AD', nomDessous: true },
+    { f: x => 8 + .5 * x, pointille: true },
+    D45],
+  params: [
+    { id: 'c0', nom: 'consommation autonome $c_0$', min: 1, max: 3, pas: .5, val: c0 },
+    { id: 'G', nom: 'dépenses du gouvernement $G$', min: 1, max: 5, pas: .5, val: G }],
+  reperes: p => { const y = 2 * (p.c0 + 2 + p.G); return [{ x: 16, y: 16, nom: 'A', dessus: true }, ...(y !== 16 ? [{ x: y, y, nom: y < 16 ? 'récession' : 'expansion' }] : [])]; },
+  lecture: ({ p }) => { const a = p.c0 + 2 + p.G, y = 2 * a; return r`Demande autonome $c_0 + (I + X) + G$ : $${fr(p.c0)} + 2 + ${fr(p.G)} = ${fr(a)}$. Production : $2 \times ${fr(a)} = ${fr(y)}$<small>${y < 16 ? r`Il manque $${fr(16 - y)}$ de production par rapport au point de départ A ($Y = 16$).` : y > 16 ? r`La production dépasse de $${fr(y - 16)}$ le point de départ A ($Y = 16$).` : r`L'économie est revenue au niveau de production de départ, $Y = 16$.`}</small>`; },
+});
+
+// Le déficit (flux) s'accumule dans la dette (stock).
+const visDette = {
+  type: 'suite', n: [0, 10], y: [0, 180], choisi: 5, axes: ['Années', 'Dette (stock)'],
+  u: (n, p) => 100 + n * p.d,
+  params: [{ id: 'd', nom: 'chaque année : déficit (positif) ou surplus (négatif)', min: -4, max: 6, pas: 1, val: 3 }],
+  lecture: ({ n, u, p }) => r`Année ${n} : dette $= 100 ${p.d < 0 ? '-' : '+'} ${n} \times ${fr(Math.abs(p.d))} = ${fr(u)}$<small>${p.d > 0 ? r`Un déficit chaque année : le stock de dette monte, même si le déficit, lui, ne change pas.` : p.d < 0 ? r`Un surplus chaque année : le gouvernement rembourse, le stock de dette baisse.` : r`Budget à l'équilibre : la dette ne bouge pas.`}</small>`,
+};
+
+// Le ratio dette-PIB dépend de la course entre la dette et le PIB.
+const visRatio = {
+  type: 'suite', n: [0, 10], y: [0, 200], choisi: 5, axes: ['Années', 'Dette en % du PIB'],
+  u: (n, p) => 100 * ((1 + p.gd / 100) / (1 + p.gy / 100)) ** n,
+  params: [
+    { id: 'gd', nom: 'croissance de la dette par an', min: 0, max: 6, pas: 1, val: 2, unite: ' %' },
+    { id: 'gy', nom: 'croissance du PIB par an (inflation comprise)', min: 0, max: 6, pas: 1, val: 5, unite: ' %' }],
+  lecture: ({ n, u, p }) => r`Après ${n} an${n > 1 ? 's' : ''} : dette $${fr(100 * (1 + p.gd / 100) ** n, 0)}$, PIB $${fr(100 * (1 + p.gy / 100) ** n, 0)}$, ratio $${fr(u, 0)}\,\%$<small>${p.gy > p.gd ? r`Le PIB augmente plus vite que la dette : le ratio baisse, sans que la dette ait besoin de diminuer.` : p.gy < p.gd ? r`La dette augmente plus vite que le PIB : le ratio monte.` : r`Dette et PIB avancent au même rythme : le ratio reste à 100 %.`}</small>`,
+};
+
+// Chômage cyclique : Y = N, offre de travail 10, équilibre du marché du travail à 9,5 (multiplicateur de 2).
+const visChomage = {
+  type: 'courbe', x: [8.5, 10.2], y: [8.5, 10.2], axes: ['Production Y = emploi N', 'Demande agrégée AD'],
+  courbes: [
+    { f: (x, p) => p.a + .5 * x, nom: 'AD', nomDessous: true },
+    { f: x => 4.75 + .5 * x, pointille: true },
+    D45],
+  params: [{ id: 'a', nom: 'demande autonome', min: 4.5, max: 4.95, pas: .05, val: 4.6 }],
+  reperes: p => { const y = 2 * p.a; return [{ x: 9.5, y: 9.5, nom: 'A (normale)', dessus: true }, ...(Math.abs(y - 9.5) > 1e-9 ? [{ x: y, y, nom: y < 9.5 ? 'C (récession)' : 'B (expansion)' }] : [])]; },
+  lecture: ({ p }) => { const n = 2 * p.a, e = Math.round((9.5 - n) * 100) / 10; return r`Production $Y = ${fr(n, 1)}$, donc emploi $N = ${fr(n, 1)}$. Chômage : $10 - ${fr(n, 1)} = ${fr(10 - n, 1)}$, soit $${fr((10 - n) * 10, 0)}\,\%$<small>${e > 0 ? r`Récession : le chômage dépasse son niveau d'équilibre (5 %) de $${fr(e, 0)}$ point${e > 1 ? 's' : ''}. C'est le chômage cyclique.` : e < 0 ? r`Expansion : le chômage passe sous son niveau d'équilibre (5 %).` : r`Demande normale : l'économie est à l'équilibre du marché du travail, chômage de 5 %, aucun chômage cyclique.`}</small>`; },
+};
+
+export default {
+  id: 'budget',
+  nom: 'Chômage et politique budgétaire',
+  quoi: "Le multiplicateur, la demande agrégée, et ce que l'État peut faire face à une récession.",
+  figure: 'balance',
+  notions: [
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'conso', nom: 'La fonction de consommation',
+      etapes: [
+        { titre: "Ce que l'unité cherche à expliquer",
+          texte: r`<p class="idee">Les décisions de consommation et d'investissement font fluctuer la demande agrégée, donc le PIB (Unité 13). Parfois, les décisions des ménages et des entreprises dans leur ensemble déstabilisent l'économie.</p>
+            <p>Le prof pose trois questions :</p>
+            <ul><li>Comment le gouvernement peut-il stabiliser l'économie ?</li><li>Qu'est-ce qui peut rendre les politiques inefficaces ?</li><li>Comment modéliser le lien entre production et chômage ?</li></ul>
+            <p>Point de départ : un graphique sur les États-Unis de 1870 à 2015 (figure 14.1 du manuel). Après 1945, la croissance du PIB fluctue beaucoup moins qu'avant. Sur la même période, la taille du secteur public (les recettes publiques en pourcentage du PIB) a fortement augmenté.</p>
+            <p class="note">Une corrélation ne prouve pas une cause. Mais l'objectif de l'unité est justement d'utiliser un modèle de la demande agrégée pour expliquer comment les dépenses publiques peuvent stabiliser l'économie.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Le plan du prof', items: [
+            { nom: 'La fonction de demande agrégée et le modèle du multiplicateur', detail: "Comment une variation de dépense se propage dans toute l'économie et s'amplifie." },
+            { nom: 'Richesse des ménages', detail: 'Pourquoi la consommation peut chuter même quand le revenu du moment ne baisse pas.' },
+            { nom: 'Investissement', detail: "Comment les entreprises décident d'investir, et le rôle du taux d'intérêt." },
+            { nom: 'Le rôle du gouvernement', detail: 'Dépenses publiques, impôts, stimulus fiscal, austérité, dette.' },
+            { nom: 'Demande agrégée et chômage', detail: "Le lien entre la production et l'emploi : le chômage cyclique." },
+          ] } },
+        { titre: 'La consommation a deux composantes',
+          texte: r`<p class="idee">Une partie de ce que les ménages dépensent ne dépend pas de leur revenu du moment. L'autre partie le suit.</p>
+            <div class="regle">$$C = c_0 + c_1 Y$$</div>
+            <ul><li>$c_0$ : la <b>consommation autonome</b>, le montant fixe dépensé, quel que soit le revenu.</li>
+            <li>$c_1 Y$ : la consommation <b>liée au revenu</b> $Y$.</li></ul>
+            <p>Sur le graphique, $c_0$ est le point de départ de la droite sur l'axe vertical. Bouge les deux curseurs : $c_0$ fait monter ou descendre toute la droite, $c_1$ change son inclinaison.</p>`,
+          visuel: visConso },
+        { titre: 'La propension marginale à consommer',
+          texte: r`<div class="regle"><b>Propension marginale à consommer (PMC)</b> : la variation de la consommation quand le revenu disponible varie d'une unité. C'est $c_1$, la <b>pente</b> de la fonction de consommation.</div>
+            <p>Dans le cours, $c_1 = 0{,}6$ : un euro de revenu en plus fait monter la consommation de 60 centimes. Les 40 centimes restants sont épargnés.</p>
+            <p>On suppose toujours $0 < c_1 < 1$ : seule une partie d'une hausse de revenu est consommée.</p>
+            <div class="piege"><b>Piège.</b> La PMC n'est pas la part du revenu total qui est consommée ($C/Y$). Avec $c_0 = 20$, $c_1 = 0{,}6$ et $Y = 100$, on a $C = 80$, donc $C/Y = 0{,}8$. La PMC, elle, vaut $0{,}6$ : elle ne parle que du revenu <b>supplémentaire</b>.</div>`,
+          lignes: [
+            [r`Le revenu augmente de 100. Le symbole $\Delta$ (delta) veut dire « variation de ».`, r`\Delta Y = 100`],
+            [r`La consommation augmente de la PMC fois cette hausse.`, r`\Delta C = c_1 \times \Delta Y = 0{,}6 \times 100 = 60`],
+            [r`Le reste est épargné.`, r`100 - 60 = 40`],
+          ] },
+        { titre: "La PMC varie d'un ménage à l'autre",
+          texte: r`<p class="idee">Tout dépend de la capacité du ménage à maintenir sa consommation quand son revenu bouge.</p>
+            <p>La valeur 0,6 est une moyenne pour toute l'économie. D'après le manuel, même dans les pays riches, près d'un quart des ménages font face à des contraintes de crédit.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Ménages pauvres avec des contraintes de crédit', points: ['Ils ne peuvent pas emprunter pour maintenir leur niveau de vie', 'Ils réagissent fortement aux variations de revenu courant', 'Leur PMC est élevée (plus proche de 0,8 selon le manuel)'] },
+            { nom: 'Ménages aisés', points: ['Ils ont de quoi lisser leur consommation', 'Le revenu actuel influe peu sur leur consommation', 'Leur PMC est faible (plus proche de 0)'] },
+          ] } },
+        { titre: 'Ce que contient la consommation autonome',
+          texte: r`<p class="idee">$c_0$ rassemble tout ce qui fait consommer, sauf le revenu du moment.</p>
+            <div class="regle">Les <b>anticipations de revenus futurs</b> sont reflétées dans la consommation autonome.</div>
+            <p>Si les ménages deviennent pessimistes sur leur emploi ou leur salaire à venir, $c_0$ baisse : toute la droite de consommation descend, sans changer de pente.</p>
+            <p>Exemple du manuel, la crise de 2008 aux États-Unis : la confiance des consommateurs s'effondre, et la consommation de biens durables (voitures, électroménager) chute de 10 % la première année. Ce sont des achats faciles à reporter.</p>
+            <div class="piege"><b>Piège.</b> Ne lis pas $c_0$ comme « ce que consomme quelqu'un qui n'a aucun revenu ». C'est simplement la part de la consommation qui est indépendante du revenu courant.</div>` },
+        { titre: 'À toi',
+          question: { enonce: r`Avec $C = c_0 + c_1Y$, $c_0 = 10$ et $c_1 = 0{,}5$, le revenu passe de 100 à 120. La consommation augmente de :`, choix: ['$10$', '$20$', '$70$'], bonne: 0,
+            pourquoi: [r`Le revenu augmente de 20 et la PMC vaut 0,5 : $\Delta C = 0{,}5 \times 20 = 10$.`,
+              r`20 est la hausse du revenu. Seule la moitié est consommée ($c_1 = 0{,}5$), l'autre moitié est épargnée.`,
+              r`70 est le <b>niveau</b> de la consommation quand $Y = 120$ ($10 + 0{,}5 \times 120$). La question porte sur la <b>variation</b>.`] } },
+      ],
+      formules: [
+        { tex: r`C = c_0 + c_1 Y`, quand: 'Fonction de consommation agrégée : consommation autonome plus consommation liée au revenu.', mots: 'consommation fonction autonome revenu' },
+        { titre: 'Consommation autonome', quand: 'Le montant fixe dépensé, quel que soit le revenu ($c_0$). Elle reflète les anticipations de revenus futurs.', mots: 'c0 autonome anticipations' },
+        { titre: 'Propension marginale à consommer (PMC)', quand: "La variation de la consommation quand le revenu disponible varie d'une unité. C'est la pente $c_1$ de la fonction de consommation, entre 0 et 1.", mots: 'pmc c1 pente propension' },
+        { tex: r`\Delta C = c_1 \times \Delta Y`, quand: 'Hausse de consommation provoquée par une hausse de revenu. Avec $c_1 = 0{,}6$ : 100 de revenu en plus donnent 60 de consommation en plus.', mots: 'variation consommation revenu pmc' },
+      ],
+      cartes: [
+        { recto: r`Écris la fonction de consommation agrégée.`, verso: r`$C = c_0 + c_1Y$ : consommation autonome plus consommation liée au revenu.` },
+        { recto: r`Qu'est-ce que la consommation autonome ?`, verso: r`Le montant fixe dépensé, quel que soit le revenu. C'est $c_0$, l'ordonnée à l'origine.` },
+        { recto: r`Qu'est-ce que la propension marginale à consommer ?`, verso: r`La variation de la consommation quand le revenu disponible varie d'une unité. C'est la pente $c_1$.` },
+        { recto: r`Qui a une PMC élevée ? Qui a une PMC faible ?`, verso: r`Élevée : les ménages pauvres avec des contraintes de crédit. Faible : les ménages aisés.` },
+        { recto: r`Où apparaissent les anticipations de revenus futurs dans $C = c_0 + c_1Y$ ?`, verso: r`Dans la consommation autonome $c_0$.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'equilibre', nom: 'Demande agrégée et équilibre',
+      etapes: [
+        { titre: 'Qui décide du niveau de production ?',
+          texte: r`<p class="idee">Dans ce modèle, c'est la demande. Les entreprises produisent ce qu'on leur achète.</p>
+            <div class="regle"><b>Demande agrégée</b> : le total des différentes composantes de la dépense dans l'économie, additionnées pour donner le PIB. C'est la somme totale de la demande en biens et services produits dans l'économie.</div>
+            <p>Le prof la note <b>AD</b>. Sur ses graphiques, repris du manuel, tu liras aussi DG (demande globale), et le manuel écrit DA. C'est la même chose.</p>
+            <p>Hypothèse du modèle : les entreprises ont des capacités de production inutilisées et ne changent pas leurs prix. Elles fournissent donc toute quantité demandée.</p>
+            <p class="note">On commence par une économie simplifiée, sans gouvernement ni commerce extérieur. Il n'y a que deux dépenses : la consommation et l'investissement.</p>` },
+        { titre: "La droite AD : la consommation plus l'investissement",
+          texte: r`<div class="regle">$$AD = C + I = c_0 + c_1 Y + I$$</div>
+            <ul><li>L'investissement $I$ est supposé <b>indépendant de la production</b> $Y$ : c'est un montant fixe.</li>
+            <li>L'ajouter à la droite de consommation la déplace donc vers le haut, parallèlement.</li>
+            <li>La droite AD part de $c_0 + I$ et sa pente est $c_1$, la PMC.</li></ul>
+            <p>Bouge l'investissement : la droite AD monte ou descend, toujours parallèle à la droite de consommation.</p>`,
+          visuel: visComposantes },
+        { titre: 'La droite des 45°',
+          texte: r`<p class="idee">Sur la droite des 45°, ce qu'on lit à l'horizontale est égal à ce qu'on lit à la verticale : $Y = AD$.</p>
+            <p>Elle traduit le flux circulaire de l'unité 13 : ce qui est dépensé en biens et services est égal à ce qui est produit, et à ce qui est gagné. C'est pour cela que $Y$ désigne à la fois la production et le revenu.</p>
+            <p>Sa pente vaut 1. La droite AD a une pente $c_1$ plus petite que 1 : elle est moins pentue que la droite des 45°. Les deux droites finissent donc par se croiser, une seule fois.</p>
+            <div class="regle">La pente de la droite AD est inférieure à 45° parce que $PMC < 1$.</div>` },
+        { titre: "L'équilibre du marché des produits",
+          texte: r`<div class="regle"><b>Équilibre du marché des produits</b> : $Y = AD$. C'est le point où la production égale la demande agrégée, à l'intersection de la droite AD et de la droite des 45° (point A).</div>
+            <p>Le manuel dit « équilibre sur le marché des biens ». L'économie continue de produire ce niveau tant que rien ne modifie les comportements de dépense.</p>
+            <p>Bouge les curseurs. Le point A glisse le long de la droite des 45° : c'est la production d'équilibre qui change.</p>`,
+          visuel: visEquilibre },
+        { titre: "Trouver l'équilibre par le calcul",
+          texte: r`<p>Exemple : $c_0 = 2$, $I = 2$ et $c_1 = 0{,}6$ (en milliards d'euros).</p>`,
+          lignes: [
+            [r`À l'équilibre, la production égale la demande agrégée.`, r`Y = c_0 + c_1 Y + I`],
+            [r`On remplace par les valeurs.`, r`Y = 2 + 0{,}6\,Y + 2`],
+            [r`On regroupe les $Y$ à gauche : $Y - 0{,}6\,Y$ fait $0{,}4\,Y$.`, r`0{,}4\,Y = 4`],
+            [r`On divise par 0,4. Diviser par 0,4 revient à multiplier par 2,5.`, r`Y = \dfrac{4}{0{,}4} = 10`],
+            [r`Vérification : à $Y = 10$, la consommation vaut $2 + 0{,}6 \times 10 = 8$. On ajoute l'investissement.`, r`AD = 8 + 2 = 10 \;\checkmark`],
+            [r`En général : la production d'équilibre est la <b>demande autonome</b> (les composantes de la demande indépendantes du revenu courant) divisée par $1 - c_1$.`, r`Y = \dfrac{c_0 + I}{1 - c_1}`],
+          ] },
+        { titre: 'Déplacer la droite ou changer sa pente',
+          texte: r`<p class="idee">Deux façons de modifier la droite AD, à ne pas mélanger.</p>
+            <div class="piege"><b>Piège.</b> Être à l'équilibre du marché des produits ne veut pas dire que tout va bien. L'économie peut être à l'équilibre avec une production faible, donc un chômage élevé.</div>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Ce qui déplace AD, parallèlement', points: ['Une variation de la consommation autonome $c_0$', "Une variation de l'investissement $I$", 'La pente ne change pas'] },
+            { nom: 'Ce qui change la pente de AD', points: ['Une variation de la PMC $c_1$', 'PMC plus élevée : droite plus pentue', 'Le point de départ $c_0 + I$ ne bouge pas'] },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Sans gouvernement ni commerce extérieur : $c_0 = 5$, $I = 5$ et $c_1 = 0{,}5$. La production d'équilibre vaut :`, choix: ['$20$', '$10$', '$5$'], bonne: 0,
+            pourquoi: [r`$Y = \dfrac{c_0 + I}{1 - c_1} = \dfrac{10}{0{,}5} = 20$. Vérification : $C = 5 + 0{,}5 \times 20 = 15$, plus $I = 5$, soit 20.`,
+              r`10 est seulement la demande autonome $c_0 + I$. Il manque la consommation liée au revenu : il faut diviser par $1 - c_1 = 0{,}5$.`,
+              r`Tu as multiplié la demande autonome par $c_1$. Il faut la diviser par $1 - c_1$ : $10 / 0{,}5 = 20$.`] } },
+      ],
+      formules: [
+        { titre: 'Demande agrégée (AD)', quand: 'Le total des différentes composantes de la dépense dans l\'économie, additionnées pour donner le PIB. Notée AD par le prof, DG ou DA dans le manuel.', mots: 'demande agrégée globale AD DG DA' },
+        { tex: r`AD = c_0 + c_1 Y + I`, quand: "Demande agrégée sans gouvernement ni commerce extérieur. Elle part de $c_0 + I$, sa pente est la PMC.", mots: 'AD droite consommation investissement' },
+        { titre: 'Équilibre du marché des produits', quand: 'Le point où la production égale la demande agrégée : $Y = AD$, à l\'intersection de la droite AD et de la droite des 45°.', mots: 'équilibre marché biens produits 45' },
+        { tex: r`Y = \dfrac{c_0 + I}{1 - c_1}`, quand: "Production d'équilibre : la demande autonome divisée par un moins la PMC. Exemple : $(2 + 2)/0{,}4 = 10$.", mots: 'équilibre production calcul demande autonome' },
+      ],
+      cartes: [
+        { recto: r`De quoi est faite la demande agrégée sans gouvernement ni commerce extérieur ?`, verso: r`$AD = C + I = c_0 + c_1Y + I$.` },
+        { recto: r`Que représente la droite des 45° ?`, verso: r`Tous les points où la production est égale à la demande agrégée : $Y = AD$.` },
+        { recto: r`Pourquoi la droite AD est-elle moins pentue que la droite des 45° ?`, verso: r`Parce que sa pente est la PMC, qui est inférieure à 1.` },
+        { recto: r`Où se trouve l'équilibre du marché des produits ?`, verso: r`À l'intersection de la droite AD et de la droite des 45°, là où $Y = AD$.` },
+        { recto: r`Quelle hypothèse fait-on sur l'investissement dans la droite AD ?`, verso: r`Il est indépendant de la production $Y$ : il déplace la droite vers le haut sans changer sa pente.` },
+        { recto: r`Formule de la production d'équilibre ?`, verso: r`$Y = \dfrac{c_0 + I}{1 - c_1}$` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'multiplicateur', nom: 'Le multiplicateur',
+      etapes: [
+        { titre: 'Une baisse de 1,5 qui en coûte 3,75',
+          texte: r`<p class="idee">Dans l'exemple du cours, l'investissement baisse de 1,5 milliard d'euros. À l'arrivée, la production a baissé de 3,75 milliards.</p>
+            <p>Le changement total de production peut être plus grand que le changement initial de demande agrégée. C'est l'<b>effet multiplicateur</b>.</p>
+            <p>Il vient du <b>flux circulaire</b> de dépense, de revenu et de production : ce que l'un dépense est le revenu d'un autre. Si l'un dépense moins, l'autre gagne moins, et dépense moins à son tour.</p>
+            <p class="note">Sur la diapositive, la légende du graphique écrit par erreur « 3,5 mds ». Le graphique et le manuel donnent bien 3,75, et $3{,}75 / 1{,}5 = 2{,}5$.</p>` },
+        { titre: 'Le processus, tour par tour',
+          texte: r`<p>La chaîne du prof : baisse d'investissement, puis baisse de la demande agrégée, puis production et revenu plus bas, puis baisse supplémentaire de la demande et du revenu, jusqu'au nouvel équilibre Z.</p>
+            <p>Clique sur chaque étape pour suivre le trajet sur le graphique du cours (PMC de 0,6).</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: "Du point A au point Z", items: [
+            { nom: 'Point A : équilibre de départ', detail: "L'économie est à l'équilibre du marché des produits : la production égale la demande agrégée." },
+            { nom: "De A à B : l'investissement baisse", detail: "L'investissement recule de 1,5 milliard d'euros. La demande agrégée baisse d'autant : la droite AD descend de 1,5." },
+            { nom: 'De B à C : la production suit', detail: "Avec moins de demande, les entreprises réduisent la production et l'emploi. Les revenus baissent de 1,5 milliard." },
+            { nom: 'De C à D : la consommation baisse', detail: 'Les ménages qui gagnent moins consomment moins : la consommation recule de 0,6 fois la perte de revenu, soit 0,9 milliard.' },
+            { nom: 'De D à E : nouvelle baisse de production', detail: 'Les entreprises réduisent encore la production, de 0,9 milliard. Les revenus rebaissent, la consommation aussi (0,54), et ainsi de suite.' },
+            { nom: 'Point Z : nouvel équilibre', detail: 'Les baisses successives sont de plus en plus petites. Au total, la production a baissé de 3,75 milliards.' },
+          ] } },
+        { titre: 'Additionner tous les tours',
+          texte: r`<p class="idee">Chaque tour vaut 0,6 fois le précédent. La somme ne grandit pas sans fin : elle se rapproche d'une limite.</p>
+            <p>Fais glisser le point pour voir la baisse cumulée tour après tour. Change la PMC : plus elle est élevée, plus la limite est haute.</p>`,
+          lignes: [
+            [r`Premier tour : l'effet direct de la baisse d'investissement.`, r`1{,}5`],
+            [r`Deuxième tour : la consommation baisse de 0,6 fois la perte de revenu.`, r`0{,}6 \times 1{,}5 = 0{,}9`],
+            [r`Troisième tour : même mécanisme sur la nouvelle perte.`, r`0{,}6 \times 0{,}9 = 0{,}54`],
+            [r`On additionne tous les tours.`, r`1{,}5 + 0{,}9 + 0{,}54 + \dots = 3{,}75`],
+          ],
+          visuel: visTours },
+        { titre: 'La formule du multiplicateur',
+          texte: r`<div class="regle">$$k = \dfrac{1}{1 - c_1} \qquad\qquad \Delta Y = k \times \Delta I$$</div>
+            <p>En mots : $1 - c_1$ est la part de chaque euro de revenu qui <b>n'est pas</b> redépensée (elle est épargnée). Plus cette part est petite, plus la dépense circule longtemps, plus le multiplicateur $k$ est grand.</p>
+            <ul><li>$c_1 = 0{,}5$ : $k = 1/0{,}5 = 2$</li><li>$c_1 = 0{,}6$ : $k = 1/0{,}4 = 2{,}5$</li><li>$c_1 = 0{,}75$ : $k = 1/0{,}25 = 4$</li><li>$c_1 = 0{,}8$ : $k = 1/0{,}2 = 5$</li></ul>
+            <p class="note">Sans calculatrice : diviser par 0,5 revient à multiplier par 2, diviser par 0,25 à multiplier par 4, diviser par 0,2 à multiplier par 5. Pour 0,4 : $1/0{,}4 = 10/4 = 2{,}5$.</p>
+            <p>Dans l'exemple : $\Delta Y = 2{,}5 \times 1{,}5 = 3{,}75$. La même formule vaut pour une variation de la consommation autonome.</p>` },
+        { titre: 'Lire la valeur du multiplicateur',
+          texte: r`<p>Le multiplicateur compare le changement total de production au changement initial de dépense.</p>
+            <ul><li>Multiplicateur $= 1$ : l'augmentation totale du PIB est égale à l'augmentation de dépense initiale.</li>
+            <li>Multiplicateur $> 1$ : l'augmentation totale du PIB est plus grande que l'augmentation initiale.</li>
+            <li>Multiplicateur $< 1$ : elle est plus petite.</li></ul>
+            <p>Sur le graphique : plus la PMC est grande, plus la droite AD est pentue, et plus un même choc éloigne Z de A.</p>`,
+          visuel: visChoc },
+        { titre: 'Les hypothèses derrière le modèle',
+          texte: r`<p class="idee">Le multiplicateur de 2,5 repose sur des hypothèses fortes.</p>
+            <ul><li>La production s'ajuste à la demande : les entreprises produisent la quantité demandée, sans changer leurs prix.</li>
+            <li>Il existe des ressources inutilisées : capacités de production en réserve, travailleurs sous-employés.</li>
+            <li>Les salaires ne bougent pas quand la production change.</li></ul>
+            <p>Sans capacités en réserve ni salaires constants, une partie de la hausse de dépense partirait en hausse de prix : le multiplicateur serait plus petit.</p>
+            <p>Le manuel juge d'ailleurs 2,5 « trop important pour être réaliste ». Avec les impôts et les importations, le multiplicateur diminue (on le verra plus loin).</p>
+            <div class="piege"><b>Piège.</b> Le multiplicateur joue dans les deux sens. Il amplifie une hausse de dépense comme une baisse.</div>` },
+        { titre: 'À toi',
+          question: { enonce: r`Dans le modèle du multiplicateur (sans gouvernement ni commerce extérieur), la PMC vaut $0{,}8$ et l'investissement augmente de 3 milliards. La production augmente de :`, choix: ['$15$ milliards', '$3{,}75$ milliards', '$2{,}4$ milliards'], bonne: 0,
+            pourquoi: [r`$k = \dfrac{1}{1 - 0{,}8} = \dfrac{1}{0{,}2} = 5$, donc $\Delta Y = 5 \times 3 = 15$.`,
+              r`Tu as divisé par la PMC ($3/0{,}8$). Il faut diviser par $1 - \text{PMC} = 0{,}2$, ce qui donne 15.`,
+              r`$0{,}8 \times 3 = 2{,}4$ est seulement la hausse de consommation du deuxième tour. Le multiplicateur additionne tous les tours.`] } },
+      ],
+      formules: [
+        { tex: r`k = \dfrac{1}{1 - c_1}`, quand: 'Multiplicateur sans gouvernement ni commerce extérieur. PMC de 0,5 : 2. De 0,6 : 2,5. De 0,75 : 4. De 0,8 : 5.', mots: 'multiplicateur k pmc formule' },
+        { tex: r`\Delta Y = k \times \Delta I`, quand: "Variation totale de la production après une variation de l'investissement (ou d'une autre dépense autonome). Exemple du cours : $2{,}5 \times 1{,}5 = 3{,}75$.", mots: 'variation production investissement choc' },
+        { titre: 'Effet multiplicateur', quand: 'Le changement total de production peut être plus grand que le changement initial de demande agrégée, à cause du flux circulaire de dépense, revenu et production.', mots: 'multiplicateur flux circulaire amplification' },
+        { titre: 'Lire le multiplicateur', quand: 'Égal à 1 : hausse totale du PIB = hausse de dépense initiale. Supérieur (inférieur) à 1 : hausse totale du PIB plus grande (plus petite) que la hausse initiale.', mots: 'multiplicateur 1 supérieur inférieur' },
+        { titre: 'Hypothèses du modèle du multiplicateur', quand: 'La production s\'ajuste à la demande, les prix et les salaires sont fixes, il existe des capacités de production inutilisées.', mots: 'hypothèses court terme prix fixes capacités' },
+      ],
+      cartes: [
+        { recto: r`Formule du multiplicateur (sans gouvernement ni commerce extérieur) ?`, verso: r`$k = \dfrac{1}{1 - c_1}$, où $c_1$ est la PMC.` },
+        { recto: r`PMC de 0,6 : combien vaut le multiplicateur ?`, verso: r`$1/0{,}4 = 2{,}5$.` },
+        { recto: r`PMC de 0,75, puis de 0,8 : multiplicateurs ?`, verso: r`$1/0{,}25 = 4$ et $1/0{,}2 = 5$.` },
+        { recto: r`Pourquoi le changement total de production dépasse-t-il le changement initial de demande ?`, verso: r`À cause du flux circulaire : la dépense des uns est le revenu des autres, qui en redépensent une partie.` },
+        { recto: r`Que signifie un multiplicateur égal à 1 ?`, verso: r`L'augmentation totale du PIB est égale à l'augmentation de dépense initiale.` },
+        { recto: r`Exemple du cours : l'investissement baisse de 1,5 milliard, PMC de 0,6. Baisse de la production ?`, verso: r`$2{,}5 \times 1{,}5 = 3{,}75$ milliards.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'richesse', nom: 'Richesse des ménages',
+      etapes: [
+        { titre: 'La pente de AD ou sa position',
+          texte: r`<p class="idee">Les ménages agissent sur la droite AD de deux manières différentes.</p>
+            <p>Exemple du prof : une baisse des prix de l'immobilier est nuisible pour un ménage qui a un emprunt. Il peut choisir d'épargner plus (<b>épargne de précaution</b>), et sa consommation autonome diminue.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'La pente de AD', points: ['Les contraintes de crédit et le lissage de la consommation', 'Ils fixent la PMC, donc la taille du multiplicateur', 'Plus de ménages contraints par le crédit : PMC et multiplicateur plus élevés'] },
+            { nom: 'La position de AD', points: ['Les décisions de consommation déplacent aussi la courbe', 'Elles passent par la consommation autonome $c_0$', "Épargner plus par précaution fait baisser $c_0$ : AD descend"] },
+          ] } },
+        { titre: "De quoi est faite la richesse d'un ménage",
+          texte: r`<div class="regle">$$\text{Richesse} = \text{actifs} - \text{dettes}$$</div>
+            <p class="idee">La richesse des ménages détermine la consommation autonome.</p>
+            <p>Le graphique du cours empile les blocs d'un ménage propriétaire qui rembourse un emprunt. Clique sur chaque bloc.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Les blocs du graphique', items: [
+            { nom: 'Salaires futurs attendus', detail: "Les revenus du travail que le ménage s'attend à toucher. C'est le plus gros bloc du graphique." },
+            { nom: 'Richesse financière', detail: "L'épargne placée : comptes, actions, obligations." },
+            { nom: 'Patrimoine immobilier', detail: "La valeur de la maison moins la dette. C'est la part de la maison que le ménage possède vraiment." },
+            { nom: 'Dette', detail: 'Ce que le ménage doit encore à la banque. Valeur de la maison = patrimoine immobilier + dette.' },
+            { nom: 'Valeur nette', detail: "Richesse financière + patrimoine immobilier. C'est la richesse matérielle du ménage, sans les salaires futurs." },
+            { nom: 'Richesse totale au sens large', detail: "Valeur nette + salaires futurs attendus. C'est elle que le ménage compare à sa cible de richesse." },
+          ] } },
+        { titre: 'Richesse cible et épargne de précaution',
+          texte: r`<div class="regle"><b>Richesse cible</b> : le niveau de richesse qu'un ménage cherche à détenir, en fonction de ses objectifs économiques (ou préférences) et de ses attentes.</div>
+            <div class="regle"><b>Épargne de précaution</b> : une augmentation de l'épargne pour ramener la richesse à son niveau cible.</div>
+            <ul><li>Richesse cible <b>supérieure</b> à la richesse attendue : le ménage épargne plus et consomme moins.</li>
+            <li>Richesse cible <b>inférieure</b> à la richesse attendue : il épargne moins et consomme plus.</li></ul>
+            <p>Une baisse du <b>revenu anticipé</b> entraîne donc une baisse de la consommation, pour restaurer la richesse cible. Dans le modèle, c'est une baisse de $c_0$.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Colonne A : début 1929', points: ['Richesse totale au sens large = cible de richesse', 'Le ménage consomme comme prévu', "Pas d'épargne supplémentaire"] },
+            { nom: 'Colonne B : fin 1929 à 1931', points: ['Salaires futurs attendus revus à la baisse', 'Actions et maisons valent moins, la dette reste', "Richesse sous la cible : l'épargne augmente, la consommation baisse"] },
+          ] } },
+        { titre: "L'immobilier agit par deux canaux",
+          texte: r`<p>Les variations des prix immobiliers agissent sur la consommation de deux manières.</p>
+            <p>Le manuel appelle le second canal l'<b>accélérateur financier</b> : la capacité d'emprunt augmente quand la valeur du bien mis en garantie (le collatéral) augmente.</p>
+            <p>Les deux canaux vont dans le même sens. Si les prix montent : la consommation augmente. Si les prix baissent : elle recule.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Canal 1 : la richesse des ménages', points: ['Les avoirs immobiliers changent de valeur', 'Prix en baisse : la richesse passe sous la cible', 'Épargne de précaution, moins de consommation'] },
+            { nom: 'Canal 2 : les contraintes de crédit', points: ['La maison sert de garantie aux emprunts', "Valeur de l'immobilier plus basse : difficulté à emprunter", 'Plus grande contrainte de crédit, moins de consommation'] },
+          ] } },
+        { titre: 'La Grande Dépression lue avec le modèle',
+          texte: r`<p class="idee">Deux baisses de AD se sont ajoutées, et le multiplicateur a amplifié les deux.</p>
+            <ul><li><b>A</b> : équilibre du marché des biens en 1929. La production est à son plus haut (324 milliards de dollars constants de 1972, au troisième trimestre 1929).</li>
+            <li><b>B</b> : baisse d'investissement, donc baisse de AD. Seule, elle aurait donné une récession ordinaire.</li>
+            <li><b>C</b> : baisse de la consommation autonome, donc baisse supplémentaire de AD. La production tombe à 206 milliards au premier trimestre 1933.</li></ul>
+            <p>Pourquoi $c_0$ a chuté : incertitude liée au krach boursier, pessimisme, crise bancaire et perturbation du crédit. Même les ménages qui avaient gardé leur emploi ont réduit leurs dépenses.</p>
+            <p class="note">Le graphique ci-dessous est schématique (valeurs illustratives, multiplicateur de 2). Fais d'abord chuter l'investissement, puis la consommation autonome.</p>`,
+          visuel: visDepression },
+        { titre: 'À toi',
+          question: { enonce: r`Les prix de l'immobilier baissent. Un ménage propriétaire, qui n'a pas de contrainte de crédit, voit sa richesse passer sous sa richesse cible. Selon le cours, il va :`, choix: ['épargner plus et consommer moins', 'épargner moins et consommer plus', 'ne rien changer, car son revenu courant est le même'], bonne: 0,
+            pourquoi: [r`C'est l'épargne de précaution : une hausse de l'épargne pour ramener la richesse à son niveau cible. La consommation autonome baisse.`,
+              r`C'est la réaction inverse, celle d'un ménage dont la richesse <b>dépasse</b> la cible (par exemple quand les prix immobiliers montent).`,
+              r`Le revenu courant n'est pas tout : la consommation autonome dépend de la richesse. C'est justement ce qui déplace la droite AD.`] } },
+      ],
+      formules: [
+        { tex: r`\text{Richesse} = \text{actifs} - \text{dettes}`, quand: 'Richesse d\'un ménage. Elle détermine la consommation autonome.', mots: 'richesse actifs dettes ménage valeur nette' },
+        { titre: 'Richesse cible', quand: "Le niveau de richesse qu'un ménage cherche à détenir, en fonction de ses objectifs économiques (ou préférences) et de ses attentes.", mots: 'cible richesse' },
+        { titre: 'Épargne de précaution', quand: "Une augmentation de l'épargne pour ramener la richesse à son niveau cible. Dans le modèle : une baisse de la consommation autonome $c_0$.", mots: 'épargne précaution c0' },
+        { titre: 'Prix immobiliers et consommation', quand: 'Deux canaux : la richesse des ménages (avoirs immobiliers) et les contraintes de crédit (immobilier moins cher, emprunt plus difficile).', mots: 'immobilier collatéral crédit accélérateur financier' },
+        { titre: 'Grande Dépression dans le modèle', quand: "A : équilibre de 1929. B : baisse d'investissement. C : baisse de la consommation autonome (incertitude, pessimisme, crise bancaire et perturbation du crédit).", mots: 'grande dépression 1929 A B C' },
+      ],
+      cartes: [
+        { recto: r`Comment calcule-t-on la richesse d'un ménage ?`, verso: r`Richesse = actifs − dettes.` },
+        { recto: r`Qu'est-ce que la richesse cible ?`, verso: r`Le niveau de richesse qu'un ménage cherche à détenir, en fonction de ses objectifs économiques (ou préférences) et de ses attentes.` },
+        { recto: r`Qu'est-ce que l'épargne de précaution ?`, verso: r`Une augmentation de l'épargne pour ramener la richesse à son niveau cible.` },
+        { recto: r`Par quels deux canaux les prix immobiliers agissent-ils sur la consommation ?`, verso: r`La richesse des ménages (avoirs immobiliers) et les contraintes de crédit (difficulté à emprunter quand l'immobilier vaut moins).` },
+        { recto: r`Grande Dépression : que représentent les passages de A à B, puis de B à C ?`, verso: r`A à B : baisse d'investissement. B à C : baisse de la consommation autonome, donc baisse supplémentaire de AD.` },
+        { recto: r`Contraintes de crédit et lissage de la consommation : où se lisent-ils sur la courbe AD ?`, verso: r`Dans sa pente, donc dans la taille du multiplicateur.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'investissement', nom: "L'investissement",
+      etapes: [
+        { titre: 'Que faire des profits ?',
+          texte: r`<p class="idee">Une entreprise qui a gagné de l'argent peut le distribuer, le placer ou l'investir. Elle compare trois taux.</p>
+            <ul><li>$\rho$ (rho) : le <b>taux d'escompte des propriétaires</b>. Il mesure leur impatience, c'est-à-dire leur préférence pour consommer maintenant plutôt que plus tard. Le manuel dit « taux d'actualisation ».</li>
+            <li>$r$ : le <b>taux d'intérêt</b> des actifs, ce que rapporte un placement financier.</li>
+            <li>$\Pi$ (pi majuscule) : le <b>taux de profit net</b> sur l'investissement, ce que rapporte un projet.</li></ul>
+            <p>Pour retenir : le plus grand des trois taux l'emporte.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Consommer', points: ['Verser le revenu supplémentaire en dividendes', r`Si $\rho > r \ge \Pi$`, "L'impatience est la plus forte"] },
+            { nom: 'Épargner', points: ['Acheter un actif financier ou rembourser des dettes', r`Si $r > \rho \ge \Pi$`, 'Le placement rapporte le plus'] },
+            { nom: 'Investir', points: ["Dans le pays ou à l'étranger", r`Si $\Pi > \rho \ge r$`, 'Le projet rapporte le plus'] },
+          ] } },
+        { titre: "Un taux d'intérêt plus bas favorise l'investissement",
+          texte: r`<p class="idee">Le taux d'intérêt est le coût d'opportunité d'un investissement.</p>
+            <ul><li>Si l'entreprise a l'argent, elle pourrait le placer au taux $r$ au lieu d'acheter des machines.</li>
+            <li>Si elle ne l'a pas, emprunter lui coûte $r$.</li></ul>
+            <p>Un projet n'est lancé que si son taux de profit attendu dépasse le taux d'intérêt. Quand $r$ baisse, davantage de projets passent la barre.</p>
+            <p>Exemple du manuel, avec deux entreprises qui ont chacune trois projets : à un taux d'intérêt de 5 %, un seul projet est lancé. À 2 %, cinq projets le sont.</p>
+            <div class="regle">Un taux d'intérêt plus élevé réduit l'investissement. Un taux d'intérêt plus bas le fait augmenter.</div>` },
+        { titre: "Les effets sur l'offre",
+          texte: r`<p class="idee">Le taux d'intérêt n'est pas le seul levier. Ce que les entreprises espèrent gagner compte aussi.</p>
+            <ul><li>Un <b>taux de profit espéré plus élevé</b> augmente l'investissement, pour un niveau de $r$ constant.</li>
+            <li>Une <b>amélioration des conditions des entreprises</b> augmente aussi l'investissement. Exemple du prof : une baisse du <b>risque d'expropriation</b> par l'État, c'est-à-dire la probabilité qu'un bien soit retiré à son propriétaire par l'État ou un autre acteur.</li></ul>
+            <p>Autres exemples du manuel : une baisse attendue des prix de l'énergie, des salaires ou des impôts sur la durée du projet.</p>
+            <p>Le prof oppose ces effets sur l'offre au changement du taux d'intérêt. Sa diapositive se termine par :</p>
+            <div class="regle">Changement du taux d'intérêt = effet <b>côté demande</b>.</div>
+            <p class="note">Le manuel emploie « effet de demande » dans un autre sens : les entreprises prévoient une hausse durable de leurs ventes, veulent plus de capacités de production et investissent plus, à taux d'intérêt égal.</p>` },
+        { titre: "La fonction d'investissement agrégée",
+          texte: r`<div class="regle"><b>Fonction d'investissement agrégée</b> : une équation qui montre comment les dépenses d'investissement de l'économie entière dépendent d'autres variables (taux d'intérêt et anticipations de profit).</div>
+            <p>Sur le graphique du cours, le taux d'intérêt est en vertical et l'investissement en horizontal. La droite descend : plus le taux est bas, plus on investit.</p>
+            <ul><li>De C à E : le taux d'intérêt baisse de 4 % à 3 %. On <b>glisse le long</b> de la droite.</li>
+            <li>De C à D : les profits attendus augmentent. Toute la droite <b>se déplace</b> vers la droite, à taux d'intérêt inchangé (4 %).</li></ul>
+            <div class="regle">En pratique, l'investissement n'est pas très sensible au taux d'intérêt, et ce sont les autres facteurs qui sont plus importants.</div>
+            <p class="note">L'échelle de l'investissement est illustrative : la diapositive ne chiffre pas cet axe.</p>`,
+          visuel: visInvest },
+        { titre: "De l'investissement à la production",
+          texte: r`<p class="idee">L'investissement est une composante de AD : tout ce qui le fait varier déplace la droite AD, puis passe par le multiplicateur.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Exemple : le taux de profit attendu augmente', items: [
+            { nom: 'Les entreprises attendent plus de profit', detail: "Un taux de profit espéré plus élevé rend davantage de projets rentables, à taux d'intérêt inchangé." },
+            { nom: "L'investissement augmente", detail: "La fonction d'investissement agrégée se déplace vers la droite." },
+            { nom: 'La droite AD se déplace vers le haut', detail: "L'investissement ne dépend pas de Y : sa hausse est un déplacement parallèle de AD." },
+            { nom: 'La production augmente plus que I', detail: "Le multiplicateur amplifie le choc : la hausse de Y dépasse la hausse de l'investissement." },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Les propriétaires d'une entreprise ont un taux d'escompte de 5 %. Le taux d'intérêt des actifs est de 3 % et le meilleur projet rapporte un taux de profit net de 2 %. Selon le cours, que font-ils du revenu supplémentaire ?`, choix: ['Ils le consomment (dividendes)', "Ils l'épargnent ou remboursent des dettes", "Ils l'investissent"], bonne: 0,
+            pourquoi: [r`$\rho = 5\,\% > r = 3\,\% \ge \Pi = 2\,\%$ : le taux d'escompte est le plus élevé, les propriétaires préfèrent consommer maintenant.`,
+              r`Il faudrait que le taux d'intérêt soit le plus élevé des trois ($r > \rho \ge \Pi$). Ici le placement ne rapporte que 3 %, moins que le taux d'escompte.`,
+              r`Il faudrait que le taux de profit net soit le plus élevé ($\Pi > \rho \ge r$). Ici le projet ne rapporte que 2 %.`] } },
+      ],
+      formules: [
+        { titre: 'Allocation des profits', quand: r`Consommer (dividendes) si $\rho > r \ge \Pi$. Épargner ou rembourser des dettes si $r > \rho \ge \Pi$. Investir si $\Pi > \rho \ge r$.`, mots: 'profits dividendes épargner investir rho taux escompte' },
+        { titre: 'Les trois taux', quand: r`$\rho$ : taux d'escompte des propriétaires. $r$ : taux d'intérêt des actifs. $\Pi$ : taux de profit net sur l'investissement.`, mots: 'rho r pi taux intérêt profit escompte' },
+        { titre: "Fonction d'investissement agrégée", quand: "Une équation qui montre comment les dépenses d'investissement de l'économie entière dépendent d'autres variables (taux d'intérêt et anticipations de profit).", mots: 'fonction investissement agrégée taux intérêt' },
+        { titre: "Taux d'intérêt et investissement", quand: "Un taux d'intérêt plus bas favorise l'investissement. Mais en pratique l'investissement n'est pas très sensible au taux d'intérêt : les autres facteurs sont plus importants.", mots: 'taux intérêt sensible investissement' },
+        { titre: "Risque d'expropriation", quand: "La probabilité qu'un bien soit retiré à son propriétaire par l'État ou un autre acteur. S'il baisse, l'investissement augmente.", mots: 'expropriation risque conditions entreprises offre' },
+        { titre: "Effets sur l'offre, effet côté demande", quand: "Effets sur l'offre : un taux de profit espéré plus élevé (à taux d'intérêt constant) et une amélioration des conditions des entreprises augmentent l'investissement. Selon le prof, un changement du taux d'intérêt est un effet côté demande.", mots: 'offre demande taux intérêt profit espéré investissement' },
+      ],
+      cartes: [
+        { recto: r`Quels sont les trois taux qui guident l'allocation des profits ?`, verso: r`$\rho$ : taux d'escompte des propriétaires. $r$ : taux d'intérêt des actifs. $\Pi$ : taux de profit net sur l'investissement.` },
+        { recto: r`À quelle condition l'entreprise investit-elle ?`, verso: r`Si $\Pi > \rho \ge r$ : le taux de profit net est le plus élevé.` },
+        { recto: r`Effet d'une baisse du taux d'intérêt sur l'investissement ?`, verso: r`L'investissement augmente : on glisse le long de la fonction d'investissement (de C à E).` },
+        { recto: r`Effet d'une hausse du taux de profit espéré, à taux d'intérêt constant ?`, verso: r`L'investissement augmente : la fonction d'investissement se déplace vers la droite (de C à D).` },
+        { recto: r`L'investissement est-il très sensible au taux d'intérêt en pratique ?`, verso: r`Non. Ce sont les autres facteurs (profits attendus, conditions des entreprises) qui sont plus importants.` },
+        { recto: r`Qu'est-ce que le risque d'expropriation ?`, verso: r`La probabilité qu'un bien soit retiré à son propriétaire par l'État ou un autre acteur.` },
+        { recto: r`Investissement : qu'est-ce que le prof range dans les effets sur l'offre, et du côté de la demande ?`, verso: r`Effets sur l'offre : un taux de profit espéré plus élevé, une amélioration des conditions des entreprises (baisse du risque d'expropriation). Côté demande : un changement du taux d'intérêt.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'etat', nom: 'AD avec gouvernement et étranger',
+      etapes: [
+        { titre: 'Quatre dépenses au lieu de deux',
+          texte: r`<div class="regle">$$AD = C + I + G + NX$$</div>
+            <p>On ajoute au modèle les dépenses du gouvernement $G$ et les exportations nettes $NX$. Le gouvernement s'intègre à AD par trois portes : ses dépenses, la consommation et l'investissement.</p>
+            <p><b>Exogène</b> veut dire : qui vient de l'extérieur du modèle. Les dépenses du gouvernement (santé, éducation…) ne varient pas systématiquement avec le revenu.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Les composantes de AD', items: [
+            { nom: 'C : la consommation', detail: 'La PMC des ménages porte maintenant sur le revenu disponible, après impôt : $(1 - t)Y$.' },
+            { nom: "I : l'investissement", detail: "Il dépend du taux d'intérêt et du taux de profit après impôt." },
+            { nom: 'G : les dépenses du gouvernement', detail: 'Exogènes. Une hausse de G déplace la courbe AD vers le haut.' },
+            { nom: 'NX : les exportations nettes', detail: 'Exportations moins importations. Les exportations sont exogènes, les importations dépendent du revenu domestique.' },
+          ] } },
+        { titre: 'Les impôts réduisent le revenu disponible',
+          texte: r`<p class="idee">Les ménages ne consomment pas à partir de tout leur revenu, mais de ce qu'il en reste après impôt.</p>
+            <div class="regle">$$C = c_0 + c_1 (1 - t)\,Y$$</div>
+            <p>$t$ est le taux d'imposition, supposé proportionnel au revenu. $(1 - t)Y$ est le <b>revenu disponible</b>.</p>`,
+          lignes: [
+            [r`Exemple : $c_1 = 0{,}6$ et $t = 0{,}2$. Le revenu augmente de 1 €.`, r`\Delta Y = 1`],
+            [r`Le gouvernement prélève 20 %. Il reste 80 centimes de revenu disponible.`, r`(1 - 0{,}2) \times 1 = 0{,}8`],
+            [r`Le ménage consomme 60 % de ce revenu disponible.`, r`0{,}6 \times 0{,}8 = 0{,}48`],
+            [r`Sans impôt, il aurait consommé 60 centimes. Avec l'impôt, 48 centimes : moins de dépense revient dans le circuit.`, ''],
+          ] },
+        { titre: 'Les exportations nettes',
+          texte: r`<div class="regle">$$NX = \text{exportations} - \text{importations} = X - mY$$</div>
+            <ul><li>Le montant des <b>exportations</b> $X$ est exogène : il dépend de ce que veut acheter le reste du monde, pas du revenu domestique.</li>
+            <li>Les <b>importations</b> dépendent du revenu domestique : plus on gagne, plus on achète, y compris des biens étrangers.</li></ul>
+            <div class="regle"><b>Propension marginale à importer</b> ($m$) : la fraction de chaque unité supplémentaire de revenu dépensée sur les importations. Elle est comprise entre 0 et 1.</div>
+            <p>Exemple : avec $m = 0{,}1$, quand le revenu augmente de 100, les importations augmentent de 10.</p>` },
+        { titre: 'Les fuites du flux circulaire',
+          texte: r`<div class="regle">$$AD = c_0 + c_1(1 - t)\,Y + I + G + X - mY$$</div>
+            <p class="idee">Épargne, taxes et importations sont des <b>fuites</b> du flux circulaire du revenu. Elles réduisent la taille du multiplicateur.</p>
+            <ul><li>Une part du revenu des ménages va directement au gouvernement sous forme d'impôts.</li>
+            <li>Une partie sert à acheter des biens à l'étranger.</li></ul>
+            <p>Cet argent ne revient pas en dépense sur les produits du pays : à chaque tour, il se redépense moins.</p>
+            <p>La pente de AD devient $c_1(1 - t) - m$. Monte $t$ ou $m$ : la droite s'aplatit.</p>
+            <div class="regle">Multiplicateur plus faible = courbe AD moins pentue.</div>`,
+          visuel: visFuites },
+        { titre: 'Le multiplicateur à nouveau',
+          texte: r`<p>On refait le calcul de l'équilibre $Y = AD$ avec la nouvelle équation. Le manuel obtient :</p>
+            <div class="regle">$$k = \dfrac{1}{1 - c_1(1 - t) + m}$$</div>
+            <p>En mots : au dénominateur, on retrouve la part de chaque euro de revenu qui ne revient <b>pas</b> en dépense sur les produits du pays. Elle grossit avec l'impôt et avec les importations, donc $k$ diminue.</p>
+            <p>Exemple du manuel : $c_1 = 0{,}6$, $t = 0{,}2$, $m = 0{,}1$. Le dénominateur vaut $1 - 0{,}48 + 0{,}1 = 0{,}62$ et le multiplicateur vaut environ <b>1,6</b>, contre 2,5 sans gouvernement ni commerce extérieur.</p>
+            <p>Un exemple à faire de tête :</p>`,
+          lignes: [
+            [r`Données : $c_1 = 0{,}8$, $t = 0{,}25$, $m = 0{,}1$.`, ''],
+            [r`Part d'un euro de revenu qui revient en consommation : la PMC appliquée au revenu disponible.`, r`0{,}8 \times (1 - 0{,}25) = 0{,}8 \times 0{,}75 = 0{,}6`],
+            [r`Dénominateur : 1, moins cette part, plus la propension à importer.`, r`1 - 0{,}6 + 0{,}1 = 0{,}5`],
+            [r`Multiplicateur.`, r`k = \dfrac{1}{0{,}5} = 2`],
+            [r`Sans impôts ni importations, on aurait eu $1/(1 - 0{,}8) = 5$. Les fuites ont fait tomber le multiplicateur de 5 à 2.`, ''],
+          ] },
+        { titre: 'Déplacer la courbe ou changer sa pente',
+          texte: r`<p class="idee">Même tri qu'avant, avec plus de variables.</p>
+            <div class="piege"><b>Piège.</b> Une hausse de $G$ ne change pas le multiplicateur : elle déplace la courbe. Une hausse du taux d'imposition $t$ ne déplace pas la courbe : elle l'aplatit et réduit le multiplicateur.</div>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Déplacent AD (demande autonome)', points: ['La consommation autonome $c_0$', "L'investissement $I$", 'Les dépenses du gouvernement $G$', 'Les exportations $X$'] },
+            { nom: 'Changent la pente et le multiplicateur', points: ['La PMC $c_1$ : plus elle est élevée, plus AD est pentue', "Le taux d'imposition $t$ : plus il est élevé, plus AD est plate", 'La propension marginale à importer $m$ : plus elle est élevée, plus AD est plate'] },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Avec $c_1 = 0{,}75$, $t = 0{,}2$ et $m = 0{,}1$, le multiplicateur $k = \dfrac{1}{1 - c_1(1 - t) + m}$ vaut :`, choix: ['$2$', '$4$', '$2{,}5$'], bonne: 0,
+            pourquoi: [r`$0{,}75 \times 0{,}8 = 0{,}6$, puis $1 - 0{,}6 + 0{,}1 = 0{,}5$, et $1/0{,}5 = 2$.`,
+              r`4 est le multiplicateur sans aucune fuite fiscale ni importation : $1/(1 - 0{,}75)$. Il faut tenir compte de $t$ et de $m$.`,
+              r`Tu as oublié les importations : $1/(1 - 0{,}6) = 2{,}5$. Il faut ajouter $m = 0{,}1$ au dénominateur.`] } },
+      ],
+      formules: [
+        { tex: r`AD = C + I + G + NX`, quand: 'Demande agrégée avec gouvernement et commerce extérieur. $NX$ = exportations − importations.', mots: 'AD composantes G NX exportations nettes' },
+        { tex: r`AD = c_0 + c_1(1 - t)\,Y + I + G + X - mY`, quand: 'La même, détaillée : consommation sur le revenu disponible, importations proportionnelles au revenu.', mots: 'AD équation complète t m' },
+        { titre: 'Propension marginale à importer', quand: 'La fraction de chaque unité supplémentaire de revenu dépensée sur les importations ($m$).', mots: 'importer propension m importations' },
+        { titre: 'Fuites du flux circulaire', quand: 'Épargne, taxes et importations. Elles réduisent la taille du multiplicateur : courbe AD moins pentue.', mots: 'fuites épargne taxes importations flux circulaire' },
+        { tex: r`k = \dfrac{1}{1 - c_1(1 - t) + m}`, quand: 'Multiplicateur avec impôts et importations (formule du manuel). Avec 0,6 ; 0,2 ; 0,1 : environ 1,6. Avec 0,8 ; 0,25 ; 0,1 : 2.', mots: 'multiplicateur impôts importations formule' },
+        { titre: 'Exogène', quand: "Qui vient de l'extérieur du modèle. Dans le cours : les dépenses du gouvernement et le montant des exportations.", mots: 'exogène G exportations' },
+      ],
+      cartes: [
+        { recto: r`Les quatre composantes de la demande agrégée ?`, verso: r`$AD = C + I + G + NX$ : consommation, investissement, dépenses du gouvernement, exportations nettes.` },
+        { recto: r`Qu'est-ce que le revenu disponible ?`, verso: r`Le revenu après impôt : $(1 - t)Y$.` },
+        { recto: r`Qu'est-ce que la propension marginale à importer ?`, verso: r`La fraction de chaque unité supplémentaire de revenu dépensée sur les importations.` },
+        { recto: r`Quelles sont les trois fuites du flux circulaire du revenu ?`, verso: r`L'épargne, les taxes et les importations. Elles réduisent la taille du multiplicateur.` },
+        { recto: r`Comment se voit un multiplicateur plus faible sur le graphique ?`, verso: r`La courbe AD est moins pentue.` },
+        { recto: r`Écris AD avec gouvernement et commerce extérieur.`, verso: r`$AD = c_0 + c_1(1 - t)Y + I + G + X - mY$` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'stabilisation', nom: "Stabiliser l'économie",
+      etapes: [
+        { titre: 'Quatre manières de stabiliser',
+          texte: r`<p class="idee">Le gouvernement stabilise les fluctuations économiques de plusieurs manières. Certaines agissent toutes seules, une seule demande une décision.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Les quatre leviers du cours', items: [
+            { nom: 'Les dépenses du gouvernement', detail: "Elles sont significatives et exogènes. Santé et éducation ne fluctuent pas avec la conjoncture, contrairement à l'investissement privé : une grosse part de la demande reste stable." },
+            { nom: "Le taux d'imposition", detail: "Augmenter le taux d'imposition réduit le multiplicateur : les chocs de demande sont moins amplifiés." },
+            { nom: "L'assurance chômage", detail: 'Elle aide les ménages à lisser leur consommation quand ils perdent leur emploi.' },
+            { nom: 'La politique fiscale délibérée', detail: 'Le gouvernement change volontairement ses dépenses ou ses impôts pour agir sur la demande agrégée. Le manuel parle de politique budgétaire.' },
+          ] } },
+        { titre: 'Les stabilisateurs automatiques',
+          texte: r`<div class="regle">Les allocations chômage et la taxation proportionnelle sont des <b>stabilisateurs automatiques</b> : ils agissent automatiquement à l'encontre de l'expansion ou de la contraction de l'économie.</div>
+            <p>En récession, sans aucun vote : les impôts prélevés baissent avec les revenus, et les allocations versées augmentent. Le revenu disponible des ménages chute moins que la production, la consommation résiste mieux.</p>
+            <p>Pourquoi l'assurance chômage est-elle publique ? Parce que le secteur privé échoue à la fournir, pour trois raisons.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Risques corrélés', points: ['En récession, les pertes d\'emploi arrivent toutes en même temps', "Un assureur privé ne pourrait pas indemniser tout le monde"] },
+            { nom: 'Actions cachées', points: ["L'assureur ne peut pas connaître le motif d'une perte d'emploi", 'Une personne bien assurée risque de faire moins d\'efforts (aléa moral)'] },
+            { nom: 'Attributs cachés', points: ['Le salarié sait si son entreprise va mal, l\'assureur non', "Seuls ceux qui risquent le plus de perdre leur emploi s'assurent"] },
+          ] } },
+        { titre: "Le paradoxe de l'épargne",
+          texte: r`<p class="idee">Mes dépenses sont ton revenu. Tes dépenses sont mon revenu.</p>
+            <p>Dans une récession, une famille préoccupée par la baisse de sa richesse réduit ses dépenses et épargne plus. Pour elle seule, c'est sage.</p>
+            <p>Mais pour l'économie dans son ensemble, les dépenses et les revenus vont de pair. Si tous les ménages épargnent plus en même temps, $c_0$ baisse, la droite AD descend, et le multiplicateur fait chuter la production et les revenus.</p>
+            <div class="regle"><b>Paradoxe de l'épargne</b> : la tentative agrégée d'augmenter l'épargne entraîne une baisse du revenu agrégé.</div>
+            <div class="regle"><b>Erreur de composition</b> : ce qui est vrai pour une partie de l'économie (un seul ménage) ne l'est pas pour l'économie dans son ensemble.</div>
+            <p class="note">Le manuel dit « sophisme de composition ». Conclusion de Keynes : en récession, le gouvernement ne doit pas se comporter comme un ménage inquiet.</p>` },
+        { titre: 'Le stimulus fiscal',
+          texte: r`<p class="idee">Le gouvernement peut contrebalancer une baisse de AD du secteur privé avec un <b>stimulus fiscal</b>.</p>
+            <ul><li><b>Réduire les impôts</b>, pour encourager le secteur privé à dépenser plus.</li>
+            <li><b>Augmenter les dépenses</b> $G$, ce qui augmente AD directement.</li></ul>
+            <p>L'augmentation de $G$ agit via le multiplicateur : l'augmentation de $Y$ sera typiquement plus grande que l'augmentation de $G$.</p>
+            <p>Sur le graphique du cours : l'économie part de A, la consommation autonome baisse (de A vers B), puis $G$ augmente et l'économie remonte en C.</p>
+            <p class="note">Ici le multiplicateur vaut 2. La consommation autonome a déjà baissé de 2 : la production est tombée de 16 à 12. Monte $G$ pour ramener l'économie vers A.</p>`,
+          visuel: visBudget(1, 3) },
+        { titre: "La politique d'austérité",
+          texte: r`<div class="regle">Une <b>politique d'austérité</b> renforce la récession en provoquant une réduction supplémentaire de la demande agrégée.</div>
+            <p>L'austérité, c'est réduire les dépenses du gouvernement ou augmenter les impôts pour améliorer le budget de l'État.</p>
+            <p>Pourquoi un gouvernement fait-il cela en récession ? Parce que la récession dégrade son budget : les recettes d'impôts baissent, les allocations augmentent. Il veut corriger le tir. Mais en baissant $G$, il fait descendre AD une deuxième fois : de A vers B (choc privé), puis de B vers C (austérité).</p>
+            <p>Le manuel précise : cela ne veut pas dire qu'il ne faut jamais d'austérité, seulement qu'une récession n'est pas le meilleur moment.</p>
+            <p class="note">Même point de départ que tout à l'heure (récession, $Y = 12$). Cette fois, baisse $G$ et regarde la production s'éloigner encore de A.</p>`,
+          visuel: visBudget(1, 3) },
+        { titre: 'Feedback positif ou négatif',
+          texte: r`<p class="idee">Le tableau du cours classe les mécanismes en deux familles. Le manuel dit « rétroaction » pour feedback.</p>
+            <ul><li><b>Feedback négatif</b> : mécanisme d'atténuation. Un changement initial enclenche un processus qui atténue ce changement. Il stabilise.</li>
+            <li><b>Feedback positif</b> : mécanisme d'amplification. Un changement initial déclenche un processus qui l'amplifie. Il peut déstabiliser.</li></ul>
+            <div class="piege"><b>Piège.</b> « Positif » ne veut pas dire « bon ». Un feedback positif renforce le choc, qu'il soit favorable ou non.</div>`,
+          visuel: { type: 'schema', forme: 'matrice', axes: ['Atténuation à gauche, amplification à droite', 'Secteur privé en haut, gouvernements et banques centrales en bas'], items: [
+            { nom: 'Privé : atténuation', detail: 'Le lissage de la consommation.' },
+            { nom: 'Privé : amplification', detail: "Les contraintes de crédit limitent le lissage de la consommation. La hausse de la valeur du collatéral (prix de l'immobilier) peut augmenter la richesse au-dessus du niveau cible et augmenter la consommation. La hausse de l'utilisation des capacités de production lors d'une phase d'expansion encourage les dépenses d'investissement, renforçant l'expansion." },
+            { nom: 'Gouvernement : atténuation', detail: 'Les stabilisateurs automatiques (allocations chômage, par exemple). La politique de stabilisation (budgétaire ou monétaire).' },
+            { nom: 'Gouvernement : amplification', detail: "Les erreurs de politiques publiques, comme limiter la portée des stabilisateurs automatiques en récession, ou faire du déficit public en cas de faible demande sans pour autant générer d'excédents en cas d'expansion." },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Dans une économie où le multiplicateur vaut 2, la consommation autonome baisse de 4 milliards. Dans le modèle, de combien le gouvernement doit-il augmenter $G$ pour ramener la production à son niveau de départ ?`, choix: ['$4$ milliards', '$8$ milliards', '$2$ milliards'], bonne: 0,
+            pourquoi: [r`$G$ et $c_0$ sont deux composantes de la demande autonome, soumises au même multiplicateur. Il suffit de compenser la baisse : 4 milliards de $G$ en plus.`,
+              r`8 milliards est la baisse de <b>production</b> ($2 \times 4$). Mais $G$ est lui aussi multiplié par 2 : 4 milliards de $G$ suffisent à regagner 8 de production.`,
+              r`2 milliards de $G$ ne feraient regagner que $2 \times 2 = 4$ de production, alors qu'elle a baissé de 8.`] } },
+      ],
+      formules: [
+        { titre: 'Stabilisateurs automatiques', quand: "Ils agissent automatiquement à l'encontre de l'expansion ou de la contraction de l'économie. Exemples : les allocations chômage et la taxation proportionnelle.", mots: 'stabilisateurs automatiques allocations chômage taxation' },
+        { titre: "Paradoxe de l'épargne", quand: "La tentative agrégée d'augmenter l'épargne entraîne une baisse du revenu agrégé.", mots: 'paradoxe épargne revenu agrégé' },
+        { titre: 'Erreur de composition', quand: "Ce qui est vrai pour une partie de l'économie (un seul ménage) ne l'est pas pour l'économie dans son ensemble. Le manuel dit sophisme de composition.", mots: 'erreur sophisme composition' },
+        { titre: 'Stimulus fiscal', quand: 'Le gouvernement contrebalance une baisse de AD du secteur privé : il réduit les impôts ou augmente ses dépenses G. Le manuel dit relance budgétaire.', mots: 'stimulus fiscal relance budgétaire G impôts' },
+        { titre: "Politique d'austérité", quand: "Réduire les dépenses du gouvernement ou augmenter les impôts pour améliorer le budget. En récession, elle renforce la récession en provoquant une réduction supplémentaire de la demande agrégée.", mots: 'austérité récession dépenses' },
+        { titre: "Échec de l'assurance chômage privée", quand: 'Trois raisons : risques corrélés, actions cachées, attributs cachés.', mots: 'assurance chômage risques corrélés actions attributs cachés' },
+      ],
+      cartes: [
+        { recto: r`Les quatre manières dont le gouvernement stabilise l'économie ?`, verso: r`Des dépenses significatives et exogènes, un taux d'imposition qui réduit le multiplicateur, l'assurance chômage, et la politique fiscale délibérée.` },
+        { recto: r`Qu'est-ce qu'un stabilisateur automatique ? Deux exemples.`, verso: r`Un mécanisme qui agit automatiquement à l'encontre de l'expansion ou de la contraction de l'économie : les allocations chômage et la taxation proportionnelle.` },
+        { recto: r`Énonce le paradoxe de l'épargne.`, verso: r`La tentative agrégée d'augmenter l'épargne entraîne une baisse du revenu agrégé.` },
+        { recto: r`Qu'est-ce que l'erreur de composition ?`, verso: r`Croire que ce qui est vrai pour une partie de l'économie (un seul ménage) l'est pour l'économie dans son ensemble.` },
+        { recto: r`Les deux outils du stimulus fiscal ?`, verso: r`Réduire les impôts (le secteur privé dépense plus) ou augmenter les dépenses $G$ (AD augmente directement).` },
+        { recto: r`Que fait une politique d'austérité en récession ?`, verso: r`Elle renforce la récession en provoquant une réduction supplémentaire de la demande agrégée.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'dette', nom: 'Déficit et dette du gouvernement',
+      etapes: [
+        { titre: 'Qui paie le stimulus fiscal ?',
+          texte: r`<p class="idee">Dépenser plus ou taxer moins creuse le budget de l'État. Le stimulus fiscal a un coût : un déficit.</p>
+            <div class="regle">$$\text{Équilibre budgétaire} = T - G$$</div>
+            <p>$T$ : le revenu des impôts. $G$ : les dépenses du gouvernement. Le manuel appelle cette différence le <b>solde budgétaire</b>, et réserve « équilibre budgétaire » au cas $G = T$.</p>
+            <ul><li>$T - G < 0$ : <b>déficit du budget de l'État</b>.</li>
+            <li>$T - G > 0$ : <b>surplus du budget de l'État</b>, quand le revenu des impôts dépasse les dépenses du gouvernement.</li></ul>
+            <p>Exemple : $T = 48$ et $G = 50$ donnent $T - G = -2$, soit un déficit de 2.</p>
+            <p>Le stimulus fiscal entraîne un déficit du budget de l'État. S'il n'est pas inversé après la récession, la dette de l'État augmente.</p>` },
+        { titre: 'Le déficit primaire',
+          texte: r`<div class="regle">$$\text{Déficit primaire} = G - T$$</div>
+            <p>C'est la même différence, lue dans l'autre sens : un déficit primaire positif veut dire que $G$ dépasse $T$. « Primaire » précise qu'on ne compte pas les intérêts que l'État verse sur sa dette.</p>
+            <ul><li>Le prof le dit <b>procyclique</b> : il varie avec le cycle. En récession, les recettes d'impôts baissent et les allocations versées augmentent : le déficit se creuse tout seul. Quand l'économie repart, il se réduit.</li>
+            <li>Le gouvernement doit <b>emprunter</b> pour couvrir l'écart entre dépense et revenu. Il le fait en émettant des titres : il vend des obligations à des ménages, des entreprises, des fonds de pension, des investisseurs étrangers.</li></ul>
+            <p>Exemple : $G = 50$ et $T = 48$. Déficit primaire de 2 : le gouvernement vend pour 2 d'obligations.</p>` },
+        { titre: 'Le déficit est un flux, la dette est un stock',
+          texte: r`<div class="regle"><b>Dette du gouvernement</b> : la somme de toutes les obligations vendues au fil du temps pour financer les déficits, moins les obligations à maturité (la dette remboursée).</div>
+            <p>Le déficit se mesure <b>par an</b> : c'est un flux. La dette est ce qui s'est <b>accumulé</b> : c'est un stock. Pense à une baignoire : le déficit est l'eau qui coule du robinet, la dette est le niveau de l'eau.</p>
+            <p>Change le solde annuel et fais glisser le point pour voir la dette évoluer.</p>
+            <div class="piege"><b>Piège.</b> Réduire le déficit ne réduit pas la dette. Tant qu'il reste un déficit, la dette monte encore, seulement moins vite. Pour qu'elle baisse en euros, il faut un surplus.</div>`,
+          visuel: visDette },
+        { titre: 'La crise de la dette',
+          texte: r`<div class="regle"><b>Crise de la dette</b> : une situation où les obligations de l'État peuvent être considérées comme risquées (risque de défaut).</div>
+            <p>D'habitude, les obligations d'État sont vues comme un placement sûr. Si les prêteurs doutent d'être remboursés, ils exigent des taux d'intérêt plus élevés, ou refusent de prêter.</p>
+            <p>Exemple du manuel : en 2010, les taux d'intérêt des obligations de l'Irlande, de la Grèce, de l'Espagne et du Portugal ont fortement augmenté. C'est le début de la crise de l'euro.</p>
+            <p>Un gouvernement qui ne peut plus emprunter ne peut pas dépenser plus que ses recettes : il est contraint à l'austérité, même en récession.</p>
+            <div class="regle">Le stimulus fiscal en récession doit être inversé dans un boom, pour empêcher la dette du gouvernement d'augmenter (crise de la dette souveraine).</div>` },
+        { titre: 'Une dette élevée, est-ce un problème ?',
+          texte: r`<p class="idee">Oui et non : le cours donne trois idées à retenir ensemble.</p>
+            <ol><li>Un grand stock de dette relativement au PIB <b>peut poser un problème</b>, car l'État doit verser des intérêts sur sa dette.</li>
+            <li>Cependant, il n'y a <b>pas d'échéance</b> où le gouvernement doit payer tout son stock de dette. Il peut <b>refinancer</b> en émettant de nouvelles obligations quand les anciennes arrivent à maturité.</li>
+            <li>Un taux d'endettement <b>perpétuellement croissant</b> n'est pas soutenable, mais <b>aucune règle</b> ne détermine à quel seuil exactement cela devient problématique.</li></ol>
+            <p>Illustration du cours, le Royaume-Uni de 1700 à 2014 : la dette a dépassé 250 % du PIB après la Seconde Guerre mondiale, puis est redescendue autour de 50 % dans les années 1980. Les deux grandes guerres l'ont fait bondir, la crise financière de 2008 aussi (plus de 80 % du PIB).</p>` },
+        { titre: 'Le ratio dette-PIB',
+          texte: r`<div class="regle">Le niveau d'endettement d'un gouvernement se mesure relativement à la taille de l'économie : c'est le ratio <b>dette-à-PIB</b>.</div>
+            <p>L'endettement peut diminuer de trois façons :</p>
+            <ul><li>si l'équilibre budgétaire primaire est <b>positif</b> (un surplus : le gouvernement rembourse) ;</li>
+            <li>si le <b>PIB augmente plus vite</b> que la dette du gouvernement ;</li>
+            <li>si l'<b>inflation est élevée</b> : la dette est fixée en euros, les prix et le PIB en euros montent, donc la valeur réelle de la dette diminue.</li></ul>`,
+          lignes: [
+            [r`Départ : dette de 100, PIB de 100.`, r`\dfrac{100}{100} = 100\,\%`],
+            [r`En un an, la dette augmente de 2 % et le PIB de 5 %.`, r`\dfrac{102}{105} \approx 97\,\%`],
+            [r`La dette a augmenté, et pourtant le ratio a baissé : c'est un ratio, tout dépend de la course entre le haut et le bas.`, ''],
+          ],
+          visuel: visRatio },
+        { titre: 'À toi',
+          question: { enonce: r`Un gouvernement a une dette de 1 000. Cette année, ses dépenses dépassent ses recettes de 50, et aucune obligation n'est remboursée. En fin d'année, sa dette vaut :`, choix: [r`$1\,050$`, '$950$', '$50$'], bonne: 0,
+            pourquoi: [r`Le déficit de l'année (un flux de 50) s'ajoute au stock de dette : $1\,000 + 50 = 1\,050$.`,
+              r`La dette baisserait de 50 si le gouvernement avait un <b>surplus</b> de 50. Ici, il dépense plus qu'il ne gagne.`,
+              r`50 est le déficit de l'année (un flux). La dette est le stock accumulé : elle part de 1 000.`] } },
+      ],
+      formules: [
+        { tex: r`\text{Équilibre budgétaire} = T - G`, quand: 'Négatif : déficit du budget de l\'État. Positif : surplus (le revenu des impôts dépasse les dépenses du gouvernement).', mots: 'équilibre solde budgétaire déficit surplus T G' },
+        { tex: r`\text{Déficit primaire} = G - T`, quand: "Déficit hors intérêts de la dette. Le prof le dit procyclique : il se creuse tout seul en récession et se réduit quand l'économie repart. Il oblige le gouvernement à emprunter en émettant des titres.", mots: 'déficit primaire procyclique obligations' },
+        { titre: 'Dette du gouvernement', quand: 'Somme de toutes les obligations vendues au fil du temps pour financer les déficits, moins les obligations à maturité (dette remboursée). C\'est un stock.', mots: 'dette publique stock obligations' },
+        { titre: 'Crise de la dette', quand: "Une situation où les obligations de l'État peuvent être considérées comme risquées (risque de défaut).", mots: 'crise dette souveraine défaut' },
+        { titre: 'Ratio dette-PIB', quand: "Il peut diminuer si l'équilibre budgétaire primaire est positif, si le PIB augmente plus vite que la dette, ou si l'inflation est élevée (la valeur réelle de la dette diminue).", mots: 'ratio dette PIB inflation croissance' },
+        { titre: 'Soutenabilité de la dette', quand: "L'État doit verser des intérêts, mais il peut refinancer sa dette. Un taux d'endettement perpétuellement croissant n'est pas soutenable, mais aucune règle ne fixe de seuil.", mots: 'soutenable refinancer intérêts seuil' },
+      ],
+      cartes: [
+        { recto: r`Comment calcule-t-on l'équilibre budgétaire ?`, verso: r`$T - G$ : revenu des impôts moins dépenses du gouvernement. Négatif : déficit. Positif : surplus.` },
+        { recto: r`Qu'est-ce que le déficit primaire ?`, verso: r`$G - T$, sans compter les intérêts de la dette. Le prof le dit procyclique (il se creuse en récession). Le gouvernement le couvre en émettant des titres.` },
+        { recto: r`Définis la dette du gouvernement.`, verso: r`La somme de toutes les obligations vendues au fil du temps pour financer les déficits, moins les obligations à maturité.` },
+        { recto: r`Déficit et dette : lequel est un flux, lequel est un stock ?`, verso: r`Le déficit est un flux (par an). La dette est un stock (ce qui s'est accumulé).` },
+        { recto: r`Qu'est-ce qu'une crise de la dette ?`, verso: r`Une situation où les obligations de l'État peuvent être considérées comme risquées (risque de défaut).` },
+        { recto: r`Trois façons de faire baisser le ratio dette-PIB ?`, verso: r`Un équilibre budgétaire primaire positif, un PIB qui augmente plus vite que la dette, une inflation élevée.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'limites', nom: 'Limites du stimulus et chômage',
+      etapes: [
+        { titre: 'Le multiplicateur en pratique',
+          texte: r`<p class="idee">Dans notre modèle, le multiplicateur dépend seulement de trois nombres : la propension marginale à consommer, la propension marginale à importer et le taux d'imposition. En réalité, il dépend aussi de deux autres choses.</p>
+            <p>Ordres de grandeur du manuel pour les États-Unis : 1 dollar de dépense publique en plus augmente la production de 1,50 à 2 dollars pendant une récession, mais seulement de 0,50 dollar en période d'expansion.</p>
+            <div class="regle"><b>Évincer</b> : quand les ressources sont entièrement utilisées, la dépense du gouvernement prend la place de la dépense privée au lieu de s'y ajouter.</div>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: "Le taux d'utilisation de la capacité", points: ['Il dépend de la phase conjoncturelle', 'En récession : des travailleurs et des machines sont disponibles, le multiplicateur est élevé', 'Avec des ressources entièrement utilisées : une hausse de dépense du gouvernement vient évincer la dépense privée'] },
+            { nom: 'Les anticipations du secteur privé', points: ['Ménages et entreprises anticipent les politiques, ils ne font pas que réagir', 'Le multiplicateur peut être négatif si un déficit fiscal qui augmente nuit à la confiance des consommateurs', "S'ils s'attendent à des impôts plus élevés demain, ils épargnent plus aujourd'hui"] },
+          ] } },
+        { titre: 'Marchés étrangers et demande agrégée',
+          texte: r`<p class="idee">Une économie ouverte reçoit des chocs de l'étranger, et laisse fuir une partie de sa demande vers l'étranger.</p>
+            <ol><li>Les fluctuations du taux de croissance dans des marchés extérieurs importants influencent l'économie domestique via la <b>demande d'exportations</b>. Exemple du manuel : quand la croissance chinoise ralentit (de 10,6 % en 2010 à 7,8 % en 2013), l'Australie, qui envoie près d'un tiers de ses exportations en Chine, ralentit aussi.</li>
+            <li>La <b>demande d'importations atténue</b> les fluctuations domestiques : la propension marginale à importer réduit le multiplicateur.</li>
+            <li>Le commerce extérieur <b>limite l'utilisation du stimulus fiscal</b> si la propension marginale à importer est élevée : une partie de la demande créée profite aux producteurs étrangers.</li></ol>` },
+        { titre: 'La relance française de 1982',
+          texte: r`<p class="idee">Le graphique du cours compare la France et l'Allemagne en 1980, 1982 et 1983. Il montre un stimulus qui fuit par les importations.</p>
+            <p>D'après le manuel, le multiplicateur a été très faible. Si les grandes économies européennes avaient relancé en même temps, le résultat aurait été différent : chacune aurait profité des importations des autres.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Ce que montre le graphique', items: [
+            { nom: '1980 : pas de relance', detail: 'Les budgets français et allemand sont proches de l\'équilibre.' },
+            { nom: '1982 : la France relance seule', detail: 'Hausse des dépenses publiques et baisse des impôts. Le solde budgétaire français $(T - G)$ devient négatif : près de 3 % du PIB de déficit. La croissance passe de 1,6 % à 2,4 %.' },
+            { nom: 'Les importations françaises bondissent', detail: 'Les ménages dépensent plus, mais surtout en biens étrangers. Les exportations allemandes augmentent fortement.' },
+            { nom: "1983 : l'effet retombe", detail: "La croissance française revient à 1,2 %, sous la croissance allemande, et le déficit s'est encore creusé. Le gouvernement passe ensuite à l'austérité." },
+          ] } },
+        { titre: 'Deux modèles, deux horizons',
+          texte: r`<p class="idee">Pour relier production et chômage, on met côte à côte deux modèles.</p>
+            <p>La <b>fonction de production</b> relie l'emploi $N$ et la production $Y$. Le manuel prend la plus simple : $Y = N$ (chaque travailleur produit une unité). Lire la production, c'est donc lire l'emploi.</p>
+            <p class="note">« Court terme » et « moyen terme » ne désignent pas des durées, mais ce qu'on suppose fixe. Le prof écrit qu'à court terme « toutes les variables sont fixes » : comprends que les prix, les salaires, le stock de capital, la technologie et les institutions sont donnés. Seuls la demande, la production et l'emploi bougent.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Côté offre', points: ['Modèle du marché du travail (courbe des salaires et courbe des prix)', 'Moyen terme', 'Les salaires et les prix peuvent changer', 'Le stock de capital, la technologie et les institutions sont donnés'] },
+            { nom: 'Côté demande', points: ['Modèle du multiplicateur', 'Court terme', 'Les prix et les salaires sont fixes', 'La demande agrégée fixe la production et l\'emploi'] },
+          ] } },
+        { titre: 'Le chômage cyclique',
+          texte: r`<div class="regle">Les fluctuations de la demande agrégée autour de l'équilibre du marché du travail provoquent un <b>chômage cyclique</b>.</div>
+            <p>Définition du manuel : c'est l'augmentation du chômage au-dessus du chômage d'équilibre, causée par une baisse de la demande agrégée associée au cycle économique.</p>
+            <p>Sur le graphique du cours, l'offre de travail vaut 10 et l'équilibre du marché du travail (point A) est à un emploi de 9,5 : le chômage d'équilibre est de 5 %.</p>
+            <ul><li>AD normale : l'économie est en A.</li>
+            <li>AD élevée : expansion, point B. Le chômage passe sous 5 %.</li>
+            <li>AD faible : récession, point C. Le chômage dépasse 5 %. Le supplément est le chômage cyclique.</li></ul>
+            <p>Bouge la demande autonome pour passer de la récession à l'expansion.</p>`,
+          visuel: visChomage },
+        { titre: 'Le résumé du prof',
+          texte: r`<p>La dernière diapositive ramène toute l'unité à quatre idées. Vérifie que tu sais développer chacune.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: "L'unité en quatre points", items: [
+            { nom: 'La fonction de demande agrégée et ses composantes', detail: '$AD = C + I + G + NX$ (le prof écrit aussi DA).' },
+            { nom: 'Les chocs sont amplifiés par le multiplicateur', detail: 'Un choc sur la demande agrégée change la production de plus que le choc initial, à cause du flux circulaire.' },
+            { nom: 'Le gouvernement peut stabiliser les fluctuations', detail: "Stabilisateurs automatiques. Stimulus fiscal, pour compenser la baisse de demande agrégée du secteur privé. À l'inverse, les politiques d'austérité amplifient le choc de demande négatif." },
+            { nom: 'Le stimulus doit être inversé', detail: 'Le stimulus fiscal en récession doit être inversé dans un boom pour empêcher la dette du gouvernement d\'augmenter (crise de la dette souveraine).' },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Dans le modèle du cours, $Y = N$, l'offre de travail vaut 10 et l'équilibre du marché du travail correspond à un emploi de 9,5. Une baisse de la demande agrégée fait tomber la production à 9. Le taux de chômage vaut alors :`, choix: ['10 %, dont 5 points de chômage cyclique', '5 %, entièrement cyclique', '5 %, comme à l\'équilibre du marché du travail'], bonne: 0,
+            pourquoi: [r`L'emploi vaut 9, il y a donc $10 - 9 = 1$ chômeur sur 10 : 10 %. Le chômage d'équilibre est de 5 %, le reste (5 points) est cyclique.`,
+              r`5 points, c'est seulement la <b>hausse</b> du chômage. Il faut ajouter le chômage d'équilibre, qui était déjà de 5 %.`,
+              r`5 % est le chômage à l'équilibre du marché du travail (emploi de 9,5). Ici l'emploi est tombé à 9 : le chômage a augmenté.`] } },
+      ],
+      formules: [
+        { titre: 'Le multiplicateur en pratique', quand: "Il dépend aussi du taux d'utilisation de la capacité (éviction de la dépense privée quand les ressources sont entièrement utilisées) et des anticipations du secteur privé (il peut être négatif si le déficit nuit à la confiance).", mots: 'multiplicateur pratique éviction anticipations confiance' },
+        { titre: 'Évincer (effet d\'éviction)', quand: 'Avec des ressources entièrement utilisées, une augmentation de dépense du gouvernement prend la place de la dépense privée.', mots: 'éviction évincer capacité plein emploi' },
+        { titre: 'Marchés étrangers et AD', quand: "Les marchés extérieurs influencent l'économie via la demande d'exportations. La demande d'importations atténue les fluctuations. Une propension marginale à importer élevée limite le stimulus fiscal.", mots: 'exportations importations commerce extérieur stimulus France 1982' },
+        { titre: 'Côté offre et côté demande', quand: 'Côté offre : modèle du marché du travail, moyen terme (salaires et prix peuvent changer). Côté demande : modèle du multiplicateur, court terme.', mots: 'offre demande court terme moyen terme marché du travail' },
+        { titre: 'Chômage cyclique', quand: "Chômage provoqué par les fluctuations de la demande agrégée autour de l'équilibre du marché du travail.", mots: 'chômage cyclique récession demande' },
+        { tex: r`Y = N`, quand: "Fonction de production la plus simple (manuel) : elle relie l'emploi N et la production Y. Une baisse de production est une baisse d'emploi.", mots: 'fonction de production emploi N Y' },
+      ],
+      cartes: [
+        { recto: r`En réalité, de quoi dépend le multiplicateur en plus de la PMC, de la propension à importer et du taux d'imposition ?`, verso: r`Du taux d'utilisation de la capacité (la phase conjoncturelle) et des anticipations du secteur privé.` },
+        { recto: r`Que veut dire « évincer » la dépense privée ?`, verso: r`Avec des ressources entièrement utilisées, la dépense du gouvernement remplace de la dépense privée au lieu de s'y ajouter.` },
+        { recto: r`Quand le multiplicateur peut-il être négatif ?`, verso: r`Si un déficit fiscal qui augmente nuit à la confiance des consommateurs.` },
+        { recto: r`Pourquoi le commerce extérieur limite-t-il le stimulus fiscal ?`, verso: r`Si la propension marginale à importer est élevée, une grande partie de la demande créée part en importations.` },
+        { recto: r`Qu'est-ce que le chômage cyclique ?`, verso: r`Le chômage provoqué par les fluctuations de la demande agrégée autour de l'équilibre du marché du travail.` },
+        { recto: r`Quel modèle pour le côté offre, quel modèle pour le côté demande ?`, verso: r`Offre : le modèle du marché du travail (moyen terme). Demande : le modèle du multiplicateur (court terme).` },
+      ],
+    },
+  ],
+  questions: [
+    /* ---------- La fonction de consommation ---------- */
+    { id: 'co1', notion: 'conso', enonce: r`Dans la fonction de consommation $C = c_0 + c_1Y$, le terme $c_1$ est :`, choix: ['la propension marginale à consommer, pente de la droite', 'la consommation autonome', 'la part du revenu total qui est consommée, $C/Y$'], bonne: 0,
+      pourquoi: [r`$c_1$ mesure de combien la consommation varie quand le revenu varie d'une unité : c'est la pente.`, r`La consommation autonome est $c_0$, l'ordonnée à l'origine.`, r`$C/Y$ est une proportion moyenne. La PMC ne concerne que le revenu <b>supplémentaire</b>.`] },
+    { id: 'co2', notion: 'conso', enonce: r`Avec $c_0 = 20$, $c_1 = 0{,}6$ et un revenu $Y = 100$, la consommation $C$ vaut :`, choix: ['$80$', '$60$', '$120$'], bonne: 0,
+      pourquoi: [r`$C = 20 + 0{,}6 \times 100 = 80$.`, r`60 est seulement la consommation liée au revenu. Il manque la consommation autonome (20).`, r`Tu as ajouté tout le revenu à $c_0$. Seule la fraction $c_1 = 0{,}6$ du revenu est consommée.`],
+      correction: [[r`On écrit la fonction de consommation.`, r`C = c_0 + c_1 Y`], [r`On calcule la partie liée au revenu.`, r`0{,}6 \times 100 = 60`], [r`On ajoute la consommation autonome.`, r`C = 20 + 60 = 80`]] },
+    { id: 'co3', notion: 'conso', enonce: r`La PMC vaut $0{,}75$. Le revenu des ménages augmente de 200. Leur consommation augmente de :`, choix: ['$150$', '$200$', '$50$'], bonne: 0,
+      pourquoi: [r`$\Delta C = 0{,}75 \times 200 = 150$.`, r`Ce serait le cas avec une PMC de 1. Ici, un quart de la hausse est épargné.`, r`50 est la hausse de l'<b>épargne</b> ($0{,}25 \times 200$), pas celle de la consommation.`],
+      correction: [[r`La hausse de consommation est la PMC fois la hausse de revenu.`, r`\Delta C = c_1 \times \Delta Y`], [r`Trois quarts de 200.`, r`0{,}75 \times 200 = 150`]] },
+    { id: 'co4', notion: 'conso', enonce: r`Selon le cours, un ménage pauvre qui fait face à des contraintes de crédit a une PMC :`, choix: ['élevée, car sa consommation suit de près son revenu courant', 'faible, car il ne peut pas emprunter pour consommer', 'faible, car le revenu actuel influe peu sur sa consommation'], bonne: 0,
+      pourquoi: [r`Il ne peut pas lisser sa consommation : il réagit fortement aux variations de revenu courant.`, r`Ne pas pouvoir emprunter rend au contraire la consommation dépendante du revenu du moment : la PMC est élevée.`, r`C'est la description des ménages <b>aisés</b>, dont la PMC est faible.`] },
+    { id: 'co5', notion: 'conso', enonce: r`Les ménages deviennent pessimistes sur leurs revenus futurs, alors que leur revenu courant n'a pas changé. Dans la fonction de consommation du cours :`, choix: ['$c_0$ baisse : la droite se déplace vers le bas', '$c_1$ baisse : la droite devient moins pentue', 'rien ne change, car seul le revenu courant compte'], bonne: 0,
+      pourquoi: [r`Les anticipations de revenus futurs sont reflétées dans la consommation autonome.`, r`$c_1$ décrit la réaction au revenu <b>courant</b>. Les anticipations passent par $c_0$.`, r`La consommation autonome capte justement tout ce qui ne dépend pas du revenu courant, dont les anticipations.`] },
+    { id: 'co6', notion: 'conso', enonce: r`La PMC vaut $0{,}8$. Sur un euro de revenu supplémentaire, le ménage épargne :`, choix: ['20 centimes', '80 centimes', 'rien'], bonne: 0,
+      pourquoi: [r`Il consomme 80 centimes ; le reste, $1 - 0{,}8 = 0{,}2$ euro, est épargné.`, r`80 centimes est la part <b>consommée</b>.`, r`Il n'épargnerait rien avec une PMC de 1. Le cours suppose une PMC inférieure à 1.`] },
+    { id: 'co7', notion: 'conso', enonce: r`Sur le graphique de la fonction de consommation, la consommation autonome se lit :`, choix: ["à l'ordonnée à l'origine de la droite", 'dans la pente de la droite', "au point où la droite coupe l'axe horizontal"], bonne: 0,
+      pourquoi: [r`Quand $Y = 0$, $C = c_0$ : c'est le point de départ de la droite sur l'axe vertical.`, r`La pente est la propension marginale à consommer.`, r`La droite de consommation part de $c_0$ sur l'axe vertical et monte : elle ne coupe pas l'axe horizontal pour un revenu positif.`] },
+    { id: 'co8', notion: 'conso', gen: () => {
+      const c = tirer([.6, .75, .8]), d = tirer([100, 200, 400]);
+      return { enonce: r`La propension marginale à consommer vaut $${fr(c)}$. Le revenu augmente de $${fr(d)}$. De combien la consommation augmente-t-elle ?`,
+        choix: [`$${fr(c * d)}$`, `$${fr((1 - c) * d)}$`, `$${fr(d)}$`], bonne: 0,
+        pourquoi: [r`$\Delta C = ${fr(c)} \times ${fr(d)} = ${fr(c * d)}$.`, r`C'est la part <b>épargnée</b> : $(1 - ${fr(c)}) \times ${fr(d)}$.`, r`Toute la hausse de revenu n'est pas consommée : la PMC est inférieure à 1.`],
+        correction: [[r`La hausse de consommation est la PMC fois la hausse de revenu.`, r`\Delta C = c_1 \times \Delta Y`], [r`On remplace.`, r`${fr(c)} \times ${fr(d)} = ${fr(c * d)}`]] };
+    } },
+    { id: 'co9', notion: 'conso', ouverte: true, enonce: r`Définissez la propension marginale à consommer et expliquez pourquoi elle diffère d'un ménage à l'autre.`,
+      modele: r`La propension marginale à consommer (PMC) est la variation de la consommation quand le revenu disponible varie d'une unité. C'est la pente $c_1$ de la fonction de consommation $C = c_0 + c_1Y$, comprise entre 0 et 1 : seule une partie d'une hausse de revenu est consommée, le reste est épargné. Les ménages pauvres avec des contraintes de crédit ne peuvent pas lisser leur consommation : ils réagissent fortement aux variations de leur revenu courant, leur PMC est élevée. Pour les ménages aisés, le revenu actuel influe peu sur la consommation, leur PMC est faible.`,
+      attendu: [r`La définition : variation de la consommation pour une unité de revenu en plus (pente $c_1$).`, r`Elle est comprise entre 0 et 1 : le reste est épargné.`, r`Ménages pauvres, contraints par le crédit : PMC <b>élevée</b>.`, r`Ménages aisés : PMC <b>faible</b>.`] },
+    { id: 'co10', notion: 'conso', ouverte: true, enonce: r`Qu'est-ce que la consommation autonome ? Donnez un exemple d'événement qui la fait varier et dites ce qui se passe sur le graphique.`,
+      modele: r`La consommation autonome $c_0$ est le montant fixe dépensé, quel que soit le revenu : c'est l'ordonnée à l'origine de la fonction de consommation. Elle reflète notamment les anticipations de revenus futurs. Si les ménages deviennent pessimistes sur leur emploi ou leurs salaires à venir, comme pendant la crise de 2008, $c_0$ baisse. La droite de consommation se déplace alors vers le bas, parallèlement à elle-même, sans changer de pente.`,
+      attendu: [r`La définition : montant fixe dépensé, <b>indépendant du revenu courant</b>.`, r`Elle reflète les anticipations de revenus futurs (ou la richesse).`, r`Un exemple cohérent : perte de confiance, pessimisme, baisse de la richesse.`, r`L'effet graphique : <b>déplacement</b> parallèle de la droite, pas un changement de pente.`] },
+
+    /* ---------- Demande agrégée et équilibre ---------- */
+    { id: 'eq1', notion: 'equilibre', enonce: r`Dans le diagramme du multiplicateur, la droite des 45° représente :`, choix: ['tous les points où la production est égale à la demande agrégée', 'la fonction de consommation', "les points où la consommation est égale à l'investissement"], bonne: 0,
+      pourquoi: [r`Sur cette droite, l'abscisse (production) est égale à l'ordonnée (demande agrégée) : $Y = AD$.`, r`La fonction de consommation est une autre droite, moins pentue, qui part de $c_0$.`, r`La droite des 45° compare la production à la demande totale, pas deux composantes de la demande entre elles.`] },
+    { id: 'eq2', notion: 'equilibre', enonce: r`Pourquoi la droite AD est-elle moins pentue que la droite des 45° ?`, choix: ['Parce que la PMC est inférieure à 1', "Parce que l'investissement ne dépend pas de la production", 'Parce que la consommation autonome est positive'], bonne: 0,
+      pourquoi: [r`La pente de AD est la PMC ($c_1 < 1$), alors que la droite des 45° a une pente de 1.`, r`Cette hypothèse explique que l'investissement <b>déplace</b> la droite sans changer sa pente. Elle n'explique pas la valeur de la pente.`, r`$c_0$ fixe le point de départ de la droite, pas son inclinaison.`] },
+    { id: 'eq3', notion: 'equilibre', enonce: r`Sans gouvernement ni commerce extérieur : $c_0 = 10$, $I = 10$, $c_1 = 0{,}5$. La production d'équilibre vaut :`, choix: ['$40$', '$20$', '$10$'], bonne: 0,
+      pourquoi: [r`$Y = \dfrac{10 + 10}{1 - 0{,}5} = \dfrac{20}{0{,}5} = 40$.`, r`20 est la demande autonome. Il faut encore la diviser par $1 - c_1$.`, r`Tu as multiplié la demande autonome par $c_1$. Il faut la diviser par $1 - c_1$.`],
+      correction: [[r`À l'équilibre, $Y = AD$.`, r`Y = 10 + 0{,}5\,Y + 10`], [r`On regroupe les $Y$.`, r`0{,}5\,Y = 20`], [r`Diviser par 0,5 revient à multiplier par 2.`, r`Y = 40`]] },
+    { id: 'eq4', notion: 'equilibre', enonce: r`Sans gouvernement ni commerce extérieur : $c_0 = 2$, $I = 2$, $c_1 = 0{,}75$. La production d'équilibre vaut :`, choix: ['$16$', '$4$', '$3$'], bonne: 0,
+      pourquoi: [r`$Y = \dfrac{2 + 2}{1 - 0{,}75} = \dfrac{4}{0{,}25} = 16$.`, r`4 est la demande autonome $c_0 + I$, pas la production d'équilibre.`, r`$4 \times 0{,}75 = 3$ : tu as multiplié par la PMC au lieu de diviser par $1 - 0{,}75$.`],
+      correction: [[r`Formule de la production d'équilibre.`, r`Y = \dfrac{c_0 + I}{1 - c_1}`], [r`Le dénominateur vaut un quart.`, r`1 - 0{,}75 = 0{,}25`], [r`Diviser par un quart revient à multiplier par 4.`, r`Y = 4 \times 4 = 16`]] },
+    { id: 'eq5', notion: 'equilibre', enonce: r`Graphiquement, ajouter l'investissement à la droite de consommation :`, choix: ['la déplace vers le haut, parallèlement', 'augmente sa pente', "la fait pivoter autour de l'origine"], bonne: 0,
+      pourquoi: [r`L'investissement est supposé indépendant de la production : il ajoute le même montant à tous les niveaux de $Y$.`, r`La pente reste la PMC. Elle ne changerait que si l'investissement dépendait de $Y$.`, r`La droite ne passe pas par l'origine (elle part de $c_0$) et ne pivote pas : elle se déplace.`] },
+    { id: 'eq6', notion: 'equilibre', enonce: r`Sans gouvernement ni commerce extérieur, la droite AD coupe l'axe vertical en :`, choix: ['$c_0 + I$', '$c_1$', '$c_0$'], bonne: 0,
+      pourquoi: [r`Quand $Y = 0$, $AD = c_0 + I$ : consommation autonome plus investissement.`, r`$c_1$ est la pente de la droite, pas son point de départ.`, r`$c_0$ est le point de départ de la droite de <b>consommation</b>. La droite AD ajoute l'investissement.`] },
+    { id: 'eq7', notion: 'equilibre', enonce: r`À l'équilibre du marché des produits :`, choix: ['la production est égale à la demande agrégée', 'la droite AD est parallèle à la droite des 45°', 'la consommation autonome est nulle'], bonne: 0,
+      pourquoi: [r`C'est la définition : $Y = AD$, à l'intersection des deux droites.`, r`Deux droites parallèles ne se croisent pas. AD est moins pentue que la droite des 45°, c'est pour cela qu'elles se coupent.`, r`$c_0$ n'a aucune raison d'être nul : il fixe la hauteur de la droite AD.`] },
+    { id: 'eq8', notion: 'equilibre', enonce: r`Pour un niveau de production donné, la demande agrégée dépasse la production (la droite AD est au-dessus de la droite des 45°). Dans le modèle du multiplicateur, les entreprises :`, choix: ["augmentent leur production jusqu'à l'équilibre", 'augmentent leurs prix sans produire plus', 'réduisent leur production'], bonne: 0,
+      pourquoi: [r`Le modèle suppose que la production s'ajuste à la demande : les entreprises fournissent la quantité demandée.`, r`Le modèle suppose des prix fixes et des capacités inutilisées : l'ajustement se fait par les quantités.`, r`Elles réduiraient la production si la demande était <b>inférieure</b> à la production.`] },
+    { id: 'eq9', notion: 'equilibre', gen: () => {
+      const [c, k] = tirer([[.5, 2], [.6, 2.5], [.75, 4], [.8, 5]]), c0 = tirer([2, 4, 6]), i = tirer([2, 4]), a = c0 + i;
+      return { enonce: r`Sans gouvernement ni commerce extérieur : $c_0 = ${c0}$, $I = ${i}$ et $c_1 = ${fr(c)}$. Quelle est la production d'équilibre ?`,
+        choix: [`$${fr(k * a)}$`, `$${fr(a)}$`, `$${fr(c * a)}$`], bonne: 0,
+        pourquoi: [r`$Y = \dfrac{${a}}{1 - ${fr(c)}} = ${fr(k)} \times ${a} = ${fr(k * a)}$.`, r`$${a}$ est la demande autonome $c_0 + I$. Il faut la diviser par $1 - c_1$.`, r`Tu as multiplié la demande autonome par la PMC. Il faut la diviser par $1 - c_1 = ${fr(1 - c)}$.`],
+        correction: [[r`Demande autonome.`, r`c_0 + I = ${c0} + ${i} = ${a}`], [r`On divise par $1 - c_1$.`, r`Y = \dfrac{${a}}{${fr(1 - c)}}`], [r`Diviser par $${fr(1 - c)}$ revient à multiplier par $${fr(k)}$.`, r`Y = ${fr(k * a)}`]] };
+    } },
+    { id: 'eq10', notion: 'equilibre', ouverte: true, enonce: r`Expliquez comment se détermine le niveau de production dans le modèle du multiplicateur (sans gouvernement ni commerce extérieur). Appuyez-vous sur le graphique.`,
+      modele: r`Le graphique porte la production $Y$ en abscisse et la demande agrégée en ordonnée. La droite AD représente $AD = c_0 + c_1Y + I$ : elle part de $c_0 + I$ et sa pente est la PMC, inférieure à 1. La droite des 45° regroupe tous les points où la production égale la demande agrégée ($Y = AD$). L'équilibre du marché des produits est à l'intersection des deux droites : la production s'ajuste à la demande. Par le calcul, $Y = (c_0 + I)/(1 - c_1)$.`,
+      attendu: [r`La droite AD : $c_0 + c_1Y + I$, ordonnée à l'origine $c_0 + I$, pente $c_1 < 1$.`, r`La droite des 45° : $Y = AD$.`, r`L'équilibre à l'<b>intersection</b> des deux droites.`, r`L'idée que la production s'ajuste à la demande (ou la formule de $Y$).`] },
+    { id: 'eq11', notion: 'equilibre', ouverte: true, enonce: r`Quelle différence y a-t-il entre un déplacement de la droite AD et un changement de sa pente ? Donnez une cause de chacun.`,
+      modele: r`La droite AD se déplace parallèlement quand une dépense indépendante du revenu change : la consommation autonome $c_0$ ou l'investissement $I$. Son ordonnée à l'origine change, pas sa pente. La pente de AD change quand la propension marginale à consommer $c_1$ change : une PMC plus élevée rend la droite plus pentue. Dans les deux cas, le point d'équilibre avec la droite des 45° se déplace, mais un changement de pente modifie aussi la taille du multiplicateur.`,
+      attendu: [r`Déplacement : variation de $c_0$ ou de $I$ (demande autonome).`, r`Pente : variation de la PMC $c_1$.`, r`Dans les deux cas, la production d'équilibre change.`] },
+
+    /* ---------- Le multiplicateur ---------- */
+    { id: 'mu1', notion: 'multiplicateur', enonce: r`Dans le modèle sans gouvernement ni commerce extérieur, la PMC vaut $0{,}6$. Le multiplicateur vaut :`, choix: ['$2{,}5$', '$1{,}67$', '$0{,}4$'], bonne: 0,
+      pourquoi: [r`$k = \dfrac{1}{1 - 0{,}6} = \dfrac{1}{0{,}4} = 2{,}5$.`, r`Tu as calculé $1/0{,}6$. Il faut diviser 1 par $1 - \text{PMC}$, pas par la PMC.`, r`$0{,}4$ est $1 - \text{PMC}$, le dénominateur. Le multiplicateur est son inverse.`],
+      correction: [[r`Formule du multiplicateur.`, r`k = \dfrac{1}{1 - c_1}`], [r`Dénominateur.`, r`1 - 0{,}6 = 0{,}4`], [r`$1/0{,}4 = 10/4$.`, r`k = 2{,}5`]] },
+    { id: 'mu2', notion: 'multiplicateur', enonce: r`Dans le modèle sans gouvernement ni commerce extérieur, la PMC vaut $0{,}8$. Le multiplicateur vaut :`, choix: ['$5$', '$1{,}25$', '$8$'], bonne: 0,
+      pourquoi: [r`$k = \dfrac{1}{1 - 0{,}8} = \dfrac{1}{0{,}2} = 5$.`, r`Tu as calculé $1/0{,}8$. Le dénominateur est $1 - 0{,}8 = 0{,}2$.`, r`Le multiplicateur n'est pas dix fois la PMC : c'est l'inverse de $1 - \text{PMC}$.`],
+      correction: [[r`Dénominateur.`, r`1 - 0{,}8 = 0{,}2`], [r`Diviser par 0,2 revient à multiplier par 5.`, r`k = \dfrac{1}{0{,}2} = 5`]] },
+    { id: 'mu3', notion: 'multiplicateur', enonce: r`Dans le modèle sans gouvernement ni commerce extérieur, la PMC vaut $0{,}75$ et l'investissement augmente de 2 milliards. La production augmente de :`, choix: ['$8$ milliards', '$2$ milliards', '$1{,}5$ milliard'], bonne: 0,
+      pourquoi: [r`$k = 1/0{,}25 = 4$, donc $\Delta Y = 4 \times 2 = 8$.`, r`Ce serait vrai avec un multiplicateur de 1. Ici chaque tour de dépense en entraîne un autre.`, r`$0{,}75 \times 2 = 1{,}5$ est seulement la hausse de consommation du deuxième tour.`],
+      correction: [[r`Multiplicateur.`, r`k = \dfrac{1}{1 - 0{,}75} = \dfrac{1}{0{,}25} = 4`], [r`Variation de la production.`, r`\Delta Y = 4 \times 2 = 8`]] },
+    { id: 'mu4', notion: 'multiplicateur', enonce: r`Dans l'exemple du cours, l'investissement baisse de 1,5 milliard et la production baisse de 3,75 milliards. Le multiplicateur vaut :`, choix: ['$2{,}5$', '$2{,}25$', '$5{,}625$'], bonne: 0,
+      pourquoi: [r`Le multiplicateur est le rapport entre le changement total et le changement initial : $3{,}75 / 1{,}5 = 2{,}5$.`, r`Tu as fait une soustraction ($3{,}75 - 1{,}5$). Le multiplicateur est un rapport.`, r`Tu as multiplié les deux nombres. Il faut diviser la baisse de production par la baisse d'investissement.`],
+      correction: [[r`Le multiplicateur est le rapport des deux variations.`, r`k = \dfrac{\Delta Y}{\Delta I} = \dfrac{3{,}75}{1{,}5}`], [r`$1{,}5 \times 2 = 3$ et $1{,}5 \times 0{,}5 = 0{,}75$.`, r`k = 2{,}5`]] },
+    { id: 'mu5', notion: 'multiplicateur', enonce: r`Dans le modèle sans gouvernement ni commerce extérieur, la PMC passe de $0{,}5$ à $0{,}8$. Alors :`, choix: ['le multiplicateur passe de 2 à 5 et la droite AD devient plus pentue', 'le multiplicateur passe de 2 à 1,25', 'le multiplicateur ne change pas, seule la droite AD se déplace'], bonne: 0,
+      pourquoi: [r`$1/0{,}5 = 2$ et $1/0{,}2 = 5$. Une PMC plus élevée, c'est plus de dépense à chaque tour et une droite AD plus pentue.`, r`$1{,}25 = 1/0{,}8$ : erreur de dénominateur. Et le sens est faux : une PMC plus forte <b>augmente</b> le multiplicateur.`, r`La PMC est la pente de AD : la changer fait pivoter la droite et modifie le multiplicateur.`] },
+    { id: 'mu6', notion: 'multiplicateur', enonce: r`Un multiplicateur égal à 1 signifie que :`, choix: ["l'augmentation totale du PIB est égale à l'augmentation de dépense initiale", "le PIB ne réagit pas à une augmentation de la dépense", "le PIB double quand la dépense augmente"], bonne: 0,
+      pourquoi: [r`C'est la définition du cours : pas d'amplification, mais pas d'atténuation non plus.`, r`Ce serait un multiplicateur de 0.`, r`Le multiplicateur compare deux <b>variations</b>. Égal à 1, il dit que la variation du PIB vaut la variation de dépense.`] },
+    { id: 'mu7', notion: 'multiplicateur', enonce: r`Pourquoi le changement total de production peut-il dépasser le changement initial de demande agrégée ?`, choix: ['À cause du flux circulaire : la dépense des uns est le revenu des autres, qui en redépensent une partie', 'Parce que les entreprises augmentent leurs prix quand la demande augmente', "Parce que l'investissement augmente automatiquement avec la production"], bonne: 0,
+      pourquoi: [r`Chaque variation de revenu entraîne une variation de consommation, qui est le revenu de quelqu'un d'autre, et ainsi de suite.`, r`Le modèle suppose au contraire que les prix ne changent pas : tout passe par les quantités produites.`, r`Le modèle suppose que l'investissement est indépendant de la production. L'amplification vient de la consommation.`] },
+    { id: 'mu8', notion: 'multiplicateur', enonce: r`L'investissement baisse de 10 et la PMC vaut $0{,}6$. Les revenus baissent d'abord de 10. De combien la consommation baisse-t-elle au tour suivant ?`, choix: ['$6$', '$10$', '$4$'], bonne: 0,
+      pourquoi: [r`La consommation baisse de la PMC fois la perte de revenu : $0{,}6 \times 10 = 6$.`, r`Les ménages ne répercutent pas toute la perte de revenu : seulement la fraction $c_1$.`, r`4 est la baisse de l'épargne ($0{,}4 \times 10$), pas celle de la consommation.`] },
+    { id: 'mu9', notion: 'multiplicateur', gen: () => {
+      const [c, k] = tirer([[.5, 2], [.6, 2.5], [.75, 4], [.8, 5]]), d = tirer([2, 4, 10, 20]), sens = tirer(['augmente', 'baisse']);
+      return { enonce: r`Dans le modèle du multiplicateur (sans gouvernement ni commerce extérieur), la PMC vaut $${fr(c)}$ et l'investissement ${sens} de $${d}$ milliards. De combien la production varie-t-elle au total ?`,
+        choix: [`Elle ${sens} de $${fr(k * d)}$ milliards`, `Elle ${sens} de $${d}$ milliards`, `Elle ${sens} de $${fr(c * d)}$ milliard${c * d >= 2 ? 's' : ''}`], bonne: 0,
+        pourquoi: [r`$k = \dfrac{1}{1 - ${fr(c)}} = ${fr(k)}$, donc $\Delta Y = ${fr(k)} \times ${d} = ${fr(k * d)}$.`, r`C'est seulement l'effet direct, le premier tour. Le multiplicateur ajoute les tours suivants.`, r`$${fr(c)} \times ${d}$ est la variation de consommation du deuxième tour, pas le total.`],
+        correction: [[r`Multiplicateur.`, r`k = \dfrac{1}{1 - ${fr(c)}} = \dfrac{1}{${fr(1 - c)}} = ${fr(k)}`], [r`Variation totale de la production.`, r`\Delta Y = ${fr(k)} \times ${d} = ${fr(k * d)}`]] };
+    } },
+    { id: 'mu10', notion: 'multiplicateur', enonce: r`Dans le modèle sans gouvernement ni commerce extérieur, la PMC vaut $0{,}5$. Quelle hausse de l'investissement faut-il pour que la production augmente de 10 ?`, choix: ['$5$', '$20$', '$10$'], bonne: 0,
+      pourquoi: [r`$k = 2$, donc il faut $\Delta I = 10 / 2 = 5$.`, r`Tu as multiplié par le multiplicateur. On cherche le choc initial : il faut <b>diviser</b> la hausse voulue par $k$.`, r`Avec un multiplicateur de 2, une hausse de 10 de l'investissement ferait monter la production de 20.`],
+      correction: [[r`Multiplicateur.`, r`k = \dfrac{1}{1 - 0{,}5} = 2`], [r`On veut $\Delta Y = 10$.`, r`2 \times \Delta I = 10`], [r`On divise par 2.`, r`\Delta I = 5`]] },
+    { id: 'mu11', notion: 'multiplicateur', ouverte: true, enonce: r`Expliquez le processus du multiplicateur à la suite d'une baisse de l'investissement. Illustrez avec l'exemple du cours (baisse de 1,5 milliard, PMC de 0,6).`,
+      modele: r`La baisse de l'investissement réduit la demande agrégée de 1,5 milliard : la droite AD se déplace vers le bas. Les entreprises réduisent la production et l'emploi, donc les revenus baissent de 1,5 milliard. Les ménages réduisent alors leur consommation de $0{,}6 \times 1{,}5 = 0{,}9$ milliard, ce qui provoque une nouvelle baisse de la production et des revenus, puis une nouvelle baisse de la consommation, et ainsi de suite. Ces baisses de plus en plus petites s'additionnent jusqu'au nouvel équilibre Z. Au total, la production baisse de $2{,}5 \times 1{,}5 = 3{,}75$ milliards, car le multiplicateur vaut $1/(1 - 0{,}6) = 2{,}5$.`,
+      attendu: [r`La chaîne : baisse de $I$, baisse de AD, baisse de la production et du revenu, baisse supplémentaire de la consommation.`, r`Le rôle de la PMC : chaque tour vaut 0,6 fois le précédent.`, r`Le multiplicateur : $k = 1/(1 - 0{,}6) = 2{,}5$.`, r`Le résultat : baisse totale de <b>3,75</b> milliards, supérieure au choc initial.`] },
+    { id: 'mu12', notion: 'multiplicateur', ouverte: true, enonce: r`Que mesure le multiplicateur, et sur quelles hypothèses repose le modèle du multiplicateur ?`,
+      modele: r`Le multiplicateur mesure le rapport entre le changement total de production et le changement initial de demande agrégée : s'il est supérieur à 1, l'augmentation totale du PIB dépasse l'augmentation de dépense initiale. Cette amplification vient du flux circulaire de dépense, de revenu et de production. Le modèle suppose que la production s'ajuste à la demande : les entreprises produisent la quantité demandée sans changer leurs prix. Il suppose aussi des capacités de production inutilisées et des salaires fixes. Sans ces hypothèses, une partie de la hausse de dépense se traduirait par des hausses de prix, et le multiplicateur serait plus petit.`,
+      attendu: [r`Le multiplicateur compare le changement <b>total</b> de production au changement <b>initial</b> de dépense.`, r`L'origine : le flux circulaire de dépense, revenu et production.`, r`Hypothèses : production qui s'ajuste à la demande, prix et salaires fixes.`, r`Hypothèse de capacités de production inutilisées.`] },
+
+    /* ---------- Richesse des ménages ---------- */
+    { id: 'ri1', notion: 'richesse', enonce: r`Selon le cours, la richesse d'un ménage se calcule ainsi :`, choix: ['actifs − dettes', 'actifs + dettes', 'revenus − dépenses de l\'année'], bonne: 0,
+      pourquoi: [r`C'est la formule de la diapositive : ce que le ménage possède, moins ce qu'il doit.`, r`Les dettes se retranchent : une maison achetée à crédit n'appartient pas entièrement au ménage.`, r`Revenus moins dépenses, c'est l'épargne de l'année, un flux. La richesse est un stock.`] },
+    { id: 'ri2', notion: 'richesse', enonce: r`Un ménage possède une maison qui vaut 300, doit encore 200 à sa banque et détient 50 de richesse financière. Sa valeur nette (sans compter ses salaires futurs) est de :`, choix: ['$150$', '$350$', '$550$'], bonne: 0,
+      pourquoi: [r`Patrimoine immobilier : $300 - 200 = 100$. Plus la richesse financière : $100 + 50 = 150$.`, r`Tu as oublié de retrancher la dette : $300 + 50$.`, r`Tu as tout additionné. La dette se soustrait.`],
+      correction: [[r`Patrimoine immobilier = valeur de la maison − dette.`, r`300 - 200 = 100`], [r`On ajoute la richesse financière.`, r`100 + 50 = 150`]] },
+    { id: 'ri3', notion: 'richesse', enonce: r`Dans le modèle du multiplicateur, une hausse de l'épargne de précaution des ménages se représente par :`, choix: ['une baisse de $c_0$ : la courbe AD se déplace vers le bas', "une hausse de $I$ : la courbe AD se déplace vers le haut", 'un déplacement de la droite des 45°'], bonne: 0,
+      pourquoi: [r`Épargner plus à revenu donné, c'est consommer moins : la consommation autonome diminue.`, r`Dans le modèle, l'investissement ne dépend pas de l'épargne des ménages. L'épargne supplémentaire est d'abord une dépense en moins.`, r`La droite des 45° est une simple condition ($Y = AD$) : elle ne bouge jamais.`] },
+    { id: 'ri4', notion: 'richesse', enonce: r`La richesse cible d'un ménage est supérieure à sa richesse attendue. Selon le cours, le ménage :`, choix: ['augmente son épargne et réduit sa consommation', 'réduit son épargne et augmente sa consommation', 'ne change rien tant que son revenu courant est le même'], bonne: 0,
+      pourquoi: [r`Il épargne par précaution pour ramener sa richesse vers la cible.`, r`C'est le cas inverse : une richesse attendue <b>au-dessus</b> de la cible.`, r`La consommation dépend aussi de la richesse, à travers la consommation autonome.`] },
+    { id: 'ri5', notion: 'richesse', enonce: r`Selon le cours, quand les prix de l'immobilier baissent :`, choix: ["la richesse des ménages baisse et il devient plus difficile d'emprunter", "la richesse des ménages baisse mais il devient plus facile d'emprunter", 'la consommation augmente, car les logements coûtent moins cher'], bonne: 0,
+      pourquoi: [r`Ce sont les deux canaux : la richesse (avoirs immobiliers) et les contraintes de crédit (la maison sert de garantie).`, r`Une maison qui vaut moins est une garantie plus faible : la contrainte de crédit se durcit.`, r`Le cours décrit l'effet inverse : les deux canaux poussent la consommation à la baisse.`] },
+    { id: 'ri6', notion: 'richesse', enonce: r`Sur le graphique de la Grande Dépression, le passage de B à C correspond à :`, choix: ['une baisse de la consommation autonome, donc une baisse supplémentaire de AD', "la baisse initiale de l'investissement", 'un retour vers l\'équilibre de 1929'], bonne: 0,
+      pourquoi: [r`Incertitude, pessimisme, crise bancaire et perturbation du crédit ont fait chuter la consommation autonome.`, r`La baisse de l'investissement est le passage de A à B.`, r`C est le point le plus bas (1933) : l'économie s'éloigne encore de A.`] },
+    { id: 'ri7', notion: 'richesse', enonce: r`Les contraintes de crédit et le lissage de la consommation sont reflétés :`, choix: ['dans la pente de la courbe AD et la taille du multiplicateur', "dans l'ordonnée à l'origine de la courbe AD", 'dans la position de la droite des 45°'], bonne: 0,
+      pourquoi: [r`Ils fixent la PMC : plus de ménages contraints, PMC plus forte, courbe plus pentue, multiplicateur plus grand.`, r`L'ordonnée à l'origine dépend de la consommation autonome et de l'investissement.`, r`La droite des 45° est fixe : elle ne dépend d'aucun comportement.`] },
+    { id: 'ri8', notion: 'richesse', enonce: r`Sur le graphique du cours, le patrimoine immobilier d'un ménage est :`, choix: ['la valeur de la maison moins la dette', 'la valeur de la maison', 'la dette contractée pour acheter la maison'], bonne: 0,
+      pourquoi: [r`C'est la part de la maison que le ménage possède vraiment.`, r`La valeur de la maison comprend aussi la partie financée par la dette.`, r`La dette est ce que le ménage doit : elle se retranche de la valeur de la maison.`] },
+    { id: 'ri9', notion: 'richesse', ouverte: true, enonce: r`Définissez la richesse cible et l'épargne de précaution. Que se passe-t-il quand le revenu anticipé d'un ménage baisse ?`,
+      modele: r`La richesse cible est le niveau de richesse qu'un ménage cherche à détenir, en fonction de ses objectifs économiques (ou préférences) et de ses attentes. L'épargne de précaution est une augmentation de l'épargne pour ramener la richesse à son niveau cible. Quand le revenu anticipé baisse, la richesse au sens large du ménage, qui inclut ses salaires futurs attendus, passe sous la cible. Le ménage épargne davantage et réduit sa consommation. Dans le modèle, la consommation autonome $c_0$ baisse et la courbe AD se déplace vers le bas.`,
+      attendu: [r`La définition de la richesse cible.`, r`La définition de l'épargne de précaution : hausse de l'épargne pour <b>revenir à la cible</b>.`, r`Baisse du revenu anticipé : richesse sous la cible, donc baisse de la consommation.`, r`La traduction dans le modèle : baisse de $c_0$, AD vers le bas.`] },
+    { id: 'ri10', notion: 'richesse', ouverte: true, enonce: r`Expliquez la Grande Dépression à l'aide du modèle du multiplicateur (points A, B et C du cours).`,
+      modele: r`En A, en 1929, l'économie est à l'équilibre du marché des biens. L'investissement baisse : la courbe AD se déplace vers le bas et l'économie va en B, ce qui aurait donné une récession ordinaire. Mais la consommation autonome baisse à son tour : l'incertitude liée au krach boursier, le pessimisme, la crise bancaire et la perturbation du crédit poussent les ménages à épargner plus. La courbe AD descend une seconde fois et l'économie arrive en C, en 1933. Chaque baisse est amplifiée par le multiplicateur.`,
+      attendu: [r`A : équilibre de 1929.`, r`B : baisse de l'<b>investissement</b>, donc de AD.`, r`C : baisse de la <b>consommation autonome</b>, baisse supplémentaire de AD.`, r`Les causes : incertitude (krach), pessimisme, crise bancaire et perturbation du crédit.`, r`L'amplification par le multiplicateur.`] },
+
+    /* ---------- L'investissement ---------- */
+    { id: 'in1', notion: 'investissement', enonce: r`Selon le cours, une entreprise choisit d'investir si :`, choix: [r`$\Pi > \rho \ge r$`, r`$\rho > r \ge \Pi$`, r`$r > \rho \ge \Pi$`], bonne: 0,
+      pourquoi: [r`Le taux de profit net sur l'investissement est le plus élevé des trois.`, r`Quand le taux d'escompte des propriétaires domine, ils consomment le revenu supplémentaire (dividendes).`, r`Quand le taux d'intérêt domine, l'entreprise épargne ou rembourse des dettes.`] },
+    { id: 'in2', notion: 'investissement', enonce: r`Si $r > \rho \ge \Pi$, l'entreprise utilise son revenu supplémentaire pour :`, choix: ["épargner ou rembourser des dettes", 'investir dans le pays ou à l\'étranger', 'verser des dividendes que les propriétaires consomment'], bonne: 0,
+      pourquoi: [r`Le taux d'intérêt est le plus élevé : placer l'argent (ou éteindre une dette) rapporte le plus.`, r`Elle investirait si le taux de profit net $\Pi$ était le plus élevé.`, r`Les propriétaires consommeraient si leur taux d'escompte $\rho$ était le plus élevé.`] },
+    { id: 'in3', notion: 'investissement', enonce: r`Toutes choses égales par ailleurs, quand le taux d'intérêt baisse de 4 % à 3 % :`, choix: ["l'investissement augmente : on se déplace le long de la fonction d'investissement", "toute la fonction d'investissement se déplace vers la droite", "l'investissement baisse, car les placements rapportent moins"], bonne: 0,
+      pourquoi: [r`C'est le passage de C à E : davantage de projets ont un taux de profit supérieur au taux d'intérêt.`, r`Un déplacement de la courbe vient d'un changement des profits attendus (de C à D), pas du taux d'intérêt.`, r`Des placements moins rémunérateurs rendent au contraire l'investissement plus attirant.`] },
+    { id: 'in4', notion: 'investissement', enonce: r`Le taux de profit espéré augmente, pour un taux d'intérêt constant. Sur le graphique de la fonction d'investissement agrégée :`, choix: ['la courbe se déplace vers la droite (de C à D)', 'on glisse le long de la courbe (de C à E)', 'rien ne change, seul le taux d\'intérêt compte'], bonne: 0,
+      pourquoi: [r`À taux d'intérêt égal, les entreprises investissent davantage.`, r`Le passage de C à E décrit une baisse du taux d'intérêt.`, r`Le cours dit le contraire : en pratique, les autres facteurs sont plus importants que le taux d'intérêt.`] },
+    { id: 'in5', notion: 'investissement', enonce: r`Selon le cours, en pratique, l'investissement :`, choix: ["n'est pas très sensible au taux d'intérêt, les autres facteurs sont plus importants", "est très sensible au taux d'intérêt, qui est son principal déterminant", "ne dépend que du taux d'escompte des propriétaires"], bonne: 0,
+      pourquoi: [r`C'est la phrase de la diapositive : la fonction d'investissement est très pentue.`, r`Un taux plus bas favorise l'investissement, mais l'effet observé est limité.`, r`Le taux d'escompte est un des trois taux comparés ; les profits attendus et les conditions des entreprises comptent davantage.`] },
+    { id: 'in6', notion: 'investissement', enonce: r`Dans un pays, le risque d'expropriation par l'État diminue. Selon le cours :`, choix: ["l'investissement augmente, car les conditions des entreprises s'améliorent", "l'investissement baisse, car l'État intervient moins", "l'investissement ne change pas, car le taux d'intérêt est le même"], bonne: 0,
+      pourquoi: [r`Les entreprises craignent moins de se faire retirer leurs biens : elles investissent plus, à taux d'intérêt égal.`, r`Moins de risque d'expropriation est une amélioration pour les entreprises, pas une dégradation.`, r`L'investissement dépend aussi des profits espérés et des conditions des entreprises.`] },
+    { id: 'in7', notion: 'investissement', enonce: r`Dans le modèle du multiplicateur, toutes choses égales par ailleurs, une hausse du taux d'intérêt :`, choix: ["réduit l'investissement, ce qui déplace la courbe AD vers le bas", 'rend la courbe AD plus pentue', "déplace la courbe AD vers le haut, car l'épargne rapporte plus"], bonne: 0,
+      pourquoi: [r`Moins de projets sont rentables : $I$ baisse, AD descend, et la production recule de plus que $I$ (multiplicateur).`, r`La pente de AD dépend de la PMC (et des impôts et importations), pas du taux d'intérêt.`, r`Une épargne mieux rémunérée freine la dépense : la demande agrégée baisse.`] },
+    { id: 'in8', notion: 'investissement', enonce: r`Les propriétaires d'une entreprise ont un taux d'escompte de 4 %. Le taux d'intérêt est de 2 % et un projet offre un taux de profit net de 7 %. Selon le cours, ils :`, choix: ['investissent', 'consomment le revenu supplémentaire', 'épargnent ou remboursent des dettes'], bonne: 0,
+      pourquoi: [r`$\Pi = 7\,\% > \rho = 4\,\% \ge r = 2\,\%$ : le projet rapporte plus que tout le reste.`, r`Ils consommeraient si leur taux d'escompte était le plus élevé des trois.`, r`Ils épargneraient si le taux d'intérêt était le plus élevé des trois.`] },
+    { id: 'in11', notion: 'investissement', enonce: r`Sur la diapositive « Investissement : effets sur l'offre », lequel de ces changements le prof range-t-il du côté de la demande ?`, choix: ["Un changement du taux d'intérêt", "Une baisse du risque d'expropriation par l'État", "Un taux de profit espéré plus élevé, à taux d'intérêt constant"], bonne: 0,
+      pourquoi: [r`La diapositive se termine par : changement du taux d'intérêt = effet côté demande.`, r`C'est une amélioration des conditions des entreprises : le prof la classe dans les effets sur l'offre.`, r`C'est le premier effet sur l'offre cité par le prof.`] },
+    { id: 'in9', notion: 'investissement', ouverte: true, enonce: r`Définissez la fonction d'investissement agrégée. Distinguez l'effet d'une baisse du taux d'intérêt et celui d'une hausse des profits attendus.`,
+      modele: r`La fonction d'investissement agrégée est une équation qui montre comment les dépenses d'investissement de l'économie entière dépendent d'autres variables : le taux d'intérêt et les anticipations de profit. Une baisse du taux d'intérêt augmente l'investissement : on se déplace le long de la courbe (de C à E). Une hausse des profits attendus déplace toute la courbe vers la droite : l'investissement augmente à taux d'intérêt inchangé (de C à D). En pratique, l'investissement n'est pas très sensible au taux d'intérêt, et ce sont les autres facteurs qui sont plus importants.`,
+      attendu: [r`La définition : l'investissement de l'économie entière en fonction du taux d'intérêt et des anticipations de profit.`, r`Taux d'intérêt : mouvement <b>le long</b> de la courbe.`, r`Profits attendus : <b>déplacement</b> de la courbe.`, r`L'investissement est peu sensible au taux d'intérêt en pratique.`] },
+    { id: 'in10', notion: 'investissement', ouverte: true, enonce: r`Comment une entreprise décide-t-elle de l'allocation de ses profits ? Précisez les trois taux comparés et les trois décisions possibles.`,
+      modele: r`La décision dépend de trois taux : le taux d'escompte des propriétaires ($\rho$), le taux d'intérêt des actifs ($r$) et le taux de profit net sur l'investissement ($\Pi$). Si $\rho > r \ge \Pi$, les propriétaires consomment le revenu supplémentaire, versé en dividendes. Si $r > \rho \ge \Pi$, l'entreprise épargne ou rembourse des dettes. Si $\Pi > \rho \ge r$, elle investit, dans le pays ou à l'étranger. Un taux d'intérêt plus bas favorise donc l'investissement.`,
+      attendu: [r`Les trois taux : $\rho$, $r$, $\Pi$, correctement nommés.`, r`Consommer (dividendes) si $\rho$ est le plus élevé.`, r`Épargner ou rembourser des dettes si $r$ est le plus élevé.`, r`Investir si $\Pi$ est le plus élevé.`] },
+
+    /* ---------- AD avec gouvernement et étranger ---------- */
+    { id: 'et1', notion: 'etat', enonce: r`Dans $AD = C + I + G + NX$, le terme $NX$ désigne :`, choix: ['les exportations moins les importations', 'les exportations plus les importations', 'les importations moins les exportations'], bonne: 0,
+      pourquoi: [r`Les exportations nettes : ce que l'étranger nous achète, moins ce que nous lui achetons.`, r`Les importations sont une dépense en biens étrangers : elles se retranchent.`, r`Le signe est inversé : les exportations ajoutent à la demande de produits du pays.`] },
+    { id: 'et2', notion: 'etat', enonce: r`Dans le modèle, dire que les dépenses du gouvernement $G$ sont exogènes signifie que :`, choix: ['elles ne dépendent pas du niveau de revenu $Y$', 'elles augmentent automatiquement quand $Y$ augmente', "elles sont financées par l'étranger"], bonne: 0,
+      pourquoi: [r`Exogène : qui vient de l'extérieur du modèle. Une hausse de $G$ déplace la courbe AD vers le haut.`, r`Ce serait une variable qui dépend du revenu, comme les importations.`, r`Exogène ne dit rien du financement : cela dit que le modèle ne l'explique pas.`] },
+    { id: 'et3', notion: 'etat', enonce: r`Le taux d'imposition est $t = 0{,}2$ et le revenu vaut $Y = 1\,000$. Le revenu disponible vaut :`, choix: ['$800$', '$200$', r`$1\,200$`], bonne: 0,
+      pourquoi: [r`$(1 - t)Y = 0{,}8 \times 1\,000 = 800$.`, r`200 est le montant des impôts ($tY$), pas ce qui reste aux ménages.`, r`Les impôts se retranchent du revenu, ils ne s'y ajoutent pas.`],
+      correction: [[r`Revenu disponible = revenu après impôt.`, r`(1 - t)\,Y`], [r`On remplace.`, r`0{,}8 \times 1\,000 = 800`]] },
+    { id: 'et4', notion: 'etat', enonce: r`Avec $c_1 = 0{,}8$ et $t = 0{,}25$, le revenu (avant impôt) augmente de 100. La consommation augmente de :`, choix: ['$60$', '$80$', '$75$'], bonne: 0,
+      pourquoi: [r`Revenu disponible en plus : $0{,}75 \times 100 = 75$. Consommation : $0{,}8 \times 75 = 60$.`, r`Tu as appliqué la PMC au revenu avant impôt. Elle porte sur le revenu <b>disponible</b>.`, r`75 est la hausse du revenu disponible. Il faut encore appliquer la PMC de 0,8.`],
+      correction: [[r`Hausse du revenu disponible.`, r`(1 - 0{,}25) \times 100 = 75`], [r`Hausse de la consommation.`, r`0{,}8 \times 75 = 60`]] },
+    { id: 'et5', notion: 'etat', enonce: r`La propension marginale à importer est :`, choix: ['la fraction de chaque unité supplémentaire de revenu dépensée sur les importations', 'la part des importations dans le PIB', 'la fraction des exportations qui revient sous forme d\'importations'], bonne: 0,
+      pourquoi: [r`C'est la définition du cours. Avec $m = 0{,}1$, 100 de revenu en plus donnent 10 d'importations en plus.`, r`C'est une proportion moyenne. « Marginale » renvoie au revenu <b>supplémentaire</b>.`, r`Les exportations sont exogènes dans le modèle ; les importations dépendent du revenu domestique.`] },
+    { id: 'et6', notion: 'etat', enonce: r`Les « fuites » du flux circulaire du revenu sont :`, choix: ["l'épargne, les taxes et les importations", "les exportations, les dépenses du gouvernement et l'investissement", 'la consommation autonome et la consommation liée au revenu'], bonne: 0,
+      pourquoi: [r`Ce sont les parts du revenu qui ne reviennent pas en dépense sur les produits du pays. Elles réduisent le multiplicateur.`, r`Ce sont au contraire des composantes de la demande autonome : elles ajoutent de la dépense.`, r`La consommation est justement la dépense qui fait tourner le circuit.`] },
+    { id: 'et7', notion: 'etat', enonce: r`Avec $c_1 = 0{,}8$, $t = 0{,}25$ et $m = 0{,}1$, le multiplicateur $k = \dfrac{1}{1 - c_1(1 - t) + m}$ vaut :`, choix: ['$2$', '$5$', '$2{,}5$'], bonne: 0,
+      pourquoi: [r`$0{,}8 \times 0{,}75 = 0{,}6$, puis $1 - 0{,}6 + 0{,}1 = 0{,}5$ et $1/0{,}5 = 2$.`, r`5 est le multiplicateur sans impôts ni importations, $1/(1 - 0{,}8)$.`, r`Tu as oublié les importations : $1/(1 - 0{,}6) = 2{,}5$.`],
+      correction: [[r`PMC appliquée au revenu disponible.`, r`0{,}8 \times 0{,}75 = 0{,}6`], [r`Dénominateur.`, r`1 - 0{,}6 + 0{,}1 = 0{,}5`], [r`Multiplicateur.`, r`k = \dfrac{1}{0{,}5} = 2`]] },
+    { id: 'et8', notion: 'etat', enonce: r`Toutes choses égales par ailleurs, quand le taux d'imposition $t$ augmente :`, choix: ['le multiplicateur diminue et la courbe AD devient moins pentue', 'le multiplicateur augmente, car le gouvernement a plus de recettes', 'la courbe AD se déplace parallèlement vers le bas, sans changer de pente'], bonne: 0,
+      pourquoi: [r`Une plus grande part de chaque euro de revenu part en impôts : moins de dépense à chaque tour.`, r`Dans le modèle, $G$ est exogène : plus de recettes n'entraîne pas plus de dépenses. L'impôt est une fuite.`, r`Avec un impôt proportionnel au revenu, c'est la <b>pente</b> $c_1(1 - t) - m$ qui change.`] },
+    { id: 'et9', notion: 'etat', enonce: r`Toutes choses égales par ailleurs, une hausse des exportations :`, choix: ['déplace la courbe AD vers le haut, sans changer le multiplicateur', 'rend la courbe AD plus pentue', 'réduit le multiplicateur'], bonne: 0,
+      pourquoi: [r`Les exportations sont exogènes : elles font partie de la demande autonome, comme $G$ ou $I$.`, r`La pente dépend de $c_1$, $t$ et $m$, pas du niveau des exportations.`, r`Ce sont les <b>importations</b> (la propension marginale à importer) qui réduisent le multiplicateur.`] },
+    { id: 'et10', notion: 'etat', enonce: r`Avec $c_1 = 0{,}75$, $t = 0{,}2$ et $m = 0{,}1$, les dépenses du gouvernement augmentent de 3 milliards. Dans le modèle, la production augmente de :`, choix: ['$6$ milliards', '$12$ milliards', '$3$ milliards'], bonne: 0,
+      pourquoi: [r`$k = \dfrac{1}{1 - 0{,}6 + 0{,}1} = 2$, donc $\Delta Y = 2 \times 3 = 6$.`, r`12 correspond au multiplicateur sans fuites ($1/(1 - 0{,}75) = 4$). Les impôts et les importations le réduisent à 2.`, r`3 est seulement l'effet direct de la hausse de $G$. Le multiplicateur ajoute les tours suivants.`],
+      correction: [[r`PMC appliquée au revenu disponible.`, r`0{,}75 \times 0{,}8 = 0{,}6`], [r`Multiplicateur.`, r`k = \dfrac{1}{1 - 0{,}6 + 0{,}1} = \dfrac{1}{0{,}5} = 2`], [r`Variation de la production.`, r`\Delta Y = 2 \times 3 = 6`]] },
+    { id: 'et11', notion: 'etat', gen: () => {
+      const [c, t, m, k, k0] = tirer([[.8, .25, .1, 2, 5], [.75, .2, .1, 2, 4], [.8, .25, .4, 1.25, 5], [.75, .2, .4, 1.25, 4]]), d = tirer([4, 8, 20]);
+      return { enonce: r`Avec $c_1 = ${fr(c)}$, $t = ${fr(t)}$ et $m = ${fr(m)}$, les dépenses du gouvernement augmentent de $${d}$ milliards. Dans le modèle du multiplicateur, de combien la production augmente-t-elle ?`,
+        choix: [`$${fr(k * d)}$ milliards`, `$${fr(k0 * d)}$ milliards`, `$${d}$ milliards`], bonne: 0,
+        pourquoi: [r`$k = \dfrac{1}{1 - 0{,}6 + ${fr(m)}} = ${fr(k)}$, donc $\Delta Y = ${fr(k)} \times ${d} = ${fr(k * d)}$.`, r`Tu as utilisé le multiplicateur sans fuites, $1/(1 - ${fr(c)}) = ${k0}$. Il faut tenir compte de l'impôt et des importations.`, r`C'est seulement l'effet direct de la hausse de $G$, sans les tours suivants.`],
+        correction: [[r`PMC appliquée au revenu disponible.`, r`${fr(c)} \times (1 - ${fr(t)}) = 0{,}6`], [r`Dénominateur.`, r`1 - 0{,}6 + ${fr(m)} = ${fr(.4 + m)}`], [r`Multiplicateur.`, r`k = \dfrac{1}{${fr(.4 + m)}} = ${fr(k)}`], [r`Variation de la production.`, r`\Delta Y = ${fr(k)} \times ${d} = ${fr(k * d)}`]] };
+    } },
+    { id: 'et12', notion: 'etat', ouverte: true, enonce: r`Pourquoi les impôts et les importations réduisent-ils la taille du multiplicateur ?`,
+      modele: r`Le multiplicateur repose sur le flux circulaire : une dépense crée un revenu, dont une partie est redépensée. Les impôts et les importations sont, comme l'épargne, des fuites de ce flux circulaire du revenu. Une part du revenu des ménages va directement au gouvernement sous forme d'impôts, et une autre sert à acheter des biens à l'étranger. À chaque tour, moins de revenu revient en dépense sur les produits du pays. Le multiplicateur est donc plus faible, et la courbe AD est moins pentue : sa pente est $c_1(1 - t) - m$.`,
+      attendu: [r`Le mot <b>fuites</b> du flux circulaire du revenu (épargne, taxes, importations).`, r`Les impôts : une part du revenu va au gouvernement.`, r`Les importations : une part de la dépense va à l'étranger.`, r`Conséquence : moins de dépense à chaque tour, multiplicateur plus faible, courbe AD moins pentue.`] },
+    { id: 'et13', notion: 'etat', ouverte: true, enonce: r`Écrivez la demande agrégée d'une économie avec gouvernement et commerce extérieur, et précisez comment le gouvernement s'y intègre.`,
+      modele: r`La demande agrégée s'écrit $AD = C + I + G + NX$, soit $AD = c_0 + c_1(1 - t)Y + I + G + X - mY$. Le gouvernement s'y intègre de trois façons. Ses dépenses $G$ sont exogènes et déplacent la courbe vers le haut. La consommation dépend du revenu disponible $(1 - t)Y$, après impôt. L'investissement dépend du taux d'intérêt et du taux de profit après impôt. Les exportations nettes sont les exportations, exogènes, moins les importations, qui dépendent du revenu domestique.`,
+      attendu: [r`$AD = C + I + G + NX$ (ou l'équation détaillée).`, r`$G$ : exogène, déplace la courbe vers le haut.`, r`Consommation : revenu disponible $(1 - t)Y$.`, r`Investissement : taux d'intérêt et taux de profit après impôt.`, r`$NX$ : exportations exogènes moins importations liées au revenu.`] },
+
+    /* ---------- Stabiliser l'économie ---------- */
+    { id: 'st1', notion: 'stabilisation', enonce: r`Lequel de ces dispositifs est un stabilisateur automatique ?`, choix: ['Les allocations chômage', 'Un stimulus fiscal voté pendant une récession', "Une politique d'austérité"], bonne: 0,
+      pourquoi: [r`Elles augmentent d'elles-mêmes en récession, sans décision nouvelle, et soutiennent la consommation.`, r`Un stimulus est une intervention <b>délibérée</b> de politique fiscale, pas un mécanisme automatique.`, r`L'austérité est une décision, et elle amplifie le choc au lieu de l'atténuer.`] },
+    { id: 'st2', notion: 'stabilisation', enonce: r`Le paradoxe de l'épargne énonce que :`, choix: ["la tentative agrégée d'augmenter l'épargne entraîne une baisse du revenu agrégé", "une hausse de l'épargne entraîne toujours une hausse de l'investissement", "un ménage qui épargne plus voit forcément sa richesse baisser"], bonne: 0,
+      pourquoi: [r`Si tous dépensent moins, la demande agrégée baisse et le multiplicateur fait chuter les revenus.`, r`Dans le modèle, rien ne garantit que l'investissement augmente : l'épargne supplémentaire est d'abord une dépense en moins.`, r`Pour un ménage <b>seul</b>, épargner augmente bien sa richesse. Le paradoxe n'apparaît qu'à l'échelle de l'économie.`] },
+    { id: 'st3', notion: 'stabilisation', enonce: r`L'erreur de composition consiste à :`, choix: ["croire que ce qui est vrai pour une partie de l'économie l'est pour l'économie dans son ensemble", 'confondre une corrélation avec une causalité', 'confondre un stock avec un flux'], bonne: 0,
+      pourquoi: [r`Exemple du cours : épargner plus est sage pour un ménage, mais appauvrit l'économie si tous le font en récession.`, r`C'est une autre erreur de raisonnement, sans rapport avec le passage de l'individu à l'ensemble.`, r`C'est une autre confusion classique (déficit et dette, par exemple).`] },
+    { id: 'st4', notion: 'stabilisation', enonce: r`Un stimulus fiscal consiste à :`, choix: ['réduire les impôts ou augmenter les dépenses du gouvernement', "augmenter les impôts pour rééquilibrer le budget", "baisser le taux d'intérêt pour encourager l'investissement"], bonne: 0,
+      pourquoi: [r`Deux outils : encourager le secteur privé à dépenser plus, ou augmenter AD directement par $G$.`, r`C'est une politique d'austérité, qui réduit la demande agrégée.`, r`Agir sur le taux d'intérêt relève de la politique monétaire, pas de la politique fiscale.`] },
+    { id: 'st5', notion: 'stabilisation', enonce: r`Le multiplicateur vaut $2{,}5$. Le gouvernement augmente ses dépenses de 2 milliards. Dans le modèle, la production augmente de :`, choix: ['$5$ milliards', '$2$ milliards', '$0{,}8$ milliard'], bonne: 0,
+      pourquoi: [r`$\Delta Y = 2{,}5 \times 2 = 5$ : l'augmentation de $Y$ est plus grande que celle de $G$.`, r`C'est l'effet direct seulement. L'augmentation de $G$ agit via le multiplicateur.`, r`Tu as divisé par le multiplicateur au lieu de multiplier.`],
+      correction: [[r`L'augmentation de $G$ agit via le multiplicateur.`, r`\Delta Y = k \times \Delta G`], [r`On remplace.`, r`2{,}5 \times 2 = 5`]] },
+    { id: 'st6', notion: 'stabilisation', enonce: r`Dans le modèle du multiplicateur, une politique d'austérité (baisse de $G$) menée pendant une récession :`, choix: ['renforce la récession en réduisant encore la demande agrégée', "n'a pas d'effet sur la production, car $G$ est exogène", 'relance la production en réduisant le déficit'], bonne: 0,
+      pourquoi: [r`La courbe AD descend une deuxième fois (de B vers C) et le multiplicateur amplifie la baisse.`, r`Exogène veut dire que $G$ ne dépend pas de $Y$. Mais $Y$ dépend bien de $G$.`, r`Dans le modèle, moins de dépense publique, c'est moins de demande : la production recule.`] },
+    { id: 'st7', notion: 'stabilisation', enonce: r`Selon le cours, pourquoi le secteur privé échoue-t-il à fournir une assurance chômage ?`, choix: ['À cause des risques corrélés, des actions cachées et des attributs cachés', 'Parce que les chômeurs sont trop peu nombreux pour former un marché', "Parce que les allocations réduisent le multiplicateur"], bonne: 0,
+      pourquoi: [r`Tout le monde perd son emploi en même temps, l'assureur ne connaît ni l'effort des assurés ni leur risque réel.`, r`Le problème est inverse : en récession, les demandes d'indemnisation explosent toutes ensemble.`, r`Cela explique leur rôle stabilisateur, pas l'échec des assureurs privés.`] },
+    { id: 'st8', notion: 'stabilisation', enonce: r`Dans le tableau du cours, lequel de ces mécanismes est un mécanisme d'amplification (feedback positif) ?`, choix: ['Les contraintes de crédit, qui limitent le lissage de la consommation', 'Les stabilisateurs automatiques', 'Le lissage de la consommation'], bonne: 0,
+      pourquoi: [r`Un ménage contraint réduit sa consommation quand son revenu baisse : le choc se propage et grossit.`, r`Ils atténuent les chocs : c'est un feedback négatif, du côté du gouvernement.`, r`Lisser sa consommation, c'est ne pas répercuter le choc : mécanisme d'atténuation.`] },
+    { id: 'st9', notion: 'stabilisation', enonce: r`Pourquoi une taxation proportionnelle au revenu stabilise-t-elle l'économie ?`, choix: ['Elle réduit le multiplicateur : les chocs de demande sont moins amplifiés', 'Elle augmente le multiplicateur : les dépenses publiques sont plus efficaces', 'Elle rend les dépenses du gouvernement dépendantes du revenu'], bonne: 0,
+      pourquoi: [r`Quand les revenus baissent, les impôts baissent aussi : le revenu disponible chute moins. C'est un stabilisateur automatique.`, r`L'impôt est une fuite du flux circulaire : il réduit le multiplicateur.`, r`Dans le modèle, $G$ reste exogène. Ce sont les recettes qui suivent le revenu.`] },
+    { id: 'st10', notion: 'stabilisation', enonce: r`Sur le graphique du stimulus fiscal, l'économie passe de A à B, puis de B à C. Le passage de B à C représente :`, choix: ['une hausse de $G$ qui fait remonter la courbe AD', 'une baisse de la consommation autonome', 'une hausse du taux d\'imposition'], bonne: 0,
+      pourquoi: [r`Le gouvernement augmente ses dépenses de $G$ à $G'$ pour contrebalancer la baisse de demande privée.`, r`La baisse de la consommation autonome est le passage de A à B.`, r`Une hausse d'impôts est une mesure d'austérité : elle ferait baisser la demande.`] },
+    { id: 'st11', notion: 'stabilisation', ouverte: true, enonce: r`Expliquez le paradoxe de l'épargne et l'erreur de composition.`,
+      modele: r`Dans une récession, un ménage inquiet pour sa richesse réduit ses dépenses et épargne plus : pour lui seul, c'est raisonnable. Mais pour l'économie dans son ensemble, dépenses et revenus vont de pair : la dépense des uns est le revenu des autres. Si tous les ménages épargnent plus en même temps, la consommation autonome baisse, la demande agrégée recule et, par le multiplicateur, le revenu agrégé baisse. C'est le paradoxe de l'épargne : la tentative agrégée d'augmenter l'épargne entraîne une baisse du revenu agrégé. Il illustre l'erreur de composition : ce qui est vrai pour une partie de l'économie ne l'est pas pour l'économie dans son ensemble.`,
+      attendu: [r`Le comportement individuel : épargner plus en récession.`, r`À l'échelle agrégée : dépenses et revenus vont de pair.`, r`Le paradoxe : la tentative agrégée d'épargner plus fait <b>baisser le revenu agrégé</b>.`, r`L'erreur de composition : vrai pour une partie, faux pour l'ensemble.`] },
+    { id: 'st12', notion: 'stabilisation', ouverte: true, enonce: r`Une chute de la confiance des consommateurs plonge l'économie en récession. Comparez, avec le modèle du multiplicateur, l'effet d'un stimulus fiscal et celui d'une politique d'austérité.`,
+      modele: r`La chute de confiance réduit la consommation autonome : la courbe AD se déplace vers le bas et l'économie passe de A à B, avec une production plus faible. Avec un stimulus fiscal, le gouvernement réduit les impôts ou augmente ses dépenses $G$ : la courbe AD remonte et, via le multiplicateur, la production augmente de plus que $G$. Avec une politique d'austérité, le gouvernement réduit $G$ pour améliorer son budget : la courbe AD descend encore et la récession est renforcée. Le stimulus crée cependant un déficit, qu'il faudra inverser après la récession pour éviter que la dette augmente.`,
+      attendu: [r`Le choc : baisse de $c_0$, AD vers le bas (de A à B).`, r`Stimulus : baisse d'impôts ou hausse de $G$, AD remonte, effet amplifié par le multiplicateur.`, r`Austérité : baisse de $G$ (ou hausse d'impôts), <b>réduction supplémentaire</b> de AD, récession renforcée.`, r`Le coût du stimulus : déficit, à inverser ensuite.`] },
+    { id: 'st13', notion: 'stabilisation', ouverte: true, enonce: r`Qu'est-ce qu'un stabilisateur automatique ? Donnez deux exemples et expliquez comment ils agissent en récession.`,
+      modele: r`Un stabilisateur automatique agit automatiquement à l'encontre de l'expansion ou de la contraction de l'économie, sans décision nouvelle du gouvernement. Les deux exemples du cours sont les allocations chômage et la taxation proportionnelle. En récession, les allocations versées augmentent et aident les ménages à lisser leur consommation. Les impôts prélevés baissent avec les revenus : le revenu disponible chute moins que la production. La taxation proportionnelle réduit aussi le multiplicateur, donc l'amplification des chocs.`,
+      attendu: [r`La définition : action <b>automatique</b> contre l'expansion ou la contraction.`, r`Deux exemples : allocations chômage, taxation proportionnelle.`, r`Allocations : lissage de la consommation des ménages.`, r`Impôt proportionnel : multiplicateur plus faible, chocs moins amplifiés.`] },
+
+    /* ---------- Déficit et dette ---------- */
+    { id: 'de1', notion: 'dette', enonce: r`Les recettes des impôts sont $T = 90$ et les dépenses du gouvernement $G = 100$. L'équilibre budgétaire $T - G$ indique :`, choix: ['un déficit de 10', 'un surplus de 10', 'une dette de 10'], bonne: 0,
+      pourquoi: [r`$T - G = 90 - 100 = -10$ : les dépenses dépassent les recettes.`, r`Il y aurait surplus si le revenu des impôts dépassait les dépenses du gouvernement.`, r`10 est l'écart de l'<b>année</b> (un flux). La dette est le stock accumulé de tous les déficits passés.`],
+      correction: [[r`On calcule l'équilibre budgétaire.`, r`T - G = 90 - 100 = -10`], [r`Il est négatif : c'est un déficit du budget de l'État, de 10.`, '']] },
+    { id: 'de2', notion: 'dette', enonce: r`Le déficit primaire est :`, choix: ['$G - T$, sans compter les intérêts de la dette', '$T - G$, intérêts de la dette compris', 'le stock total de dette du gouvernement'], bonne: 0,
+      pourquoi: [r`C'est l'écart entre dépenses et recettes, hors paiement des intérêts.`, r`$T - G$ est l'équilibre budgétaire (positif en cas de surplus). Et « primaire » exclut les intérêts.`, r`Le déficit est un flux annuel. La dette est un stock.`] },
+    { id: 'de3', notion: 'dette', enonce: r`La dette du gouvernement est :`, choix: ['la somme des obligations vendues au fil du temps pour financer les déficits, moins les obligations à maturité', "l'écart entre les dépenses et les recettes de l'année", 'le total des intérêts versés chaque année aux prêteurs'], bonne: 0,
+      pourquoi: [r`C'est un stock : tout ce qui a été emprunté et pas encore remboursé.`, r`C'est le déficit de l'année, un flux.`, r`Les intérêts sont le coût annuel de la dette, pas la dette elle-même.`] },
+    { id: 'de4', notion: 'dette', enonce: r`La dette d'un gouvernement est de 120 et le PIB de 200. Le ratio dette-PIB vaut :`, choix: ['60 %', '167 %', '80 %'], bonne: 0,
+      pourquoi: [r`$120 / 200 = 0{,}6$, soit 60 %.`, r`Tu as divisé le PIB par la dette. Le ratio met la dette au numérateur.`, r`80 est la différence $200 - 120$. Un ratio est une division.`],
+      correction: [[r`Le ratio met la dette sur le PIB.`, r`\dfrac{120}{200}`], [r`On simplifie.`, r`\dfrac{120}{200} = \dfrac{60}{100} = 60\,\%`]] },
+    { id: 'de5', notion: 'dette', enonce: r`Selon le cours, le ratio dette-PIB peut diminuer :`, choix: ['si le PIB augmente plus vite que la dette du gouvernement', 'si le déficit primaire se creuse', 'si les prix baissent (déflation)'], bonne: 0,
+      pourquoi: [r`Le dénominateur grandit plus vite que le numérateur : le ratio baisse, même si la dette augmente encore.`, r`Un déficit plus grand oblige à emprunter plus : la dette augmente plus vite.`, r`C'est l'inflation élevée qui réduit la valeur réelle de la dette. La déflation l'alourdit.`] },
+    { id: 'de6', notion: 'dette', enonce: r`Pourquoi une inflation élevée réduit-elle l'endettement d'un gouvernement ?`, choix: ['Parce que la valeur réelle de la dette diminue', 'Parce que le gouvernement rembourse plus vite ses obligations', 'Parce que les taux d\'intérêt baissent quand les prix montent'], bonne: 0,
+      pourquoi: [r`La dette est fixée en euros. Quand les prix et le PIB en euros montent, elle pèse moins par rapport à l'économie.`, r`L'inflation ne change pas le calendrier des remboursements.`, r`Le cours ne dit pas cela : le mécanisme passe par la valeur réelle de la dette.`] },
+    { id: 'de7', notion: 'dette', enonce: r`Une crise de la dette est :`, choix: ["une situation où les obligations de l'État peuvent être considérées comme risquées (risque de défaut)", 'le fait que la dette dépasse 100 % du PIB', 'une année où le gouvernement est en déficit primaire'], bonne: 0,
+      pourquoi: [r`Les prêteurs doutent d'être remboursés : ils exigent des taux plus élevés ou cessent de prêter.`, r`Le cours précise qu'aucune règle ne fixe de seuil à partir duquel la dette devient problématique.`, r`Un déficit est courant, surtout en récession. Il ne suffit pas à déclencher une crise.`] },
+    { id: 'de8', notion: 'dette', enonce: r`Selon le cours, un grand stock de dette relativement au PIB peut poser un problème parce que :`, choix: ["l'État doit verser des intérêts sur sa dette", "l'État doit rembourser tout son stock de dette à une échéance fixée", 'une règle interdit de dépasser un seuil précis'], bonne: 0,
+      pourquoi: [r`Plus le stock est grand, plus la charge d'intérêts pèse sur le budget.`, r`Il n'y a pas d'échéance où tout doit être payé : le gouvernement peut refinancer en émettant de nouvelles obligations.`, r`Aucune règle ne détermine à quel seuil exactement l'endettement devient problématique.`] },
+    { id: 'de9', notion: 'dette', enonce: r`Pourquoi un stimulus fiscal mené en récession doit-il être inversé dans un boom ?`, choix: ['Pour empêcher la dette du gouvernement d\'augmenter', 'Pour augmenter le multiplicateur', 'Pour rendre les dépenses du gouvernement exogènes'], bonne: 0,
+      pourquoi: [r`Le stimulus crée un déficit. S'il n'est jamais compensé, la dette grimpe et une crise de la dette souveraine devient possible.`, r`Le multiplicateur dépend de la PMC, des impôts et des importations, pas du fait d'inverser le stimulus.`, r`Les dépenses du gouvernement sont déjà exogènes dans le modèle.`] },
+    { id: 'de10', notion: 'dette', enonce: r`Le prof qualifie le déficit primaire de « procyclique ». En récession, sans aucune décision du gouvernement, ce déficit :`, choix: ['se creuse, car les recettes baissent et les allocations augmentent', 'se réduit, car le gouvernement dépense moins', 'ne change pas, car $G$ est exogène'], bonne: 0,
+      pourquoi: [r`Il varie avec le cycle et se réduit quand l'économie repart : c'est l'effet des stabilisateurs automatiques sur le budget.`, r`Les dépenses ne baissent pas d'elles-mêmes en récession ; les transferts augmentent même.`, r`$G$ ne dépend pas du revenu, mais les recettes d'impôts, elles, en dépendent.`] },
+    { id: 'de11', notion: 'dette', ouverte: true, enonce: r`Quelle différence y a-t-il entre le déficit et la dette du gouvernement ?`,
+      modele: r`Le déficit est un flux : c'est l'écart, sur une année, entre les dépenses du gouvernement et ses recettes ($G - T$ pour le déficit primaire, hors intérêts). Pour le couvrir, le gouvernement emprunte en émettant des obligations. La dette est un stock : c'est la somme de toutes les obligations vendues au fil du temps pour financer les déficits, moins celles arrivées à maturité. Chaque déficit s'ajoute donc à la dette. Réduire le déficit ne fait pas baisser la dette : il faut un surplus pour cela.`,
+      attendu: [r`Déficit : <b>flux</b> annuel, dépenses moins recettes.`, r`Dette : <b>stock</b>, somme des obligations vendues moins celles arrivées à maturité.`, r`Le lien : le déficit est financé par l'emprunt et s'ajoute à la dette.`] },
+    { id: 'de12', notion: 'dette', ouverte: true, enonce: r`Comment mesure-t-on le niveau d'endettement d'un gouvernement, et de quelles façons peut-il diminuer ?`,
+      modele: r`Le niveau d'endettement se mesure relativement à la taille de l'économie, par le ratio dette-à-PIB. Il peut diminuer de trois façons. D'abord si l'équilibre budgétaire primaire est positif : le gouvernement dégage un surplus et rembourse. Ensuite si le PIB augmente plus vite que la dette. Enfin si l'inflation est élevée, car la valeur réelle de la dette diminue. Un endettement perpétuellement croissant n'est pas soutenable, mais aucune règle ne fixe de seuil précis.`,
+      attendu: [r`La mesure : le ratio <b>dette-à-PIB</b>.`, r`Un équilibre budgétaire primaire positif (surplus).`, r`Un PIB qui augmente plus vite que la dette.`, r`Une inflation élevée, qui réduit la valeur réelle de la dette.`] },
+
+    /* ---------- Limites du stimulus et chômage ---------- */
+    { id: 'li1', notion: 'limites', enonce: r`L'effet d'éviction se produit quand :`, choix: ['les ressources sont entièrement utilisées : la dépense du gouvernement prend la place de la dépense privée', 'les ménages importent une partie de ce qu\'ils consomment', 'le gouvernement réduit ses dépenses en récession'], bonne: 0,
+      pourquoi: [r`Sans travailleurs ni machines disponibles, produire plus pour l'État oblige à produire moins pour le privé.`, r`C'est une fuite par les importations, un autre mécanisme qui réduit le multiplicateur.`, r`C'est une politique d'austérité.`] },
+    { id: 'li2', notion: 'limites', enonce: r`Selon le cours, le multiplicateur peut être négatif :`, choix: ['si un déficit fiscal qui augmente nuit à la confiance des consommateurs', 'dès que la propension marginale à importer est positive', "dès que le taux d'imposition est positif"], bonne: 0,
+      pourquoi: [r`Si le déficit inquiète, les ménages réduisent leur consommation au point d'annuler, et au-delà, l'effet du stimulus.`, r`Les importations réduisent le multiplicateur, sans le rendre négatif.`, r`L'impôt réduit le multiplicateur, sans le rendre négatif.`] },
+    { id: 'li3', notion: 'limites', enonce: r`Un pays a une propension marginale à importer élevée. Un stimulus fiscal y sera :`, choix: ['moins efficace, car une partie de la demande créée part vers les producteurs étrangers', 'plus efficace, car les importations augmentent la demande agrégée', 'aussi efficace, car les exportations sont exogènes'], bonne: 0,
+      pourquoi: [r`Le commerce extérieur limite l'utilisation du stimulus fiscal : le multiplicateur est faible.`, r`Les importations se <b>retranchent</b> de la demande adressée aux produits du pays.`, r`Les exportations sont exogènes, mais ce sont les importations qui font fuir le stimulus.`] },
+    { id: 'li4', notion: 'limites', enonce: r`Que montre la relance française de 1982, d'après le graphique du cours ?`, choix: ["La hausse de la demande a surtout fait bondir les importations, au profit des partenaires commerciaux", 'La croissance française est restée durablement au-dessus de celle de l\'Allemagne', 'Le solde budgétaire français s\'est amélioré grâce à la croissance'], bonne: 0,
+      pourquoi: [r`Les exportations allemandes ont fortement augmenté : le stimulus a fui hors de France.`, r`L'effet a été bref : en 1983, la croissance française est repassée sous la croissance allemande.`, r`Le solde budgétaire $(T - G)$ est devenu négatif : le déficit s'est creusé.`] },
+    { id: 'li5', notion: 'limites', enonce: r`Le modèle du multiplicateur décrit :`, choix: ["le côté demande de l'économie, à court terme", "le côté offre de l'économie, à moyen terme", 'le marché du travail, quand les salaires et les prix peuvent changer'], bonne: 0,
+      pourquoi: [r`Il explique comment la demande agrégée fixe la production et l'emploi, à prix et salaires donnés.`, r`Le côté offre, à moyen terme, c'est le modèle du marché du travail.`, r`C'est encore le modèle du marché du travail (courbe des salaires et courbe des prix).`] },
+    { id: 'li6', notion: 'limites', enonce: r`Le chômage cyclique est provoqué par :`, choix: ["les fluctuations de la demande agrégée autour de l'équilibre du marché du travail", "le niveau de l'équilibre du marché du travail lui-même", 'les changements de technologie et d\'institutions'], bonne: 0,
+      pourquoi: [r`Quand AD est faible, la production et l'emploi passent sous leur niveau d'équilibre.`, r`Le chômage qui existe à l'équilibre du marché du travail est le chômage d'équilibre, pas le chômage cyclique.`, r`Technologie et institutions sont données à court comme à moyen terme : elles n'expliquent pas les fluctuations cycliques.`] },
+    { id: 'li7', notion: 'limites', enonce: r`D'après les estimations citées par le manuel pour les États-Unis, le multiplicateur des dépenses publiques est :`, choix: ["plus élevé en récession qu'en expansion", "plus élevé en expansion qu'en récession", 'le même à toutes les phases du cycle'], bonne: 0,
+      pourquoi: [r`Entre 1,5 et 2 en récession, environ 0,5 en expansion : en récession, des ressources inutilisées peuvent être mobilisées.`, r`En expansion, les ressources sont déjà utilisées : la dépense publique évince la dépense privée.`, r`Le multiplicateur dépend du taux d'utilisation de la capacité, donc de la phase conjoncturelle.`] },
+    { id: 'li8', notion: 'limites', enonce: r`Pourquoi dit-on que la demande d'importations atténue les fluctuations domestiques ?`, choix: ['Une partie de chaque variation de la demande porte sur des biens étrangers : le multiplicateur est plus faible', 'Les importations augmentent le multiplicateur', 'Les importations ne dépendent pas du revenu domestique'], bonne: 0,
+      pourquoi: [r`Un choc, positif ou négatif, est moins amplifié dans le pays puisqu'une partie se reporte sur l'étranger.`, r`C'est l'inverse : la propension marginale à importer est une fuite qui réduit le multiplicateur.`, r`Dans le modèle, les importations dépendent justement du revenu domestique ($mY$).`] },
+    { id: 'li9', notion: 'limites', enonce: r`Dans le modèle, la fonction de production relie :`, choix: ["l'emploi $N$ et la production $Y$", 'le salaire réel et le niveau des prix', 'la consommation et le revenu'], bonne: 0,
+      pourquoi: [r`Elle permet de passer du diagramme du multiplicateur (production) au marché du travail (emploi).`, r`Ce sont les variables des courbes des salaires et des prix du marché du travail.`, r`C'est la fonction de consommation.`] },
+    { id: 'li10', notion: 'limites', enonce: r`Une grande économie cliente du pays entre en récession. Dans le modèle, pour le pays :`, choix: ['les exportations baissent, la courbe AD se déplace vers le bas et la production recule', 'les importations baissent, la courbe AD se déplace vers le haut', 'rien ne change, car les exportations sont exogènes'], bonne: 0,
+      pourquoi: [r`Les marchés extérieurs influencent l'économie domestique via la demande d'exportations.`, r`Les importations du pays dépendent de <b>son</b> revenu, pas de celui de ses clients.`, r`Exogène veut dire que le modèle n'explique pas les exportations. Leur baisse reste un choc sur la demande agrégée.`] },
+    { id: 'li11', notion: 'limites', ouverte: true, enonce: r`Dans le modèle, le multiplicateur ne dépend que de trois paramètres. Lesquels ? De quoi dépend-il aussi en réalité ?`,
+      modele: r`Dans le modèle de la demande agrégée, le multiplicateur dépend seulement de la propension marginale à consommer, de la propension marginale à importer et du taux d'imposition. En réalité, il dépend aussi du taux d'utilisation de la capacité, c'est-à-dire de la phase conjoncturelle : avec des ressources entièrement utilisées, une augmentation de dépense du gouvernement vient évincer la dépense privée. Il dépend enfin des anticipations du secteur privé : il peut même être négatif si un déficit fiscal qui augmente nuit à la confiance des consommateurs.`,
+      attendu: [r`Les trois paramètres du modèle : PMC, propension marginale à importer, taux d'imposition.`, r`Le taux d'utilisation de la capacité et l'effet d'<b>éviction</b>.`, r`Les <b>anticipations</b> du secteur privé (confiance).`, r`Le multiplicateur peut être négatif.`] },
+    { id: 'li12', notion: 'limites', ouverte: true, enonce: r`Définissez le chômage cyclique et expliquez comment le modèle du multiplicateur et le modèle du marché du travail se complètent.`,
+      modele: r`Le chômage cyclique est le chômage provoqué par les fluctuations de la demande agrégée autour de l'équilibre du marché du travail. Le modèle du marché du travail décrit le côté offre, à moyen terme : les salaires et les prix peuvent changer, et il fixe le niveau d'emploi d'équilibre. Le modèle du multiplicateur décrit le côté demande, à court terme, quand les prix et les salaires sont fixes. La fonction de production relie l'emploi $N$ et la production $Y$. Quand la demande agrégée est faible, la production et l'emploi passent sous leur niveau d'équilibre : le chômage supplémentaire est cyclique.`,
+      attendu: [r`La définition : chômage dû aux fluctuations de AD autour de l'équilibre du marché du travail.`, r`Côté offre : marché du travail, moyen terme.`, r`Côté demande : multiplicateur, court terme.`, r`La fonction de production relie $N$ et $Y$.`] },
+    { id: 'li13', notion: 'limites', ouverte: true, enonce: r`Pourquoi le commerce extérieur limite-t-il l'utilisation du stimulus fiscal ? Illustrez avec un exemple du cours.`,
+      modele: r`Quand la propension marginale à importer est élevée, une grande partie de la demande créée par le stimulus se porte sur des biens étrangers. Les importations sont une fuite du flux circulaire : le multiplicateur est faible et le stimulus profite aux partenaires commerciaux. C'est ce que montre la relance française de 1982 : les importations françaises ont bondi, les exportations allemandes ont fortement augmenté, la croissance française n'a progressé que brièvement, et le déficit budgétaire s'est creusé. Une relance menée en même temps par plusieurs pays aurait eu plus d'effet.`,
+      attendu: [r`Le mécanisme : propension marginale à importer élevée, donc <b>fuite</b> de la demande vers l'étranger.`, r`Conséquence : multiplicateur faible, stimulus peu efficace.`, r`L'exemple : France 1982, hausse des importations, gain de croissance bref, déficit creusé.`] },
+  ],
+};

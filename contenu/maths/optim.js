@@ -1,0 +1,1365 @@
+// Chapitre 5 : optimisation des fonctions à une variable.
+// Source : Cours 5_Optimisation, Cours 5_Correction_Exercices, Lab 5 (notations du cours conservées).
+import { fr, nb, tirer, entier } from '../../outils.js';
+const r = String.raw;
+
+/* ---------- Outils d'écriture ---------- */
+const d2 = v => fr(v, 2, true);
+// poly([[1, 3], [-3, 1]]) -> "x^{3} - 3x"
+const poly = (termes, v = 'x') => termes.filter(([c]) => c !== 0).map(([c, n], i) => {
+  const a = Math.abs(c), signe = c < 0 ? (i ? ' - ' : '-') : (i ? ' + ' : '');
+  return signe + (n === 0 || a !== 1 ? fr(a) : '') + (n === 0 ? '' : n === 1 ? v : `${v}^{${n}}`);
+}).join('');
+// moins(3) -> "x - 3" ; moins(-2) -> "x + 2"
+const moins = (a, v = 'x') => (a < 0 ? `${v} + ${fr(-a)}` : a === 0 ? v : `${v} - ${fr(a)}`);
+// Seuil très bas : loin du sommet, x e⁻ˣ a une pente petite (−0,03 en x = 5) mais pas nulle.
+const dPente = p => fr(p, Math.abs(p) < .005 ? 4 : 2, true);
+const sens = pente => !Number.isFinite(pente) ? '' : Math.abs(pente) < 1e-4 ? 'pente nulle : la tangente est horizontale'
+  : pente > 0 ? r`pente $\approx ${dPente(pente)}$, positive : la courbe monte` : r`pente $\approx ${dPente(pente)}$, négative : la courbe descend`;
+
+/* ---------- Fonctions du cours ---------- */
+const xe = x => x * Math.exp(-x);                       // Exemple 5.3
+const x2e = x => 3 * x * x * Math.exp(-x);              // Exercice 2
+const cub = x => x ** 3 - 3 * x;                        // Exemples 5.6, 5.8, 5.10
+const hyp = x => (Math.abs(x - 2) < .03 ? NaN : x + 1 / (x - 2)); // Exemple 5.4
+const quart = x => x ** 4 - 2 * x * x;                  // Lab, exercice 1
+const q3 = x => x ** 4 - 8 * x * x + 3;                 // Exercice 3
+const lab4 = x => 2 * x ** 3 - 3 * x * x - 12 * x + 6;  // Lab, exercice 4
+const lab5 = x => 3 * x * x - x ** 3;                   // Lab, exercice 5
+const profit = Q => -.01 * Q * Q + 6 * Q - 200;         // Application du cours
+const pm = q => -.75 * q * q + 24 * q - 40;             // Lab, exercice 8
+const M7 = Q => (Q > 0 ? Q * Q - 6 * Q + 20 + 32 / Q : NaN), Cm7 = Q => 3 * Q * Q - 12 * Q + 20; // Lab, exercice 7
+const imp = x => 2 * x ** 5 - 3 * x ** 3, pai = x => 7 * x ** 8 - 2 * x * x + 3; // Exemple 5.2
+const dom = x => (Math.abs(x) < .03 || x <= -1 || x > 4 ? NaN : 1 / (2 * x) + Math.sqrt(4 - x) + Math.log(x + 1)); // Exemple 5.1
+
+/* ---------- Graphiques réutilisés ---------- */
+// Droite quasi verticale : sert à dessiner une asymptote verticale avec le type « courbe ».
+const verticale = (x0, nom, nomEn) => ({ f: x => -600 * (x - x0), pointille: true, nom, nomEn });
+const courbeXe = (plus = {}) => ({
+  type: 'courbe', x: [-1, 6], y: [-1, .6],
+  courbes: [{ f: xe, nom: 'y = x e⁻ˣ', nomEn: .98 }],
+  point: { x: .3, tangente: true, pas: .1 },
+  lecture: ({ x, y, pente }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${sens(pente)}</small>`,
+  ...plus,
+});
+const graphe54 = (plus = {}) => ({
+  type: 'courbe', x: [-3, 7], y: [-6, 10],
+  courbes: [{ f: hyp, nom: 'f(x) = x + 1/(x − 2)', nomEn: .98 }, { f: x => x, pointille: true, nom: 'y = x', nomEn: .12 }, verticale(2, 'x = 2', .49)],
+  point: { x: 4, pas: .1 },
+  lecture: ({ x, y }) => Number.isFinite(y)
+    ? r`$f(${d2(x)}) \approx ${d2(y)}$<small>écart avec la droite $y = x$ : $\dfrac{1}{x-2} \approx ${d2(y - x)}$</small>`
+    : r`en $x = 2$, $f$ n'est pas définie<small>la courbe longe la droite verticale $x = 2$</small>`,
+  ...plus,
+});
+const grapheCub = (plus = {}) => ({
+  type: 'courbe', x: [-2.6, 2.6], y: [-6, 6],
+  courbes: [{ f: cub, nom: 'f(x) = x³ − 3x', nomEn: .3 }],
+  point: { x: -1.5, tangente: true, pas: .1 },
+  reperes: [{ x: -1, y: 2, nom: '(−1 ; 2)', dessus: true }, { x: 1, y: -2, nom: '(1 ; −2)' }],
+  lecture: ({ x, y, pente }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${sens(pente)}</small>`,
+  ...plus,
+});
+const grapheX2e = (plus = {}) => ({
+  type: 'courbe', x: [-1, 8], y: [-.5, 4],
+  courbes: [{ f: x2e, nom: 'f(x) = 3x²e⁻ˣ', nomEn: .7 }],
+  point: { x: 1, tangente: true, pas: .1 },
+  reperes: [{ x: 0, y: 0, nom: '(0 ; 0)' }, { x: 2, y: x2e(2), nom: '(2 ; 12e⁻²)', dessus: true }],
+  lecture: ({ x, y, pente }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${sens(pente)}</small>`,
+  ...plus,
+});
+// f(x) = x² − 2mx + c sur [a ; b] : extremum global, avec le sommet dans l'intervalle ou en dehors.
+const quadSur = max => {
+  let m, a, b; do { m = entier(1, 8); a = entier(0, 6); b = a + entier(2, 5); } while (m === a || m === b || Math.abs(a - m) === Math.abs(b - m));
+  const c = entier(0, 9), f = t => t * t - 2 * m * t + c, dedans = a < m && m < b;
+  const loin = Math.abs(a - m) > Math.abs(b - m) ? a : b, pres = loin === a ? b : a;
+  const bonne = max ? (loin === a ? 1 : 2) : dedans ? 0 : (pres === a ? 1 : 2);
+  const V = x => `$${fr(f(x))}$, atteint en $x = ${x}$`, quoi = max ? 'maximum' : 'minimum', adj = max ? 'grande' : 'petite';
+  const cand = dedans ? [a, m, b] : [a, b], val = x => `f(${x}) = ${fr(f(x))}`;
+  const pourquoi = [a, b].map((x, i) => (i + 1 === bonne ? r`C'est la plus ${adj} des valeurs aux points candidats.`
+    : r`Ce n'est pas la plus ${adj} valeur. Compare les candidats : ${cand.map(t => `$${val(t)}$`).join(', ')}.`));
+  pourquoi.unshift(bonne === 0 ? r`$f'(x) = 2x - ${2 * m} = 0$ en $x = ${m}$, qui est dans l'intervalle, et $f$ est convexe : minimum global.`
+    : !dedans ? r`$x = ${m}$ annule bien $f'$, mais il n'est pas dans $[${a}\,;${b}]$ : ce n'est pas un candidat.`
+      : r`En $x = ${m}$, la fonction convexe $f$ atteint son <b>minimum</b>, pas son maximum.`);
+  const x0 = [m, a, b][bonne];
+  return { enonce: r`Soit $f(x) = ${poly([[1, 2], [-2 * m, 1], [c, 0]])}$ sur $[${a}\,;${b}]$. Son ${quoi} global est :`, choix: [V(m), V(a), V(b)], bonne, pourquoi,
+    correction: [[r`Point critique.`, r`f'(x) = 2x - ${2 * m} = 0 \iff x = ${m}`],
+      [dedans ? r`Il est intérieur à $[${a}\,;${b}]$ : trois candidats.` : r`Il est hors de $[${a}\,;${b}]$ : les seuls candidats sont les extrémités.`, cand.map(val).join(r` \qquad `)],
+      [r`On garde la plus ${adj} valeur.`, r`\text{${quoi} global } ${fr(f(x0))} \text{ en } x = ${x0}`]] };
+};
+// Fonctions et intervalles pour « maximum global sur [a ; b] » : parfois à l'intérieur, parfois à une extrémité.
+const CAS_GLOBAL = [
+  { tex: 'x^{3} - 3x', f: cub, a: -2, b: 3, crit: [-1, 1], d: '3(x-1)(x+1)' },
+  { tex: 'x^{3} - 3x', f: cub, a: -2, b: 4, crit: [-1, 1], d: '3(x-1)(x+1)' },
+  { tex: 'x^{3} - 12x', f: x => x ** 3 - 12 * x, a: -3, b: 5, crit: [-2, 2], d: '3(x-2)(x+2)' },
+  { tex: 'x^{3} - 12x', f: x => x ** 3 - 12 * x, a: -3, b: 3, crit: [-2, 2], d: '3(x-2)(x+2)' },
+  { tex: 'x^{4} - 8x^{2} + 3', f: q3, a: -1, b: 4, crit: [0, 2], d: '4x(x-2)(x+2)' },
+  { tex: '3x^{2} - x^{3}', f: lab5, a: 1, b: 4, crit: [2], d: '3x(2-x)' },
+];
+const TAB_XE =r`\begin{array}{c|ccccc} x & -\infty & & 1 & & +\infty \\ \hline f'(x) & & + & 0 & - & \\ \hline f(x) & -\infty & \nearrow & \dfrac{1}{e} & \searrow & 0 \end{array}`;
+const TAB_X2E = r`\begin{array}{c|ccccccc} x & -\infty & & 0 & & 2 & & +\infty \\ \hline f'(x) & & - & 0 & + & 0 & - & \\ \hline f(x) & +\infty & \searrow & 0 & \nearrow & 12e^{-2} & \searrow & 0 \end{array}`;
+const TAB_54 = r`\begin{array}{c|ccccccccc} x & -\infty & & 1 & & 2 & & 3 & & +\infty \\ \hline f'(x) & & + & 0 & - & \| & - & 0 & + & \\ \hline f(x) & -\infty & \nearrow & 0 & \searrow\; -\infty & \| & +\infty\; \searrow & 4 & \nearrow & +\infty \end{array}`;
+const TAB_LAB4 = r`\begin{array}{c|ccccccc} x & -\infty & & -1 & & 2 & & +\infty \\ \hline f'(x) & & + & 0 & - & 0 & + & \\ \hline f(x) & -\infty & \nearrow & 13 & \searrow & -14 & \nearrow & +\infty \end{array}`;
+
+export default {
+  id: 'optim',
+  nom: 'Optimisation',
+  quoi: "Trouver le maximum d'un bénéfice ou le minimum d'un coût.",
+  notions: [
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'etude', nom: 'Étudier une fonction',
+      etapes: [
+        { titre: "Avant d'optimiser, on étudie la fonction",
+          texte: r`<p class="idee">Optimiser, c'est chercher où une fonction est la plus grande (un bénéfice) ou la plus petite (un coût). Pour le savoir, il faut d'abord connaître son comportement.</p>
+            <p>Le cours donne une méthode en cinq étapes, toujours dans le même ordre :</p>
+            <ol><li><b>Domaine de définition</b> $D_f$ : où la fonction existe. On le réduit ensuite grâce aux symétries éventuelles.</li>
+            <li><b>Dérivée</b> $f'$ et son <b>signe</b> : où la fonction monte, où elle descend.</li>
+            <li><b>Limites</b> aux bornes du domaine, et <b>asymptotes</b>.</li>
+            <li><b>Tableau de variations</b>, avec les valeurs de $f$ là où $f'(x) = 0$.</li>
+            <li><b>Tracé</b> du graphe : asymptotes, tangentes horizontales, points du tableau.</li></ol>
+            <p class="note">Fais glisser le point sur la courbe de $f(x) = x\,e^{-x}$. La droite blanche est la tangente : quand elle monte, $f$ monte. Quand elle est horizontale, tu es au sommet.</p>`,
+          visuel: courbeXe() },
+        { titre: 'Étape 1 : le domaine de définition',
+          texte: r`<p class="idee">Le domaine de définition $D_f$ est l'ensemble des $x$ pour lesquels on peut calculer $f(x)$. Trois choses sont interdites.</p>
+            <div class="regle">$$\dfrac{1}{u} : u \neq 0 \qquad \sqrt{u} : u \ge 0 \qquad \ln(u) : u > 0$$</div>
+            <ul><li>On ne divise pas par zéro : $\dfrac{1}{x-2}$ n'existe pas en $x = 2$.</li>
+            <li>Pas de racine carrée d'un nombre négatif : $\sqrt{9 - x^2}$ exige $9 - x^2 \ge 0$, soit $-3 \le x \le 3$.</li>
+            <li>Pas de logarithme d'un nombre négatif ou nul : $\ln(3 - x)$ exige $x < 3$.</li></ul>
+            <p>C'est la Proposition 5.1. Quand une fonction a plusieurs morceaux, il faut respecter toutes les conditions en même temps. Exemple 5.1 du cours : $f(x) = \dfrac{1}{2x} + \sqrt{4-x} + \ln(x+1)$.</p>`,
+          lignes: [
+            [r`Premier terme : un dénominateur. Il ne doit pas s'annuler.`, r`2x \neq 0 \iff x \neq 0`],
+            [r`Deuxième terme : une racine carrée. Zéro est autorisé dessous.`, r`4 - x \ge 0 \iff x \le 4`],
+            [r`Troisième terme : un logarithme. Zéro est interdit dedans.`, r`x + 1 > 0 \iff x > -1`],
+            [r`On garde les $x$ qui respectent les trois conditions : entre $-1$ (exclu) et $4$ (inclus), en retirant $0$.`, r`D_f = \,]-1\,;0[\; \cup \;]0\,;4]`],
+          ],
+          visuel: { type: 'courbe', x: [-2, 5], y: [-6, 8], courbes: [{ f: dom }], point: { x: 1, pas: .1 },
+            lecture: ({ x, y }) => Number.isFinite(y)
+              ? r`$f(${d2(x)}) \approx ${d2(y)}$<small>$x$ est dans le domaine $]-1\,;0[\,\cup\,]0\,;4]$</small>`
+              : r`$f(${d2(x)})$ n'existe pas<small>${x <= -1 ? r`$\ln(x+1)$ demande $x > -1$` : x > 4 ? r`$\sqrt{4-x}$ demande $x \le 4$` : 'on diviserait par zéro'}</small>` } },
+        { titre: 'Étape 1 (suite) : les symétries',
+          texte: r`<p class="idee">Si la courbe est symétrique, on n'étudie que la moitié et on complète par symétrie.</p>
+            <div class="regle">$$f(-x) = f(x) : \text{paire} \qquad f(-x) = -f(x) : \text{impaire}$$</div>
+            <ul><li><b>Paire</b> : courbe symétrique par rapport à l'axe des ordonnées (un miroir vertical).</li>
+            <li><b>Impaire</b> : courbe symétrique par rapport à l'origine (un demi-tour autour de $O$).</li></ul>
+            <p>Dans les deux cas, il suffit d'étudier $f$ sur $D_f \cap \mathbb{R}_+$, c'est-à-dire pour $x \ge 0$ (Proposition 5.2). Les deux exemples du cours :</p>
+            <ul><li>$f(x) = 2x^5 - 3x^3$ est impaire : $f(-x) = -2x^5 + 3x^3 = -f(x)$.</li>
+            <li>$g(x) = 7x^8 - 2x^2 + 3$ est paire : $g(-x) = g(x)$, car une puissance paire efface le signe.</li></ul>
+            <p class="note">Plus général : si $f(a-h) = f(a+h)$ pour tout $h$, la courbe est symétrique par rapport à la droite verticale $x = a$, et il suffit d'étudier $f$ sur $[a\,;+\infty[$. Si $f(a-h) = -f(a+h)$, elle est symétrique par rapport au point $(a\,;0)$.</p>`,
+          visuel: { type: 'courbe', x: [-1.25, 1.25], y: [-2, 6],
+            courbes: [{ f: (x, p) => (p.k === 1 ? imp(x) : pai(x)) }],
+            params: [{ id: 'k', nom: 'fonction', min: 1, max: 2, pas: 1, val: 1 }, { id: 'a', nom: '$x$', min: 0, max: 1, pas: .05, val: .8 }],
+            reperes: p => { const f = p.k === 1 ? imp : pai; return [{ x: p.a, y: f(p.a), nom: 'x', dessus: true }, { x: -p.a, y: f(-p.a), nom: '−x', dessus: true }]; },
+            lecture: ({ p }) => p.k === 1
+              ? r`$f(x) = 2x^5 - 3x^3$ : $f(${fr(p.a)}) \approx ${d2(imp(p.a))}$ et $f(${fr(-p.a)}) \approx ${d2(imp(-p.a))}$<small>deux valeurs opposées : $f$ est impaire (symétrie par rapport à l'origine)</small>`
+              : r`$g(x) = 7x^8 - 2x^2 + 3$ : $g(${fr(p.a)}) \approx ${d2(pai(p.a))}$ et $g(${fr(-p.a)}) \approx ${d2(pai(-p.a))}$<small>deux valeurs égales : $g$ est paire (symétrie par rapport à l'axe des ordonnées)</small>` } },
+        { titre: 'Étape 2 : le signe de la dérivée',
+          texte: r`<p class="idee">Le signe de $f'$ donne le sens de variation : $f' > 0$, la fonction monte ; $f' < 0$, elle descend ; $f' = 0$, la tangente est horizontale.</p>
+            <p>La méthode pour trouver ce signe : <b>factoriser</b> $f'$, puis repérer les facteurs toujours positifs (une exponentielle, un carré). Le signe vient des facteurs qui restent.</p>
+            <p>Exemple 5.3 du cours : $f(x) = x\,e^{-x}$, définie sur $\mathbb{R}$.</p>`,
+          lignes: [
+            [r`C'est un produit $u \times v$ avec $u = x$ et $v = e^{-x}$. Donc $u' = 1$ et $v' = -e^{-x}$.`, r`(uv)' = u'v + uv'`],
+            [r`On applique la règle du produit.`, r`f'(x) = 1 \times e^{-x} + x \times \big(-e^{-x}\big) = e^{-x} - x\,e^{-x}`],
+            [r`On factorise par $e^{-x}$.`, r`f'(x) = e^{-x}(1 - x)`],
+            [r`$e^{-x}$ est toujours strictement positif. Le signe de $f'$ est donc celui de $1 - x$.`, r`f'(x) > 0 \iff x < 1 \qquad f'(x) < 0 \iff x > 1`],
+            [r`$f$ monte jusqu'à $x = 1$, puis descend. Au sommet :`, r`f(1) = 1 \times e^{-1} = \dfrac{1}{e} \approx 0{,}37`],
+          ],
+          visuel: courbeXe({ reperes: [{ x: 1, y: xe(1), nom: '(1 ; 1/e)', dessus: true }] }) },
+        { titre: 'Étapes 3 et 4 : limites et tableau de variations',
+          texte: r`<p class="idee">Le tableau de variations résume tout : le signe de $f'$, le sens de $f$, les valeurs aux points clés et les limites aux bords.</p>
+            <p>On reprend $f(x) = x\,e^{-x}$. Il manque les limites aux deux bouts du domaine $\mathbb{R}$ :</p>
+            <ul><li>Quand $x \to -\infty$ : $x$ est très négatif et $e^{-x}$ est très grand. Le produit tend vers $-\infty$.</li>
+            <li>Quand $x \to +\infty$ : $x$ grandit, mais $e^{-x}$ s'écrase vers 0 beaucoup plus vite. <b>L'exponentielle l'emporte sur la puissance</b> : le produit tend vers $0$.</li></ul>
+            $$${TAB_XE}$$
+            <p>Lecture : $f$ monte de $-\infty$ jusqu'à $\dfrac{1}{e}$ (atteint en $x = 1$), puis redescend en se rapprochant de $0$. La droite $y = 0$ est une asymptote horizontale en $+\infty$ (c'est la notion suivante).</p>`,
+          visuel: courbeXe({ x: [-1, 9], point: { x: 5, tangente: true, pas: .1 }, reperes: [{ x: 1, y: xe(1), nom: '(1 ; 1/e)', dessus: true }] }) },
+        { titre: r`Exemple résolu : $f(x) = 3x^{2}e^{-x}$`,
+          texte: r`<p>On applique toute la méthode (exercice 2 du cours).</p>`,
+          lignes: [
+            [r`Domaine : rien d'interdit, ni division, ni racine, ni logarithme.`, r`D_f = \mathbb{R}`],
+            [r`Règle du produit avec $u = 3x^2$ (donc $u' = 6x$) et $v = e^{-x}$ (donc $v' = -e^{-x}$).`, r`f'(x) = 6x\,e^{-x} - 3x^{2}e^{-x}`],
+            [r`On factorise par $3x\,e^{-x}$.`, r`f'(x) = 3x\,e^{-x}(2 - x)`],
+            [r`$3e^{-x} > 0$ : le signe de $f'$ est celui de $x(2-x)$, positif entre ses racines 0 et 2.`, r`f'(x) > 0 \iff 0 < x < 2`],
+            [r`Valeurs de $f$ aux deux points où $f'$ s'annule.`, r`f(0) = 0 \qquad f(2) = 12\,e^{-2} \approx 1{,}62`],
+            [r`Limites. En $-\infty$, $3x^2$ et $e^{-x}$ sont tous les deux très grands. En $+\infty$, l'exponentielle l'emporte sur la puissance.`, r`\lim_{x \to -\infty} f(x) = +\infty \qquad \lim_{x \to +\infty} f(x) = 0`],
+            [r`Tableau de variations.`, TAB_X2E],
+          ],
+          visuel: grapheX2e() },
+        { titre: 'À toi',
+          question: { enonce: r`Le domaine de définition de $f(x) = \sqrt{x - 2}$ est :`, choix: [r`$[2\,;+\infty[$`, r`$]2\,;+\infty[$`, r`$]-\infty\,;2]$`], bonne: 0,
+            pourquoi: [r`Il faut $x - 2 \ge 0$, soit $x \ge 2$. Zéro est autorisé sous une racine : $\sqrt{0} = 0$.`,
+              r`Tu as exclu 2, comme pour un logarithme. Sous une racine carrée, zéro est autorisé : $f(2) = \sqrt{0} = 0$.`,
+              r`Le sens est inversé : pour $x < 2$, $x - 2$ est négatif et la racine n'existe pas. Il faut $x \ge 2$.`] } },
+      ],
+      formules: [
+        { tex: r`\dfrac{1}{u} : u \neq 0 \qquad \sqrt{u} : u \ge 0 \qquad \ln(u) : u > 0`, quand: 'Domaine de définition : les trois interdits (Proposition 5.1).', mots: 'domaine définition racine logarithme dénominateur' },
+        { tex: r`f(-x) = f(x) : \text{paire} \qquad f(-x) = -f(x) : \text{impaire}`, quand: "Symétries : on étudie f pour x ≥ 0 puis on complète (axe des ordonnées si paire, origine si impaire).", mots: 'paire impaire symétrie' },
+        { tex: r`f' > 0 : f \nearrow \qquad f' < 0 : f \searrow \qquad f' = 0 : \text{tangente horizontale}`, quand: 'Le signe de la dérivée donne le sens de variation.', mots: 'signe dérivée variations croissante décroissante tableau' },
+        { tex: r`(uv)' = u'v + uv' \qquad \big(e^{u}\big)' = u'\,e^{u}`, quand: 'Rappel : dériver un produit, dériver une exponentielle.', mots: 'produit dérivée exponentielle rappel' },
+      ],
+      cartes: [
+        { recto: r`Les cinq étapes de l'étude d'une fonction ?`, verso: r`Domaine (et symétries), dérivée et son signe, limites et asymptotes, tableau de variations, tracé.` },
+        { recto: r`Quelles sont les trois valeurs interdites dans un domaine ?`, verso: r`Celles qui annulent un dénominateur, rendent négatif le dessous d'une racine, rendent négatif ou nul l'intérieur d'un $\ln$.` },
+        { recto: r`Fonction paire : définition et symétrie ?`, verso: r`$f(-x) = f(x)$. Courbe symétrique par rapport à l'axe des ordonnées.` },
+        { recto: r`Fonction impaire : définition et symétrie ?`, verso: r`$f(-x) = -f(x)$. Courbe symétrique par rapport à l'origine.` },
+        { recto: r`Comment trouver le signe de $f'(x) = e^{-x}(1-x)$ ?`, verso: r`$e^{-x} > 0$ toujours, donc le signe est celui de $1 - x$ : positif pour $x < 1$, négatif pour $x > 1$.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'asymptotes', nom: 'Limites et asymptotes',
+      etapes: [
+        { titre: 'Une asymptote : une droite que la courbe longe',
+          texte: r`<p class="idee">Une asymptote est une droite dont la courbe se rapproche de plus en plus. On la trouve en calculant une limite.</p>
+            <p>Il y en a trois sortes (Définition 5.1) :</p>
+            <ul><li><b>Verticale</b> $x = x_0$ : quand $f(x)$ part vers $\pm\infty$ lorsque $x$ s'approche de $x_0$.</li>
+            <li><b>Horizontale</b> $y = \ell$ : quand $f(x)$ se stabilise vers le nombre $\ell$ lorsque $x \to +\infty$ ou $x \to -\infty$.</li>
+            <li><b>Oblique</b> $y = ax + b$ : quand l'écart $f(x) - (ax+b)$ tend vers 0 lorsque $x \to \pm\infty$.</li></ul>
+            <p><b>Où chercher ?</b> Aux bornes de chaque intervalle du domaine : en $\pm\infty$, et aux points exclus du domaine.</p>
+            <p class="note">Sur le graphique : $f(x) = x + \dfrac{1}{x-2}$ a une asymptote verticale ($x = 2$) et une asymptote oblique ($y = x$). Déplace le point loin à droite : l'écart avec la droite fond.</p>`,
+          visuel: graphe54() },
+        { titre: 'Asymptote verticale : la fonction explose',
+          texte: r`<div class="regle">$$\lim_{x \to x_0} f(x) = \pm\infty \;\Longrightarrow\; \text{asymptote verticale } x = x_0$$</div>
+            <p>Il suffit que ce soit vrai d'un seul côté (à gauche ou à droite de $x_0$). On la cherche aux valeurs interdites : là où un dénominateur s'annule, au bord d'un logarithme.</p>
+            <p>Exemple : $\dfrac{1}{x-2}$ près de 2.</p>
+            <ul><li>$x \to 2^+$ veut dire : $x$ s'approche de 2 en restant <b>plus grand</b> que 2. Alors $x - 2$ est petit et positif, et 1 divisé par un petit nombre positif est très grand : la limite est $+\infty$.</li>
+            <li>$x \to 2^-$ : $x$ reste <b>plus petit</b> que 2. Alors $x - 2$ est petit et négatif : la limite est $-\infty$.</li></ul>
+            <p>Avec des nombres : pour $x = 2{,}1$ on trouve 10, pour $x = 2{,}01$ on trouve 100, pour $x = 2{,}001$ on trouve $1\,000$.</p>`,
+          visuel: { type: 'courbe', x: [-2, 6], y: [-10, 10],
+            courbes: [{ f: x => (Math.abs(x - 2) < .03 ? NaN : 1 / (x - 2)), nom: 'y = 1/(x − 2)', nomEn: .98 }, verticale(2, 'x = 2', .4875)],
+            point: { x: 2.5, pas: .05 },
+            lecture: ({ x, y }) => Number.isFinite(y)
+              ? r`$x - 2 = ${d2(x - 2)}$ donc $\dfrac{1}{x-2} \approx ${d2(y)}$<small>${x > 2 ? 'à droite de 2 : la courbe part vers +∞' : 'à gauche de 2 : la courbe part vers −∞'}</small>`
+              : r`en $x = 2$, on diviserait par zéro<small>la fonction n'est pas définie</small>` } },
+        { titre: 'Asymptote horizontale : la fonction se stabilise',
+          texte: r`<div class="regle">$$\lim_{x \to +\infty} f(x) = \ell \;\Longrightarrow\; \text{asymptote horizontale } y = \ell$$</div>
+            <p>Même chose si la limite est prise en $-\infty$. Ici $\ell$ est un nombre (pas l'infini).</p>
+            <ul><li>$f(x) = 2 - \dfrac{1}{x}$ : quand $x \to +\infty$, $\dfrac{1}{x} \to 0$, donc $f(x) \to 2$. Asymptote horizontale $y = 2$.</li>
+            <li>$f(x) = x\,e^{-x}$ : l'exponentielle l'emporte sur la puissance, $f(x) \to 0$. Asymptote horizontale $y = 0$ en $+\infty$.</li></ul>
+            <p>Deux limites à connaître : $\dfrac{1}{x} \to 0$ quand $x \to \pm\infty$, et $e^{-x} \to 0$ quand $x \to +\infty$.</p>`,
+          visuel: { type: 'courbe', x: [0, 20], y: [0, 2.5],
+            courbes: [{ f: x => (x > 0 ? 2 - 1 / x : NaN), nom: 'y = 2 − 1/x', nomEn: .5, nomDessous: true }, { f: () => 2, pointille: true, nom: 'y = 2', nomEn: .98 }],
+            point: { x: 2, min: .5, pas: .5 },
+            lecture: ({ x, y }) => r`$f(${fr(x)}) = 2 - \dfrac{1}{${fr(x)}} \approx ${fr(y, 3, true)}$<small>écart avec la droite $y = 2$ : $\dfrac{1}{x} \approx ${fr(1 / x, 3, true)}$, de plus en plus petit</small>` } },
+        { titre: 'Asymptote oblique et position relative',
+          texte: r`<div class="regle">$$\lim_{x \to \pm\infty} \big[f(x) - (ax+b)\big] = 0 \;\Longrightarrow\; \text{asymptote oblique } y = ax + b$$</div>
+            <p class="idee">En pratique, on écrit $f(x)$ sous la forme « une droite + un reste qui tend vers 0 ». La droite est l'asymptote.</p>
+            <p>Exemple : $f(x) = x + \dfrac{1}{x-2}$. Le reste $\dfrac{1}{x-2}$ tend vers 0 en $\pm\infty$ : l'asymptote oblique est $y = x$.</p>
+            <p><b>Position relative.</b> On regarde le signe de l'écart $f(x) - (ax+b)$ :</p>
+            <ul><li>écart positif : la courbe est <b>au-dessus</b> de l'asymptote ;</li><li>écart négatif : elle est <b>au-dessous</b>.</li></ul>
+            <p>Ici l'écart vaut $\dfrac{1}{x-2}$ : positif pour $x > 2$ (courbe au-dessus), négatif pour $x < 2$ (courbe au-dessous).</p>`,
+          visuel: graphe54({ lecture: ({ x, y }) => Number.isFinite(y)
+            ? r`écart $f(x) - x = \dfrac{1}{x-2} \approx ${d2(y - x)}$<small>${y > x ? 'positif : la courbe est au-dessus de la droite y = x' : 'négatif : la courbe est au-dessous de la droite y = x'}</small>`
+            : r`en $x = 2$, $f$ n'est pas définie<small>c'est l'asymptote verticale</small>` }) },
+        { titre: r`Exemple résolu : $f(x) = x + \dfrac{1}{x-2}$, les variations`,
+          texte: r`<p>C'est l'Exemple 5.4 du cours. On commence par le domaine et la dérivée.</p>`,
+          lignes: [
+            [r`Domaine : le dénominateur s'annule en 2.`, r`D_f = \,]-\infty\,;2[\; \cup \;]2\,;+\infty[`],
+            [r`Dérivée : celle de $x$ est 1, celle de $\dfrac{1}{x-2}$ est $-\dfrac{1}{(x-2)^2}$.`, r`f'(x) = 1 - \dfrac{1}{(x-2)^{2}}`],
+            [r`On met au même dénominateur.`, r`f'(x) = \dfrac{(x-2)^{2} - 1}{(x-2)^{2}}`],
+            [r`Le numérateur est une différence de deux carrés : $A^2 - 1 = (A-1)(A+1)$ avec $A = x - 2$.`, r`f'(x) = \dfrac{(x-1)(x-3)}{(x-2)^{2}}`],
+            [r`Le dénominateur est un carré : toujours positif. Le signe est celui de $(x-1)(x-3)$, positif à l'extérieur des racines 1 et 3.`, r`f'(x) > 0 \iff x < 1 \text{ ou } x > 3`],
+            [r`Entre 1 et 3 (sauf en 2, hors du domaine), $f'$ est négative. Valeurs aux deux points critiques :`, r`f(1) = 1 + \dfrac{1}{-1} = 0 \qquad f(3) = 3 + \dfrac{1}{1} = 4`],
+          ],
+          visuel: graphe54({ point: { x: 0, pas: .1, tangente: true }, reperes: [{ x: 1, y: 0, nom: '(1 ; 0)', dessus: true }, { x: 3, y: 4, nom: '(3 ; 4)' }],
+            lecture: ({ x, y, pente }) => Number.isFinite(y) ? r`$f(${d2(x)}) \approx ${d2(y)}$<small>${sens(pente)}</small>` : r`en $x = 2$, $f$ n'est pas définie<small>pas de tangente ici</small>` }) },
+        { titre: 'Exemple résolu (suite) : limites, asymptotes, tableau',
+          lignes: [
+            [r`En 2 par la droite : $x - 2$ est petit et positif.`, r`\lim_{x \to 2^{+}} f(x) = +\infty`],
+            [r`En 2 par la gauche : $x - 2$ est petit et négatif.`, r`\lim_{x \to 2^{-}} f(x) = -\infty`],
+            [r`La fonction explose en 2 : asymptote verticale.`, r`x = 2`],
+            [r`En $\pm\infty$, $\dfrac{1}{x-2}$ tend vers 0 : $f$ se comporte comme $x$.`, r`\lim_{x \to +\infty} f(x) = +\infty \qquad \lim_{x \to -\infty} f(x) = -\infty`],
+            [r`L'écart avec la droite $y = x$ tend vers 0 : asymptote oblique.`, r`f(x) - x = \dfrac{1}{x-2} \to 0 \quad\Longrightarrow\quad y = x`],
+            [r`Position : l'écart est positif pour $x > 2$ (courbe au-dessus), négatif pour $x < 2$ (courbe au-dessous).`, ''],
+            [r`Tableau complet. La double barre marque la valeur interdite.`, TAB_54],
+          ],
+          visuel: graphe54({ reperes: [{ x: 1, y: 0, nom: '(1 ; 0)', dessus: true }, { x: 3, y: 4, nom: '(3 ; 4)' }] }) },
+        { titre: 'À toi',
+          question: { enonce: r`Si $\displaystyle\lim_{x \to +\infty} f(x) = 5$, alors la courbe de $f$ admet :`, choix: [r`une asymptote horizontale d'équation $y = 5$`, r`une asymptote verticale d'équation $x = 5$`, r`une asymptote oblique d'équation $y = 5x$`], bonne: 0,
+            pourquoi: [r`Quand $x$ part à l'infini, la hauteur $f(x)$ se stabilise vers 5 : la courbe longe la droite horizontale $y = 5$.`,
+              r`Une asymptote verticale $x = 5$ correspondrait à $f(x) \to \pm\infty$ quand $x \to 5$. Ici c'est $x$ qui part à l'infini et $f(x)$ qui tend vers 5.`,
+              r`Si la courbe longeait $y = 5x$, $f(x)$ partirait vers l'infini. Ici $f(x)$ tend vers le nombre 5 : asymptote horizontale $y = 5$.`] } },
+      ],
+      formules: [
+        { tex: r`\lim_{x \to x_0} f(x) = \pm\infty \;\Longrightarrow\; \text{asymptote verticale } x = x_0`, quand: 'À chercher aux valeurs exclues du domaine.', mots: 'asymptote verticale limite infini' },
+        { tex: r`\lim_{x \to \pm\infty} f(x) = \ell \;\Longrightarrow\; \text{asymptote horizontale } y = \ell`, quand: 'Quand f se stabilise vers un nombre en +∞ ou en −∞.', mots: 'asymptote horizontale limite' },
+        { tex: r`\lim_{x \to \pm\infty} \big[f(x) - (ax+b)\big] = 0 \;\Longrightarrow\; \text{asymptote oblique } y = ax+b`, quand: 'Quand f(x) = droite + reste qui tend vers 0.', mots: 'asymptote oblique limite droite' },
+        { tex: r`f(x) - (ax+b) > 0 : \text{au-dessus} \qquad f(x) - (ax+b) < 0 : \text{au-dessous}`, quand: "Position de la courbe par rapport à son asymptote y = ax + b.", mots: 'position relative asymptote dessus dessous' },
+      ],
+      cartes: [
+        { recto: r`Quand a-t-on une asymptote verticale $x = x_0$ ?`, verso: r`Quand $f(x) \to \pm\infty$ lorsque $x \to x_0$ (même d'un seul côté).` },
+        { recto: r`Quand a-t-on une asymptote horizontale $y = \ell$ ?`, verso: r`Quand $f(x) \to \ell$ lorsque $x \to +\infty$ ou $x \to -\infty$.` },
+        { recto: r`Quand a-t-on une asymptote oblique $y = ax + b$ ?`, verso: r`Quand $f(x) - (ax+b) \to 0$ en $\pm\infty$.` },
+        { recto: r`Comment savoir si la courbe est au-dessus de son asymptote $y = ax+b$ ?`, verso: r`On étudie le signe de $f(x) - (ax+b)$ : positif, au-dessus ; négatif, au-dessous.` },
+        { recto: r`Limite de $x\,e^{-x}$ en $+\infty$ ?`, verso: r`$0$ : l'exponentielle l'emporte sur la puissance. Asymptote horizontale $y = 0$.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'concavite', nom: 'Concave ou convexe',
+      etapes: [
+        { titre: 'Chapeau ou coupe',
+          texte: r`<p class="idee">Une fonction <b>concave</b> a la forme d'un chapeau : elle se courbe vers le bas. Une fonction <b>convexe</b> a la forme d'une coupe : elle se courbe vers le haut.</p>
+            <p>Pour le dire proprement, on trace une <b>corde</b> : le segment qui relie deux points de la courbe.</p>
+            <ul><li>$f$ est <b>concave</b> sur $I$ si toute corde est <b>sous</b> le graphe.</li>
+            <li>$f$ est <b>convexe</b> sur $I$ si toute corde est <b>au-dessus</b> du graphe.</li></ul>
+            <p>Retourner la courbe transforme une coupe en chapeau : $f$ est convexe si et seulement si $-f$ est concave (Proposition 5.3).</p>
+            <p>Pourquoi s'y intéresser ? En économie on maximise un profit ou une utilité, on minimise un coût. C'est facile quand la fonction est concave (un chapeau a un seul sommet) ou convexe (une coupe a un seul fond).</p>
+            <p class="note">Sur le graphique, la corde est le segment clair entre les deux points blancs. Change la courbure avec le curseur et regarde de quel côté elle passe.</p>`,
+          visuel: { type: 'courbe', x: [-3, 3], y: [-5, 5],
+            courbes: [{ f: (x, p) => p.c * (x * x - 4) }, { f: (x, p) => (x < -1 || x > 2 ? NaN : -3 * p.c + p.c * (x + 1)) }],
+            params: [{ id: 'c', nom: 'courbure $c$', min: -1, max: 1, pas: .25, val: -1 }],
+            reperes: p => [{ x: -1, y: -3 * p.c }, { x: 2, y: 0 }],
+            lecture: ({ p }) => r`$f(x) = ${fr(p.c)}\,(x^2 - 4)$ et $f''(x) = ${fr(2 * p.c)}$<small>${p.c < 0 ? 'chapeau : la corde passe sous la courbe, f est concave' : p.c > 0 ? 'coupe : la corde passe au-dessus de la courbe, f est convexe' : 'une droite : la corde est sur la courbe, cas limite (à la fois concave et convexe)'}</small>` } },
+        { titre: 'La définition du cours, avec α',
+          texte: r`<p>Pour tous $a, b$ dans $I$ et tout $\alpha \in [0\,;1]$ (Définition 5.2) :</p>
+            <div class="regle">$$f\big(\alpha a + (1-\alpha)b\big) \;\ge\; \alpha f(a) + (1-\alpha)f(b) \quad \text{: concave}$$ $$f\big(\alpha a + (1-\alpha)b\big) \;\le\; \alpha f(a) + (1-\alpha)f(b) \quad \text{: convexe}$$</div>
+            <p>Comment la lire :</p>
+            <ul><li>$\alpha a + (1-\alpha)b$ est un point situé entre $a$ et $b$ ($\alpha = 1$ donne $a$, $\alpha = 0$ donne $b$, $\alpha = 0{,}5$ donne le milieu).</li>
+            <li>À gauche : la hauteur de la <b>courbe</b> en ce point.</li>
+            <li>À droite : la hauteur de la <b>corde</b> au même endroit.</li></ul>
+            <p>Concave veut donc dire : courbe $\ge$ corde, partout entre $a$ et $b$.</p>
+            <p>Exemple avec $f(x) = \sqrt{x}$, $a = 1$, $b = 9$, $\alpha = 0{,}5$ : le point est 5. Courbe : $\sqrt{5} \approx 2{,}24$. Corde : $0{,}5 \times 1 + 0{,}5 \times 3 = 2$. On a bien $2{,}24 \ge 2$.</p>
+            <p class="note"><b>Strictement</b> concave ou convexe (Définition 5.3) : l'inégalité est stricte ($>$ ou $<$) dès que $a \neq b$ et $\alpha \in \,]0\,;1[$. La courbe n'a aucun morceau droit.</p>`,
+          visuel: { type: 'courbe', x: [0, 10], y: [0, 3.5],
+            courbes: [{ f: x => Math.sqrt(x), nom: 'y = √x', nomEn: .98 }, { f: x => (x < 1 || x > 9 ? NaN : 1 + (x - 1) / 4), nom: 'corde', nomEn: .3, nomDessous: true }],
+            params: [{ id: 'al', nom: r`$\alpha$`, min: 0, max: 1, pas: .05, val: .5 }],
+            reperes: p => { const m = p.al + (1 - p.al) * 9; return [{ x: m, y: Math.sqrt(m), nom: 'courbe', dessus: true }, { x: m, y: 1 + (m - 1) / 4, nom: 'corde' }]; },
+            lecture: ({ p }) => { const m = p.al + (1 - p.al) * 9; return r`point $\alpha a + (1-\alpha)b = ${d2(m)}$ : courbe $\approx ${d2(Math.sqrt(m))}$, corde $= ${d2(1 + (m - 1) / 4)}$<small>courbe $\ge$ corde pour tout $\alpha$ : $\sqrt{x}$ est concave</small>`; } } },
+        { titre: 'Le test pratique : le signe de la dérivée seconde',
+          texte: r`<p class="idee">On ne trace pas des cordes à chaque fois. On calcule $f''$ et on regarde son signe.</p>
+            <div class="regle">$$f \text{ concave sur } I \iff f''(x) \le 0 \text{ pour tout } x \in I$$ $$f \text{ convexe sur } I \iff f''(x) \ge 0 \text{ pour tout } x \in I$$</div>
+            <p>C'est la Proposition 5.4, pour $f$ deux fois dérivable sur un intervalle ouvert $I$. Si $f'' < 0$ partout, $f$ est <b>strictement</b> concave. Si $f'' > 0$ partout, <b>strictement</b> convexe.</p>
+            <p>Pourquoi : $f'' \le 0$ veut dire que $f'$ diminue. La pente baisse quand on avance, la courbe se courbe vers le bas.</p>`,
+          lignes: [
+            [r`$f(x) = x^2$ sur $\mathbb{R}$.`, r`f''(x) = 2 > 0 \;\Longrightarrow\; \text{strictement convexe}`],
+            [r`$f(x) = e^x$ sur $\mathbb{R}$.`, r`f''(x) = e^{x} > 0 \;\Longrightarrow\; \text{strictement convexe}`],
+            [r`$f(x) = \ln(x)$ sur $]0\,;+\infty[$ : $f'(x) = \dfrac{1}{x}$.`, r`f''(x) = -\dfrac{1}{x^{2}} < 0 \;\Longrightarrow\; \text{strictement concave}`],
+          ],
+          visuel: { type: 'courbe', x: [-2.5, 4], y: [-3, 8],
+            courbes: [{ f: (x, p) => (p.k === 1 ? x * x : p.k === 2 ? Math.exp(x) : x > 0 ? Math.log(x) : NaN) }],
+            params: [{ id: 'k', nom: 'fonction', min: 1, max: 3, pas: 1, val: 1 }],
+            point: { x: 1, tangente: true, pas: .1 },
+            lecture: ({ x, y, pente, p }) => !Number.isFinite(y) || !Number.isFinite(pente) ? r`$\ln(x)$ n'existe que pour $x > 0$<small>ramène le point à droite de l'axe vertical</small>`
+              : p.k === 1 ? r`$f(x) = x^2$ : $f''(x) = 2 > 0$, convexe<small>pente en $x = ${d2(x)}$ : $\approx ${d2(pente)}$. Elle augmente quand $x$ avance</small>`
+              : p.k === 2 ? r`$f(x) = e^x$ : $f''(${d2(x)}) \approx ${d2(Math.exp(x))} > 0$, convexe<small>pente $\approx ${d2(pente)}$. Elle augmente quand $x$ avance</small>`
+              : r`$f(x) = \ln(x)$ : $f''(${d2(x)}) \approx ${d2(-1 / (x * x))} < 0$, concave<small>pente $\approx ${d2(pente)}$. Elle diminue quand $x$ avance</small>` } },
+        { titre: "Ni l'un ni l'autre : le point d'inflexion",
+          texte: r`<p class="idee">Une fonction n'est pas forcément concave ou convexe sur tout son domaine. Elle peut changer de courbure en route.</p>
+            <p>Exemple du cours : $f(x) = x^3$, avec $f''(x) = 6x$.</p>
+            <ul><li>Sur $\mathbb{R}_-$ : $f''(x) \le 0$, donc $f$ est concave.</li>
+            <li>Sur $\mathbb{R}_+$ : $f''(x) \ge 0$, donc $f$ est convexe.</li>
+            <li>Sur $\mathbb{R}$ entier : ni concave ni convexe.</li></ul>
+            <p>Le point où la concavité change s'appelle un <b>point d'inflexion</b> : c'est un point où $f''$ change de signe. Pour $x^3$, c'est en $x = 0$.</p>
+            <div class="piege"><b>Piège.</b> Pour répondre « convexe sur $I$ », il faut $f'' \ge 0$ <b>partout</b> sur $I$. Si $f''$ change de signe sur $I$, la réponse est « ni l'un ni l'autre ».</div>`,
+          visuel: { type: 'courbe', x: [-2, 2], y: [-5, 5],
+            courbes: [{ f: x => x ** 3, nom: 'y = x³', nomEn: .9 }],
+            point: { x: -1, tangente: true, pas: .1 },
+            reperes: [{ x: 0, y: 0, nom: "point d'inflexion" }],
+            lecture: ({ x }) => r`$f''(${d2(x)}) = 6 \times (${d2(x)}) = ${d2(6 * x)}$<small>${x < -.001 ? 'négatif : ici la courbe est concave (chapeau)' : x > .001 ? 'positif : ici la courbe est convexe (coupe)' : "nul : c'est le point d'inflexion, la concavité change"}</small>` } },
+        { titre: 'Exemple résolu : trois fonctions',
+          texte: r`<p>Convexe, concave, ou ni l'un ni l'autre ? On calcule $f''$ et on regarde son signe sur tout le domaine (exercice 1 du cours).</p>`,
+          lignes: [
+            [r`$f(x) = 7x^4 + 8x^2$ sur $\mathbb{R}$. On dérive deux fois.`, r`f'(x) = 28x^{3} + 16x \qquad f''(x) = 84x^{2} + 16`],
+            [r`Un carré est positif ou nul, donc $f''(x) \ge 16 > 0$ partout.`, r`f \text{ strictement convexe sur } \mathbb{R}`],
+            [r`$g(x) = 7x^4 - 8x^2$ sur $\mathbb{R}$.`, r`g'(x) = 28x^{3} - 16x \qquad g''(x) = 84x^{2} - 16`],
+            [r`Cette fois le signe peut changer. On teste deux valeurs.`, r`g''(0) = -16 < 0 \qquad g''(1) = 68 > 0`],
+            [r`$g''$ n'est ni partout positive ni partout négative.`, r`g \text{ ni convexe ni concave sur } \mathbb{R}`],
+            [r`$h(x) = 2\ln(x) - 4x^3$ sur $]0\,;+\infty[$.`, r`h'(x) = \dfrac{2}{x} - 12x^{2} \qquad h''(x) = -\dfrac{2}{x^{2}} - 24x`],
+            [r`Pour $x > 0$, les deux termes sont négatifs.`, r`h''(x) < 0 \;\Longrightarrow\; h \text{ strictement concave sur } ]0\,;+\infty[`],
+            [r`Pour aller plus loin sur $g$ : $g''(x) = 0$ donne $x^2 = \dfrac{16}{84} = \dfrac{4}{21}$. $g$ est concave entre ces deux points d'inflexion, convexe à l'extérieur.`, r`x = \pm\dfrac{2}{\sqrt{21}} \approx \pm 0{,}44`],
+          ],
+          visuel: { type: 'courbe', x: [-1.3, 1.3], y: [-3, 5],
+            courbes: [{ f: x => 7 * x ** 4 - 8 * x * x, nom: 'g(x) = 7x⁴ − 8x²', nomEn: .93 }],
+            point: { x: 0, tangente: true, pas: .05 },
+            reperes: [-1, 1].map(s => ({ x: s * 2 / Math.sqrt(21), y: 7 * (4 / 21) ** 2 - 8 * 4 / 21, nom: 'inflexion' })),
+            lecture: ({ x }) => r`$g''(${d2(x)}) = 84 \times (${d2(x)})^2 - 16 \approx ${d2(84 * x * x - 16)}$<small>${84 * x * x - 16 < 0 ? 'négatif : ici g est concave' : 'positif : ici g est convexe'}</small>` } },
+        { titre: "Application : l'utilité, croissante et concave",
+          texte: r`<p>En microéconomie, $U(x)$ mesure la satisfaction (l'« utilité ») d'un agent qui consomme une quantité $x$ d'un bien.</p>
+            <ul><li>Plus il consomme, plus il est satisfait : $U$ est <b>croissante</b>, $U' > 0$.</li>
+            <li>Mais chaque unité supplémentaire apporte de moins en moins : $U'$ décroît, donc $U'' \le 0$. $U$ est <b>concave</b>.</li></ul>
+            <div class="regle">$$U' > 0 \quad\text{et}\quad U'' \le 0$$</div>
+            <p>$U'$ s'appelle l'<b>utilité marginale</b> : ce que rapporte une unité de plus. Elle est décroissante. Les trois exemples classiques du cours :</p>
+            <ul><li>$U(x) = \ln(x)$, $x > 0$ : $U'(x) = \dfrac{1}{x} > 0$ et $U''(x) = -\dfrac{1}{x^2} < 0$.</li>
+            <li>$U(x) = \sqrt{x}$, $x > 0$ : $U'(x) = \dfrac{1}{2\sqrt{x}} > 0$ et $U''(x) = -\dfrac{1}{4x\sqrt{x}} < 0$.</li>
+            <li>$U(x) = -e^{-x}$, $x \in \mathbb{R}$ : $U'(x) = e^{-x} > 0$ et $U''(x) = -e^{-x} < 0$.</li></ul>`,
+          visuel: { type: 'courbe', x: [0, 16], y: [0, 4.5], axes: ['quantité x', 'utilité U'],
+            courbes: [{ f: x => Math.sqrt(x), nom: 'U(x) = √x', nomEn: .98, nomDessous: true }],
+            point: { x: 1, min: .25, tangente: true, pas: .25 },
+            lecture: ({ x, y }) => r`$U(${fr(x)}) = \sqrt{${fr(x)}} \approx ${d2(y)}$<small>utilité marginale $U'(x) = \dfrac{1}{2\sqrt{x}} \approx ${fr(1 / (2 * Math.sqrt(x)), 3, true)}$ : elle baisse quand $x$ augmente</small>` } },
+        { titre: 'À toi',
+          question: { enonce: r`$f(x) = x^2$ sur $\mathbb{R}$ a pour dérivée seconde $f''(x) = 2$. Donc $f$ est :`, choix: ['convexe', 'concave', 'ni concave ni convexe'], bonne: 0,
+            pourquoi: [r`$f''(x) = 2 \ge 0$ partout : $f$ est convexe (et même strictement). C'est une coupe.`,
+              r`Concave correspond à $f'' \le 0$ (un chapeau). Ici $f'' = 2$ est positive : la parabole $x^2$ est une coupe, donc convexe.`,
+              r`« Ni l'un ni l'autre » arrive quand $f''$ change de signe. Ici $f''$ vaut 2 partout, toujours positive : convexe.`] } },
+      ],
+      formules: [
+        { tex: r`f \text{ concave sur } I \iff f''(x) \le 0 \;\; \forall x \in I`, quand: 'Test de concavité (Proposition 5.4) : forme de chapeau, corde sous le graphe.', mots: 'concave dérivée seconde chapeau' },
+        { tex: r`f \text{ convexe sur } I \iff f''(x) \ge 0 \;\; \forall x \in I`, quand: 'Test de convexité (Proposition 5.4) : forme de coupe, corde au-dessus du graphe.', mots: 'convexe dérivée seconde coupe' },
+        { tex: r`f\big(\alpha a + (1-\alpha)b\big) \ge \alpha f(a) + (1-\alpha)f(b)`, quand: 'Définition de concave (≤ pour convexe), pour tous a, b dans I et α dans [0 ; 1].', mots: 'définition concave convexe corde alpha' },
+        { tex: r`f \text{ convexe} \iff -f \text{ concave}`, quand: 'Proposition 5.3 : on passe du minimum au maximum en changeant f en −f.', mots: 'convexe concave opposé' },
+        { tex: r`U' > 0 \quad\text{et}\quad U'' \le 0`, quand: "Fonction d'utilité : croissante et concave (utilité marginale décroissante).", mots: 'utilité marginale concave croissante' },
+      ],
+      cartes: [
+        { recto: r`$f'' \ge 0$ sur tout $I$ : que dire de $f$ ?`, verso: r`$f$ est convexe sur $I$ (forme de coupe).` },
+        { recto: r`$f'' \le 0$ sur tout $I$ : que dire de $f$ ?`, verso: r`$f$ est concave sur $I$ (forme de chapeau).` },
+        { recto: r`Concave : où passe la corde ?`, verso: r`Sous le graphe. (Convexe : au-dessus.)` },
+        { recto: r`Qu'est-ce qu'un point d'inflexion ?`, verso: r`Un point où la concavité change, c'est-à-dire où $f''$ change de signe.` },
+        { recto: r`$\ln(x)$, $e^x$, $x^2$ : concave ou convexe ?`, verso: r`$\ln$ est concave ($f'' = -\frac{1}{x^2} < 0$). $e^x$ et $x^2$ sont convexes ($f'' > 0$).` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'extrema', nom: 'Extrema locaux et globaux',
+      etapes: [
+        { titre: 'Maximum global : le point le plus haut de tous',
+          texte: r`<p class="idee">Le maximum global, c'est la plus grande valeur que prend la fonction sur tout l'intervalle. Le minimum global, la plus petite.</p>
+            <div class="regle">$$f(x) \le f(x_0) \text{ pour tout } x \in I \quad \text{: maximum global en } x_0$$ $$f(x) \ge f(x_0) \text{ pour tout } x \in I \quad \text{: minimum global en } x_0$$</div>
+            <p>Deux choses à ne pas confondre :</p>
+            <ul><li><b>où</b> il est atteint : c'est une abscisse, $x_0$ ;</li><li><b>combien</b> il vaut : c'est une hauteur, $f(x_0)$.</li></ul>
+            <p>Vocabulaire : un <b>extremum</b> est un maximum ou un minimum (au pluriel : des extrema). Il est <b>strict</b> si l'inégalité est stricte pour tout $x \neq x_0$ : le sommet n'est atteint qu'en un seul point.</p>
+            <p class="note">Déplace le sommet avec les deux curseurs : l'un change l'endroit, l'autre la valeur.</p>`,
+          visuel: { type: 'courbe', x: [-4, 5], y: [-2, 6],
+            courbes: [{ f: (x, p) => p.b - (x - p.a) ** 2 }],
+            params: [{ id: 'a', nom: 'endroit $x_0$', min: -2, max: 3, pas: .5, val: 1 }, { id: 'b', nom: 'valeur $f(x_0)$', min: 1, max: 5, pas: .5, val: 4 }],
+            reperes: p => [{ x: p.a, y: p.b, nom: 'sommet', dessus: true }],
+            lecture: ({ p }) => r`maximum global : il vaut $${fr(p.b)}$, il est atteint en $x = ${fr(p.a)}$<small>$f(x) = ${fr(p.b)} - (${moins(p.a)})^2$ : on retire un carré, donc $f(x) \le ${fr(p.b)}$ partout</small>` } },
+        { titre: 'Maximum local : le plus haut de son voisinage',
+          texte: r`<p class="idee">Un maximum local est plus haut que ses voisins immédiats. Mais la fonction peut monter plus haut ailleurs. Pense à une colline dans une chaîne de montagnes.</p>
+            <p>Définition 5.5 : $f$ admet un <b>maximum local</b> en $x_0$ s'il existe $\varepsilon > 0$ tel que $f(x) \le f(x_0)$ pour tout $x \in I \,\cap\, ]x_0 - \varepsilon\,;x_0 + \varepsilon[$. Pour un minimum local, on remplace $\le$ par $\ge$.</p>
+            <p>Traduction : $]x_0 - \varepsilon\,;x_0 + \varepsilon[$ est une petite fenêtre autour de $x_0$. On demande seulement que $f(x_0)$ soit la plus grande valeur <b>dans cette fenêtre</b>.</p>
+            <p>Exemple 5.6 : $f(x) = x^3 - 3x$ sur $\mathbb{R}$ admet un maximum local en $x = -1$ (valeur 2) et un minimum local en $x = 1$ (valeur $-2$). Aucun des deux n'est global : $f(x) \to +\infty$ en $+\infty$ et $f(x) \to -\infty$ en $-\infty$.</p>`,
+          visuel: grapheCub({ point: { x: -1, pas: .1 },
+            lecture: ({ x, y }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${y > 2.0001 ? "plus haut que le maximum local 2 : ce maximum n'est pas global" : y < -2.0001 ? "plus bas que le minimum local −2 : ce minimum n'est pas global" : 'entre −2 et 2 : va voir plus loin à droite ou à gauche'}</small>` }) },
+        { titre: 'Deux précisions de vocabulaire',
+          texte: r`<div class="regle">$$\text{extremum global} \;\Longrightarrow\; \text{extremum local}$$</div>
+            <p>Le plus haut de tous est forcément le plus haut de son voisinage. <b>La réciproque est fausse</b> : un extremum local n'est pas toujours global (voir $x^3 - 3x$).</p>
+            <p class="idee">Un point $x_0$ de $I$ est un <b>point intérieur</b> s'il n'est pas une extrémité de $I$.</p>
+            <ul><li>Pour $I = \,]1\,;4[$ : tous les points sont intérieurs.</li>
+            <li>Pour $I = [1\,;4]$ : tous les points sont intérieurs, sauf $x_0 = 1$ et $x_0 = 4$.</li></ul>
+            <p>Cette distinction va beaucoup servir : les règles avec $f'(x_0) = 0$ ne valent qu'aux points intérieurs. Les extrémités se traitent à part.</p>` },
+        { titre: "Local ou global ? Ça dépend de l'intervalle",
+          texte: r`<p>On reprend $f(x) = 3x^2e^{-x}$, étudiée dans la première notion : un creux en $x = 0$ (valeur 0) et une bosse en $x = 2$ (valeur $12e^{-2} \approx 1{,}62$).</p>
+            <ul><li><b>Sur $\mathbb{R}$</b> : $f(x) \to +\infty$ quand $x \to -\infty$. Donc 1,62 n'est pas la plus grande valeur : en $x = 2$, c'est un maximum local, pas global.</li>
+            <li><b>Sur $[0\,;+\infty[$</b> : $f$ monte de 0 à 1,62 puis redescend vers 0. Cette fois $x = 2$ est un maximum <b>global</b>.</li>
+            <li>En $x = 0$ : minimum <b>global</b> sur $\mathbb{R}$, car $f(x) = 3x^2e^{-x} \ge 0 = f(0)$ pour tout $x$.</li></ul>
+            <p class="idee">Le caractère local ou global d'un extremum dépend toujours de l'intervalle considéré.</p>
+            <p class="note">Déplace la borne gauche $a$ : à partir de quel moment la bosse en $x = 2$ devient-elle le point le plus haut de $[a\,;+\infty[$ ?</p>`,
+          visuel: { type: 'courbe', x: [-1.2, 8], y: [0, 9],
+            courbes: [{ f: (x, p) => (x < p.a - 1e-9 ? NaN : x2e(x)) }],
+            params: [{ id: 'a', nom: 'borne gauche $a$', min: -1, max: 0, pas: .05, val: -1 }],
+            reperes: p => [{ x: p.a, y: x2e(p.a), nom: 'a', dessus: true }, { x: 2, y: x2e(2), nom: 'x = 2', dessus: true }],
+            lecture: ({ p }) => x2e(p.a) > x2e(2)
+              ? r`sur $[${fr(p.a)}\,;+\infty[$ : $f(${fr(p.a)}) \approx ${d2(x2e(p.a))}$ dépasse $f(2) \approx 1{,}62$<small>en $x = 2$, le maximum est seulement local</small>`
+              : r`sur $[${fr(p.a)}\,;+\infty[$ : $f(${fr(p.a)}) \approx ${d2(x2e(p.a))}$ reste sous $f(2) \approx 1{,}62$<small>en $x = 2$, le maximum est global</small>` } },
+        { titre: 'Exemple résolu : lire les extrema sur un graphique',
+          texte: r`<p>Premier exercice du Lab : $f(x) = x^4 - 2x^2$ sur $[-1{,}6\,;1{,}6]$. On lit le graphique, puis on vérifie par le calcul.</p>`,
+          lignes: [
+            [r`Extrema locaux en des points intérieurs : deux creux et une bosse.`, r`\text{min. local } -1 \text{ en } x = \pm 1 \qquad \text{max. local } 0 \text{ en } x = 0`],
+            [r`Aux deux extrémités, la courbe monte plus haut que la bosse du milieu.`, r`f(\pm 1{,}6) = 1{,}6^{4} - 2 \times 1{,}6^{2} \approx 1{,}43`],
+            [r`Extrema globaux : on compare toutes ces valeurs.`, r`\text{max. global} \approx 1{,}43 \text{ en } x = \pm 1{,}6 \qquad \text{min. global } -1 \text{ en } x = \pm 1`],
+            [r`Vérification par le calcul. La dérivée s'annule en $-1$, $0$ et $1$ : ce sont les trois tangentes horizontales.`, r`f'(x) = 4x^{3} - 4x = 4x(x-1)(x+1)`],
+            [r`Signe de $f'$ : négatif sur $[-1{,}6\,;-1[$, positif sur $]-1\,;0[$, négatif sur $]0\,;1[$, positif sur $]1\,;1{,}6]$.`, ''],
+            [r`Concavité : $f''$ s'annule en $\pm\dfrac{1}{\sqrt{3}} \approx \pm 0{,}58$. $f$ est concave entre les deux, convexe à l'extérieur.`, r`f''(x) = 12x^{2} - 4`],
+          ],
+          visuel: { type: 'courbe', x: [-1.8, 1.8], y: [-1.5, 2],
+            courbes: [{ f: x => (Math.abs(x) > 1.61 ? NaN : quart(x)) }],
+            point: { x: -1.6, min: -1.6, max: 1.6, pas: .1, tangente: true },
+            reperes: [{ x: -1.6, y: quart(1.6) }, { x: -1, y: -1, nom: '(−1 ; −1)' }, { x: 0, y: 0, nom: '(0 ; 0)', dessus: true }, { x: 1, y: -1, nom: '(1 ; −1)' }, { x: 1.6, y: quart(1.6) }],
+            lecture: ({ x, y, pente }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${sens(pente)}</small>` } },
+        { titre: 'À toi',
+          question: { enonce: r`$f(x) = x^3 - 3x$ sur $\mathbb{R}$ admet un maximum local en $x = -1$, de valeur 2. Est-il global ?`,
+            choix: [r`Non, car $f(x)$ tend vers $+\infty$ quand $x \to +\infty$`, r`Oui, car $f'(-1) = 0$`, r`Oui, car c'est le seul maximum local`], bonne: 0,
+            pourquoi: [r`$f$ prend des valeurs plus grandes que 2 (par exemple $f(3) = 18$) : 2 n'est pas la plus grande valeur sur $\mathbb{R}$.`,
+              r`$f'(-1) = 0$ dit seulement que la tangente est horizontale. Ça ne dit rien sur ce qui se passe loin de $-1$ : $f(3) = 18 > 2$.`,
+              r`Être le seul maximum local ne suffit pas : $f(x) \to +\infty$ en $+\infty$, donc $f$ dépasse 2 (par exemple $f(3) = 18$).`] } },
+      ],
+      formules: [
+        { tex: r`f(x) \le f(x_0) \;\; \forall x \in I`, quand: 'Maximum global sur I en x₀ (Définition 5.4). Avec ≥ : minimum global.', mots: 'maximum minimum global définition' },
+        { tex: r`f(x) \le f(x_0) \;\; \forall x \in I \cap\, ]x_0 - \varepsilon\,;x_0 + \varepsilon[`, quand: 'Maximum local en x₀ : vrai seulement dans une petite fenêtre autour de x₀ (Définition 5.5).', mots: 'maximum minimum local définition voisinage' },
+        { tex: r`\text{extremum global} \;\Longrightarrow\; \text{extremum local}`, quand: 'La réciproque est fausse.', mots: 'global local réciproque' },
+      ],
+      cartes: [
+        { recto: r`Définition d'un maximum global de $f$ sur $I$ en $x_0$ ?`, verso: r`$f(x) \le f(x_0)$ pour tout $x \in I$.` },
+        { recto: r`Différence entre maximum local et maximum global ?`, verso: r`Local : le plus haut dans une petite fenêtre autour de $x_0$. Global : le plus haut sur tout l'intervalle.` },
+        { recto: r`Un extremum global est-il local ? Et l'inverse ?`, verso: r`Global implique local. L'inverse est faux ($x^3 - 3x$ sur $\mathbb{R}$).` },
+        { recto: r`Qu'est-ce qu'un point intérieur à $I$ ?`, verso: r`Un point de $I$ qui n'est pas une extrémité. Dans $[1\,;4]$ : tous sauf 1 et 4.` },
+        { recto: r`Un même point peut-il être maximum local sur $\mathbb{R}$ et global sur un autre intervalle ?`, verso: r`Oui : local ou global dépend de l'intervalle. $3x^2e^{-x}$ en $x = 2$ : local sur $\mathbb{R}$, global sur $[0\,;+\infty[$.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'ordre1', nom: 'Condition du premier ordre',
+      etapes: [
+        { titre: 'Au sommet, la tangente est horizontale',
+          texte: r`<p class="idee">Au sommet d'une bosse ou au fond d'un creux, la courbe ne monte plus et ne descend pas encore : sa pente est nulle.</p>
+            <div class="regle">$$f \text{ a un extremum local en } x_0 \text{ (point intérieur)} \;\Longrightarrow\; f'(x_0) = 0$$</div>
+            <p>C'est la <b>condition du 1er ordre</b> (Proposition 5.5), pour $f$ dérivable sur $I$. « Premier ordre » parce qu'elle utilise la dérivée première.</p>
+            <p>Un point où $f'(x) = 0$ s'appelle un <b>point critique</b>.</p>
+            <p class="note">Fais glisser le point sur $f(x) = x^3 - 3x$ jusqu'à la bosse ($x = -1$) puis jusqu'au creux ($x = 1$) : la tangente blanche se met à plat.</p>`,
+          visuel: grapheCub() },
+        { titre: 'Méthode : chercher les points critiques',
+          texte: r`<p class="idee">Pour trouver où peuvent être les extrema, on résout l'équation $f'(x) = 0$.</p>
+            <p>Le réflexe : dériver, <b>factoriser</b>, puis lire les solutions (un produit est nul quand l'un de ses facteurs est nul).</p>`,
+          lignes: [
+            [r`$f(x) = x^3 - 3x$. On dérive et on met 3 en facteur.`, r`f'(x) = 3x^{2} - 3 = 3(x^{2} - 1) = 3(x-1)(x+1)`],
+            [r`Le produit est nul quand $x - 1 = 0$ ou $x + 1 = 0$.`, r`f'(x) = 0 \iff x = -1 \text{ ou } x = 1`],
+            [r`Autre exemple (Lab) : $f(x) = 2x^3 - 3x^2 - 12x + 6$. On met 6 en facteur.`, r`f'(x) = 6x^{2} - 6x - 12 = 6(x^{2} - x - 2)`],
+            [r`On factorise le trinôme : deux nombres de produit $-2$ et de somme $-1$, ce sont $-2$ et $1$. (Le discriminant marche aussi.)`, r`f'(x) = 6(x-2)(x+1)`],
+            [r`Points critiques.`, r`f'(x) = 0 \iff x = -1 \text{ ou } x = 2`],
+          ] },
+        { titre: "Un point critique n'est qu'un candidat",
+          texte: r`<div class="piege"><b>Piège.</b> La réciproque de la condition du 1er ordre est <b>fausse</b>. $f'(x_0) = 0$ ne garantit pas un extremum.</div>
+            <p>Le contre-exemple du cours : $f(x) = x^3$. On a $f'(x) = 3x^2$, donc $f'(0) = 0$. Pourtant il n'y a ni sommet ni creux en 0 : la courbe marque une pause, puis continue de monter.</p>
+            <p>À retenir :</p>
+            <ul><li>extremum local en un point intérieur $\Longrightarrow$ $f'(x_0) = 0$ : <b>vrai</b> ;</li>
+            <li>$f'(x_0) = 0$ $\Longrightarrow$ extremum local : <b>faux</b> en général.</li></ul>
+            <p>Les points critiques sont donc des <b>candidats</b>. Il faut ensuite les trier : c'est le rôle de la concavité (plus bas) et de la dérivée seconde (notion suivante).</p>`,
+          visuel: { type: 'courbe', x: [-2, 2], y: [-4, 4],
+            courbes: [{ f: x => x ** 3, nom: 'y = x³', nomEn: .88 }],
+            point: { x: 0, tangente: true, pas: .1 },
+            lecture: ({ x }) => r`$f'(${d2(x)}) = 3 \times (${d2(x)})^2 = ${d2(3 * x * x)}$<small>${Math.abs(x) < .001 ? 'tangente horizontale, et pourtant ni sommet ni creux : la courbe continue de monter' : 'pente positive : la courbe monte, à gauche comme à droite de 0'}</small>` } },
+        { titre: 'Attention aux extrémités',
+          texte: r`<p class="idee">La condition du 1er ordre ne parle que des points <b>intérieurs</b>. À une extrémité de l'intervalle, $f$ peut être maximale sans que la dérivée s'annule.</p>
+            <p>L'exemple du cours : $f(x) = x$ sur $[0\,;1]$. Elle est maximale en $x = 1$, et pourtant $f'(1) = 1 \neq 0$.</p>
+            <p>Ce n'est pas une contradiction : $x = 1$ est une extrémité, pas un point intérieur. La courbe ne s'arrête pas de monter, c'est l'intervalle qui s'arrête.</p>
+            <p>Conséquence pratique : quand l'intervalle a des extrémités, on les examine à part. On y revient dans la notion « Extremum global sur un intervalle ».</p>`,
+          visuel: { type: 'courbe', x: [-.3, 1.3], y: [-.3, 1.3],
+            courbes: [{ f: x => (x < 0 || x > 1 ? NaN : x) }],
+            point: { x: .5, min: 0, max: 1, pas: .1 },
+            reperes: [{ x: 0, y: 0, nom: 'minimum' }, { x: 1, y: 1, nom: 'maximum', dessus: true }],
+            lecture: ({ x }) => r`$f(${d2(x)}) = ${d2(x)}$ et $f'(${d2(x)}) = 1$<small>${x > .999 ? "tu es au maximum : c'est une extrémité, et la pente vaut toujours 1" : 'la pente vaut 1 partout : aucune tangente horizontale'}</small>` } },
+        { titre: 'Le cas facile : fonction concave ou convexe',
+          texte: r`<p class="idee">Un chapeau n'a qu'un sommet. Si $f$ est concave, un point critique est directement le maximum <b>global</b>. Pas de tableau, pas de comparaison.</p>
+            <div class="regle">$$f \text{ concave sur } I \text{ et } f'(x_0) = 0 \;\Longrightarrow\; \text{maximum global en } x_0$$ $$f \text{ convexe sur } I \text{ et } f'(x_0) = 0 \;\Longrightarrow\; \text{minimum global en } x_0$$</div>
+            <p>C'est la Proposition 5.6 ($f$ dérivable, $x_0$ intérieur à $I$). L'extremum est unique si $f$ est strictement concave ou convexe.</p>
+            <p>En pratique : si $f'' \le 0$ sur tout $I$ et $f'(x_0) = 0$, alors $x_0$ est un maximum global. Si $f'' \ge 0$ sur tout $I$ et $f'(x_0) = 0$, minimum global.</p>
+            <p>Exemple 5.7 : $f(x) = \ln(x) - x$ sur $]0\,;+\infty[$.</p>`,
+          lignes: [
+            [r`On dérive.`, r`f'(x) = \dfrac{1}{x} - 1`],
+            [r`Point critique.`, r`\dfrac{1}{x} - 1 = 0 \iff \dfrac{1}{x} = 1 \iff x = 1`],
+            [r`Dérivée seconde : négative partout sur $]0\,;+\infty[$, donc $f$ est strictement concave.`, r`f''(x) = -\dfrac{1}{x^{2}} < 0`],
+            [r`Proposition 5.6 : maximum global en $x = 1$, et il est unique.`, r`f(1) = \ln(1) - 1 = -1`],
+          ],
+          visuel: { type: 'courbe', x: [0, 8], y: [-4, 1.5],
+            courbes: [{ f: (x, p) => (x > 0 ? Math.log(x) - x / p.m : NaN) }],
+            params: [{ id: 'm', nom: 'paramètre $m$', min: .5, max: 5, pas: .5, val: 1 }],
+            reperes: p => [{ x: p.m, y: Math.log(p.m) - 1, nom: 'maximum global', dessus: true }],
+            lecture: ({ p }) => r`$f(x) = \ln(x) - \dfrac{x}{${fr(p.m)}}$ : $f'(x) = \dfrac{1}{x} - \dfrac{1}{${fr(p.m)}} = 0 \iff x = ${fr(p.m)}$<small>$f''(x) = -\dfrac{1}{x^2} < 0$ : concave, donc ce point critique est le maximum global. Il vaut $\ln(${fr(p.m)}) - 1 \approx ${d2(Math.log(p.m) - 1)}$</small>` } },
+        { titre: 'Exemple résolu : maximiser une utilité',
+          texte: r`<p>L'utilité d'un agent pour une quantité $x > 0$ d'un bien est $U(x) = \ln(x) - e^{x-1}$. Trouver son maximum global (exercice 4 du cours).</p>`,
+          lignes: [
+            [r`On dérive : $\big(\ln x\big)' = \dfrac{1}{x}$ et $\big(e^{x-1}\big)' = e^{x-1}$ (la dérivée de l'exposant $x - 1$ vaut 1).`, r`U'(x) = \dfrac{1}{x} - e^{x-1}`],
+            [r`On dérive encore.`, r`U''(x) = -\dfrac{1}{x^{2}} - e^{x-1}`],
+            [r`$\dfrac{1}{x^2} > 0$ et $e^{x-1} > 0$ : on soustrait deux nombres positifs.`, r`U''(x) < 0 \text{ pour tout } x > 0 \;\Longrightarrow\; U \text{ strictement concave}`],
+            [r`On teste $x = 1$.`, r`U'(1) = \dfrac{1}{1} - e^{0} = 1 - 1 = 0`],
+            [r`$x = 1$ est intérieur à $]0\,;+\infty[$, $U'(1) = 0$ et $U$ est strictement concave : Proposition 5.6.`, r`\text{unique maximum global en } x = 1`],
+            [r`Sa valeur.`, r`U(1) = \ln(1) - e^{0} = 0 - 1 = -1`],
+            [r`Interprétation : la consommation optimale est $x = 1$, là où l'utilité marginale $U'$ s'annule. Comme $U$ est concave, un seul point critique suffit pour conclure.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [0, 3], y: [-6, .5], axes: ['quantité x', 'U'],
+            courbes: [{ f: x => (x > 0 ? Math.log(x) - Math.exp(x - 1) : NaN), nom: 'U(x) = ln(x) − eˣ⁻¹', nomEn: .55, nomDessous: true }],
+            point: { x: .5, min: .1, tangente: true, pas: .1 },
+            reperes: [{ x: 1, y: -1, nom: 'U(1) = −1', dessus: true }],
+            lecture: ({ x, y }) => r`$U(${d2(x)}) \approx ${d2(y)}$<small>utilité marginale $U'(${d2(x)}) = \dfrac{1}{x} - e^{x-1} \approx ${d2(1 / x - Math.exp(x - 1))}$</small>` } },
+        { titre: 'À toi',
+          question: { enonce: r`Un point critique de $f$ est un point $x_0$ où :`, choix: [r`$f'(x_0) = 0$`, r`$f(x_0) = 0$`, r`$f''(x_0) = 0$`], bonne: 0,
+            pourquoi: [r`La dérivée s'annule : la tangente est horizontale. C'est un candidat pour un extremum.`,
+              r`$f(x_0) = 0$ dit que la courbe coupe l'axe des abscisses. Un point critique, c'est $f'(x_0) = 0$ : la tangente est horizontale.`,
+              r`$f''(x_0) = 0$ est la piste d'un point d'inflexion (changement de concavité). Un point critique, c'est $f'(x_0) = 0$.`] } },
+      ],
+      formules: [
+        { tex: r`\text{extremum local en } x_0 \text{ intérieur} \;\Longrightarrow\; f'(x_0) = 0`, quand: 'Condition du 1er ordre (Proposition 5.5). La réciproque est fausse : x³ en 0.', mots: 'premier ordre point critique tangente horizontale' },
+        { tex: r`f \text{ concave},\; f'(x_0) = 0 \;\Longrightarrow\; \text{maximum global en } x_0`, quand: 'Proposition 5.6 : avec f″ ≤ 0 sur tout I, un point critique est le maximum global.', mots: 'concave maximum global point critique' },
+        { tex: r`f \text{ convexe},\; f'(x_0) = 0 \;\Longrightarrow\; \text{minimum global en } x_0`, quand: 'Proposition 5.6 : avec f″ ≥ 0 sur tout I, un point critique est le minimum global.', mots: 'convexe minimum global point critique' },
+      ],
+      cartes: [
+        { recto: r`Condition du 1er ordre ?`, verso: r`Si $f$ (dérivable) a un extremum local en un point intérieur $x_0$, alors $f'(x_0) = 0$.` },
+        { recto: r`$f'(x_0) = 0$ garantit-il un extremum ?`, verso: r`Non. $x^3$ vérifie $f'(0) = 0$ sans extremum en 0. Un point critique n'est qu'un candidat.` },
+        { recto: r`$f$ concave sur $I$ et $f'(x_0) = 0$ : conclusion ?`, verso: r`$x_0$ est un maximum <b>global</b> sur $I$ (unique si $f$ est strictement concave).` },
+        { recto: r`$f$ convexe sur $I$ et $f'(x_0) = 0$ : conclusion ?`, verso: r`$x_0$ est un minimum <b>global</b> sur $I$.` },
+        { recto: r`Pourquoi $f(x) = x$ sur $[0\,;1]$ est maximale en 1 alors que $f'(1) \neq 0$ ?`, verso: r`Parce que 1 est une extrémité. La condition $f' = 0$ ne concerne que les points intérieurs.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'ordre2', nom: 'Condition du second ordre',
+      etapes: [
+        { titre: 'Bosse ou creux ? La dérivée seconde tranche',
+          texte: r`<p class="idee">En un point critique, la tangente est horizontale. Reste à savoir si on est au sommet d'une bosse ou au fond d'un creux. C'est le signe de $f''$ qui le dit.</p>
+            <div class="regle">$$f'(x_0) = 0 \text{ et } f''(x_0) < 0 \;\Longrightarrow\; \text{maximum local strict en } x_0$$ $$f'(x_0) = 0 \text{ et } f''(x_0) > 0 \;\Longrightarrow\; \text{minimum local strict en } x_0$$</div>
+            <p>C'est la Proposition 5.8 (condition suffisante du 2e ordre), pour $f$ deux fois dérivable et $x_0$ intérieur à $I$.</p>
+            <p>Pour ne pas se tromper de sens : $f'' < 0$, c'est concave, un chapeau, donc on est <b>en haut</b>. $f'' > 0$, c'est convexe, une coupe, donc on est <b>en bas</b>.</p>
+            <p class="note">Sur le graphique, $f(x) = \dfrac{c}{2}x^2$ : on a toujours $f'(0) = 0$, et $f''(0) = c$. Change $c$.</p>`,
+          visuel: { type: 'courbe', x: [-3, 3], y: [-5, 5],
+            courbes: [{ f: (x, p) => p.c / 2 * x * x }],
+            params: [{ id: 'c', nom: r`$f''(0)$`, min: -2, max: 2, pas: .5, val: -1 }],
+            reperes: [{ x: 0, y: 0, nom: 'point critique', dessus: true }],
+            lecture: ({ p }) => p.c < 0 ? r`$f'(0) = 0$ et $f''(0) = ${fr(p.c)} < 0$<small>chapeau : maximum local strict en 0</small>`
+              : p.c > 0 ? r`$f'(0) = 0$ et $f''(0) = ${fr(p.c)} > 0$<small>coupe : minimum local strict en 0</small>`
+              : r`$f'(0) = 0$ et $f''(0) = 0$<small>la courbe est plate : le test ne permet pas de conclure</small>` } },
+        { titre: r`Exemple résolu : $f(x) = x^{3} - 3x$`,
+          texte: r`<p>C'est l'Exemple 5.8 du cours.</p>`,
+          lignes: [
+            [r`Points critiques.`, r`f'(x) = 3x^{2} - 3 = 0 \iff x = -1 \text{ ou } x = 1`],
+            [r`Dérivée seconde.`, r`f''(x) = 6x`],
+            [r`On l'évalue en $-1$ : négative, donc maximum local strict.`, r`f''(-1) = -6 < 0 \qquad f(-1) = -1 + 3 = 2`],
+            [r`On l'évalue en $1$ : positive, donc minimum local strict.`, r`f''(1) = 6 > 0 \qquad f(1) = 1 - 3 = -2`],
+          ],
+          visuel: grapheCub({ point: { x: -1, tangente: true, pas: .1 },
+            lecture: ({ x }) => r`$f''(${d2(x)}) = 6 \times (${d2(x)}) = ${d2(6 * x)}$<small>${x < -.001 ? 'négatif : la courbe est en chapeau ici' : x > .001 ? 'positif : la courbe est en coupe ici' : "nul : point d'inflexion"}</small>` }) },
+        { titre: "Quand la dérivée seconde s'annule aussi",
+          texte: r`<div class="piege"><b>Piège.</b> Si $f'(x_0) = 0$ <b>et</b> $f''(x_0) = 0$, on ne peut pas conclure. Tout est possible.</div>
+            <p>Les trois exemples du cours, tous avec $f'(0) = f''(0) = 0$ :</p>
+            <ul><li>$x^4$ : un <b>minimum</b> en 0 ;</li><li>$-x^4$ : un <b>maximum</b> en 0 ;</li><li>$x^3$ : <b>aucun</b> extremum en 0.</li></ul>
+            <p>Dans ce cas, on revient au signe de $f'$ de part et d'autre de $x_0$ (le tableau de variations) :</p>
+            <ul><li>$f'$ passe de $+$ à $-$ : maximum local ;</li><li>$f'$ passe de $-$ à $+$ : minimum local ;</li><li>$f'$ garde le même signe : pas d'extremum.</li></ul>`,
+          visuel: { type: 'courbe', x: [-1.5, 1.5], y: [-3, 3],
+            courbes: [{ f: (x, p) => (p.k === 1 ? x ** 4 : p.k === 2 ? -(x ** 4) : x ** 3) }],
+            params: [{ id: 'k', nom: 'fonction', min: 1, max: 3, pas: 1, val: 1 }],
+            reperes: [{ x: 0, y: 0 }],
+            lecture: ({ p }) => p.k === 1 ? r`$f(x) = x^4$ : $f'(0) = 0$ et $f''(0) = 0$<small>pourtant 0 est un minimum : $x^4 \ge 0$ partout</small>`
+              : p.k === 2 ? r`$f(x) = -x^4$ : $f'(0) = 0$ et $f''(0) = 0$<small>pourtant 0 est un maximum : $-x^4 \le 0$ partout</small>`
+              : r`$f(x) = x^3$ : $f'(0) = 0$ et $f''(0) = 0$<small>aucun extremum : la courbe monte avant et après 0</small>` } },
+        { titre: 'Nécessaire ou suffisante : deux propositions à distinguer',
+          texte: r`<p>Le cours donne deux énoncés qui se ressemblent. La différence est dans le sens de la flèche et dans l'inégalité.</p>
+            <div class="regle">$$\text{maximum local en } x_0 \;\Longrightarrow\; f'(x_0) = 0 \text{ et } f''(x_0) \le 0$$ $$f'(x_0) = 0 \text{ et } f''(x_0) < 0 \;\Longrightarrow\; \text{maximum local strict en } x_0$$</div>
+            <ul><li><b>Proposition 5.7, condition nécessaire</b> (première ligne) : elle sert à <b>éliminer</b>. Un point critique où $f'' > 0$ ne peut pas être un maximum. L'inégalité est large : $\le$.</li>
+            <li><b>Proposition 5.8, condition suffisante</b> (deuxième ligne) : elle sert à <b>conclure</b>. L'inégalité est stricte : $<$.</li></ul>
+            <p>Pour un minimum, on inverse : nécessaire $f''(x_0) \ge 0$, suffisante $f''(x_0) > 0$.</p>
+            <p>Pourquoi large d'un côté et stricte de l'autre ? À cause du cas $f''(x_0) = 0$. Exemple : $-x^4$ a un maximum en 0 avec $f''(0) = 0$. On a bien $f''(0) \le 0$, mais pas $f''(0) < 0$.</p>`,
+          visuel: false },
+        { titre: 'Exemple résolu : deux méthodes pour un polynôme',
+          texte: r`<p>$f(x) = 2x^3 - 3x^2 - 12x + 6$ sur $\mathbb{R}$ (Lab). On cherche ses extrema locaux de deux façons.</p>`,
+          lignes: [
+            [r`Dérivée, factorisée.`, r`f'(x) = 6x^{2} - 6x - 12 = 6(x-2)(x+1)`],
+            [r`Points critiques.`, r`x = -1 \text{ ou } x = 2`],
+            [r`<b>Méthode 1 :</b> la dérivée seconde.`, r`f''(x) = 12x - 6`],
+            [r`En $-1$ : négative, maximum local. En $2$ : positive, minimum local.`, r`f''(-1) = -18 < 0 \qquad f''(2) = 18 > 0`],
+            [r`Valeurs.`, r`f(-1) = -2 - 3 + 12 + 6 = 13 \qquad f(2) = 16 - 12 - 24 + 6 = -14`],
+            [r`<b>Méthode 2 :</b> le tableau. $6(x-2)(x+1)$ est positif à l'extérieur des racines, négatif entre les deux.`, TAB_LAB4],
+            [r`Extrema globaux sur $\mathbb{R}$ ? Aucun : $f$ tend vers $-\infty$ en $-\infty$ et vers $+\infty$ en $+\infty$.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [-3, 4], y: [-20, 20],
+            courbes: [{ f: lab4 }],
+            point: { x: -2, tangente: true, pas: .1 },
+            reperes: [{ x: -1, y: 13, nom: '(−1 ; 13)', dessus: true }, { x: 2, y: -14, nom: '(2 ; −14)' }],
+            lecture: ({ x, y }) => r`$f(${d2(x)}) \approx ${d2(y)}$ et $f'(${d2(x)}) \approx ${d2(6 * (x - 2) * (x + 1))}$<small>$f''(${d2(x)}) = 12 \times (${d2(x)}) - 6 = ${d2(12 * x - 6)}$</small>` } },
+        { titre: 'Local avec un point, global avec tout l\'intervalle',
+          texte: r`<p class="idee">Le signe de $f''$ <b>au point critique</b> donne un extremum local. Le signe de $f''$ <b>sur tout l'intervalle</b> (concave ou convexe) donne un extremum global.</p>
+            <p>Trois fonctions du Lab, définies sur $\mathbb{R}$, traitées sans tableau de variations :</p>`,
+          lignes: [
+            [r`$g(x) = \dfrac{1}{2}x^2 - 3x + 5$.`, r`g'(x) = x - 3 = 0 \iff x = 3 \qquad g''(x) = 1 > 0`],
+            [r`$g$ est convexe sur $\mathbb{R}$ : minimum global en 3. Pas de maximum, car $g(x) \to +\infty$.`, r`g(3) = \dfrac{9}{2} - 9 + 5 = \dfrac{1}{2}`],
+            [r`$h(x) = -5x^2 + 90x - 72$.`, r`h'(x) = -10x + 90 = 0 \iff x = 9 \qquad h''(x) = -10 < 0`],
+            [r`$h$ est concave sur $\mathbb{R}$ : maximum global en 9. Pas de minimum.`, r`h(9) = -405 + 810 - 72 = 333`],
+            [r`$f(x) = 2x^4$.`, r`f'(x) = 8x^{3} = 0 \iff x = 0 \qquad f''(x) = 24x^{2}`],
+            [r`Ici $f''(0) = 0$ : le test local ne conclut pas. Mais $f''(x) \ge 0$ <b>partout</b> : $f$ est convexe, donc minimum global en 0. Pas de maximum.`, r`f(0) = 0`],
+          ] },
+        { titre: 'À toi',
+          question: { enonce: r`Si $f$ est deux fois dérivable, $f'(a) = 0$ et $f''(a) < 0$, alors :`, choix: [r`$f$ admet un maximum local strict en $a$`, r`$f$ admet un minimum local strict en $a$`, 'on ne peut pas conclure'], bonne: 0,
+            pourquoi: [r`Tangente horizontale et courbe en chapeau ($f'' < 0$) : on est au sommet. C'est la Proposition 5.8.`,
+              r`Le sens est inversé. $f'' < 0$ veut dire concave, en forme de chapeau : le point critique est en haut, c'est un maximum. Le minimum correspond à $f''(a) > 0$.`,
+              r`On ne peut pas conclure seulement quand $f''(a) = 0$. Ici $f''(a) < 0$ : la condition suffisante du 2e ordre donne un maximum local strict.`] } },
+      ],
+      formules: [
+        { tex: r`f'(x_0) = 0,\; f''(x_0) < 0 \;\Longrightarrow\; \text{maximum local strict}`, quand: 'Condition suffisante du 2e ordre (Proposition 5.8) : chapeau, on est en haut.', mots: 'second ordre maximum local dérivée seconde' },
+        { tex: r`f'(x_0) = 0,\; f''(x_0) > 0 \;\Longrightarrow\; \text{minimum local strict}`, quand: 'Condition suffisante du 2e ordre (Proposition 5.8) : coupe, on est en bas.', mots: 'second ordre minimum local dérivée seconde' },
+        { tex: r`\text{max. local} \Rightarrow f''(x_0) \le 0 \qquad \text{min. local} \Rightarrow f''(x_0) \ge 0`, quand: 'Condition nécessaire du 2e ordre (Proposition 5.7), avec f′(x₀) = 0 : sert à éliminer des candidats.', mots: 'second ordre nécessaire' },
+        { tex: r`f'(x_0) = f''(x_0) = 0 \;:\; \text{on ne peut pas conclure}`, quand: 'Exemples : x⁴ (minimum), −x⁴ (maximum), x³ (rien). On revient au signe de f′.', mots: 'dérivée seconde nulle conclure' },
+      ],
+      cartes: [
+        { recto: r`$f'(x_0) = 0$ et $f''(x_0) < 0$ : conclusion ?`, verso: r`Maximum local strict en $x_0$.` },
+        { recto: r`$f'(x_0) = 0$ et $f''(x_0) > 0$ : conclusion ?`, verso: r`Minimum local strict en $x_0$.` },
+        { recto: r`$f'(x_0) = 0$ et $f''(x_0) = 0$ : conclusion ?`, verso: r`On ne peut pas conclure : $x^4$ a un minimum, $-x^4$ un maximum, $x^3$ rien.` },
+        { recto: r`Si $f$ a un maximum local en $x_0$ (intérieur), que sait-on de $f''(x_0)$ ?`, verso: r`$f''(x_0) \le 0$ (inégalité large : condition nécessaire, Proposition 5.7).` },
+        { recto: r`$f''$ en un point ou $f''$ partout : quelle différence ?`, verso: r`Signe de $f''$ au point critique : extremum <b>local</b>. Signe de $f''$ sur tout $I$ : extremum <b>global</b>.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'global', nom: 'Extremum global sur un intervalle',
+      etapes: [
+        { titre: "Un extremum global n'existe pas toujours",
+          texte: r`<p class="idee">Avant de chercher le maximum, il faut savoir s'il y en a un. Le cours distingue trois situations (Exemple 5.9).</p>
+            <ul><li><b>(a) $f$ n'est pas majorée</b> : $f(x) = x^2$ sur $\mathbb{R}_+$. Elle dépasse n'importe quelle hauteur. Pas de maximum global.</li>
+            <li><b>(b) $f$ est majorée, mais la borne n'est pas atteinte</b> : $f(x) = 2 - \dfrac{1}{x}$ sur $[1\,;+\infty[$. On a $f(x) < 2$ pour tout $x \ge 1$ et $f(x) \to 2$ : elle s'approche de 2 sans jamais valoir 2. Pas de maximum global.</li>
+            <li><b>(c) $f$ est majorée et la borne est atteinte</b> : $f(x) = 2 - x^2$ sur $[-3\,;5]$. Maximum global $f(0) = 2$, en $x_0 = 0$.</li></ul>
+            <p>« Majorée » veut dire : il existe un plafond que $f$ ne dépasse jamais. Pour un minimum, même raisonnement avec « minorée » (un plancher).</p>`,
+          visuel: { type: 'courbe', x: [-3.5, 8], y: [-8, 6],
+            courbes: [{ f: (x, p) => (p.k === 1 ? (x < 0 ? NaN : x * x) : p.k === 2 ? (x < 1 ? NaN : 2 - 1 / x) : (x < -3 || x > 5 ? NaN : 2 - x * x)) }, { f: () => 2, pointille: true, nom: 'y = 2', nomEn: .98 }],
+            params: [{ id: 'k', nom: 'situation', min: 1, max: 3, pas: 1, val: 1 }],
+            reperes: p => (p.k === 3 ? [{ x: 0, y: 2, nom: 'maximum global', dessus: true }] : p.k === 2 ? [{ x: 1, y: 1, nom: 'f(1) = 1' }] : [{ x: 0, y: 0, nom: 'f(0) = 0' }]),
+            lecture: ({ p }) => p.k === 1 ? r`(a) $f(x) = x^2$ sur $\mathbb{R}_+$<small>la courbe dépasse la hauteur 2, puis toutes les autres : pas de maximum global</small>`
+              : p.k === 2 ? r`(b) $f(x) = 2 - \dfrac{1}{x}$ sur $[1\,;+\infty[$<small>la courbe s'approche de 2 sans jamais l'atteindre : pas de maximum global</small>`
+              : r`(c) $f(x) = 2 - x^2$ sur $[-3\,;5]$<small>la hauteur 2 est atteinte en $x = 0$ : maximum global</small>` } },
+        { titre: 'Le théorème de Weierstrass',
+          texte: r`<div class="regle">$$f \text{ continue sur } [a\,;b] \;\Longrightarrow\; \text{maximum et minimum globaux sur } [a\,;b]$$</div>
+            <p>En mots : si $f$ est continue sur un intervalle fermé borné $[a\,;b]$, alors $f$ admet un maximum global et un minimum global sur $[a\,;b]$.</p>
+            <p>C'est la Proposition 5.9. « Intervalle fermé borné $[a\,;b]$ » veut dire : $a$ et $b$ sont deux nombres, et ils font partie de l'intervalle (crochets vers l'intérieur).</p>
+            <p>Chaque hypothèse compte :</p>
+            <ul><li><b>Borné</b> : $f(x) = x^2$ sur $[0\,;+\infty[$ n'a pas de maximum.</li>
+            <li><b>Fermé</b> : $f(x) = x$ sur $]0\,;1[$ n'a ni maximum ni minimum (elle s'approche de 1 et de 0 sans les atteindre).</li>
+            <li><b>Continue</b> : $f(x) = \dfrac{1}{x}$ pour $x \neq 0$ et $f(0) = 0$, sur $[-1\,;1]$, n'est pas majorée, donc n'a pas de maximum.</li></ul>
+            <p class="idee">Conséquence : pour une fonction continue sur $[a\,;b]$, le maximum et le minimum existent toujours. Il reste seulement à les localiser.</p>`,
+          visuel: false },
+        { titre: 'Les points candidats',
+          texte: r`<p class="idee">Un extremum global, s'il existe, ne peut se trouver qu'en un <b>point candidat</b>. Il y en a de trois types (Définition 5.6).</p>
+            <ul><li><b>Type 1</b> : les points $x$ intérieurs à $I$ tels que $f'(x) = 0$.</li>
+            <li><b>Type 2</b> : les extrémités de $I$ qui appartiennent à $I$.</li>
+            <li><b>Type 3</b> : les points $x$ intérieurs à $I$ où $f$ n'est pas dérivable (une pointe, comme $|x|$ en 0 ; rare dans nos exercices).</li></ul>
+            <p><b>Méthode pour une fonction continue sur $[a\,;b]$ :</b></p>
+            <ol><li>Lister les points candidats (types 1, 2 et 3).</li>
+            <li>Calculer la valeur de $f$ en chacun d'eux.</li>
+            <li>La <b>plus grande</b> valeur est le maximum global, la <b>plus petite</b> est le minimum global.</li></ol>
+            <p class="note">Raccourci : si $f$ est concave (resp. convexe), un point intérieur où $f'(x_0) = 0$ est le maximum (resp. minimum) global sans autre comparaison (Proposition 5.6). Et pour un maximum, on peut écarter les points de type 1 où $f'' > 0$ (Proposition 5.7).</p>`,
+          visuel: false },
+        { titre: r`Exemple résolu : $x^{3} - 3x$ sur $[-2\,;2]$`,
+          texte: r`<p>Exemple 5.10 : déterminer les extrema globaux de $f(x) = x^3 - 3x$ sur $I = [-2\,;2]$.</p>`,
+          lignes: [
+            [r`$f$ est continue sur l'intervalle fermé borné $[-2\,;2]$ : les extrema globaux existent (Weierstrass).`, ''],
+            [r`Type 1 : les points critiques. Ils sont tous les deux à l'intérieur de $I$.`, r`f'(x) = 3(x-1)(x+1) = 0 \iff x = -1 \text{ ou } x = 1`],
+            [r`Type 2 : les extrémités.`, r`x = -2 \text{ et } x = 2`],
+            [r`Type 3 : aucun, $f$ est dérivable partout.`, ''],
+            [r`On calcule $f$ aux quatre candidats.`, r`f(-2) = -2 \qquad f(-1) = 2 \qquad f(1) = -2 \qquad f(2) = 2`],
+            [r`La plus grande valeur : 2. La plus petite : $-2$.`, r`\text{max. global } 2 \text{ en } x = -1 \text{ et } x = 2 \qquad \text{min. global } -2 \text{ en } x = -2 \text{ et } x = 1`],
+            [r`Remarque : un extremum global peut être atteint en plusieurs points.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [-2.6, 2.6], y: [-3.2, 3.2],
+            courbes: [{ f: x => (Math.abs(x) > 2.01 ? NaN : cub(x)) }],
+            point: { x: 0, min: -2, max: 2, pas: .1, tangente: true },
+            reperes: [{ x: -2, y: -2, nom: '(−2 ; −2)' }, { x: -1, y: 2, nom: '(−1 ; 2)', dessus: true }, { x: 1, y: -2, nom: '(1 ; −2)' }, { x: 2, y: 2, nom: '(2 ; 2)', dessus: true }],
+            lecture: ({ x, y }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${y > 1.9999 ? 'la plus grande valeur possible sur [−2 ; 2]' : y < -1.9999 ? 'la plus petite valeur possible sur [−2 ; 2]' : 'toujours entre −2 et 2 sur cet intervalle'}</small>` } },
+        { titre: r`Exemple résolu : $x^{4} - 8x^{2} + 3$ sur $[-1\,;3]$`,
+          texte: r`<p>Exercice 3 du cours. Même méthode, avec deux pièges.</p>`,
+          lignes: [
+            [r`$f$ est continue sur $[-1\,;3]$, fermé borné : les extrema globaux existent.`, ''],
+            [r`Type 1 : on dérive et on factorise.`, r`f'(x) = 4x^{3} - 16x = 4x(x-2)(x+2) = 0 \iff x \in \{-2\,;0\,;2\}`],
+            [r`<b>Premier piège :</b> $-2$ n'est pas dans $[-1\,;3]$. On ne garde que les points intérieurs.`, r`x = 0 \text{ et } x = 2`],
+            [r`Type 2 : les extrémités.`, r`x = -1 \text{ et } x = 3`],
+            [r`Valeurs aux quatre candidats.`, r`f(-1) = 1 - 8 + 3 = -4 \qquad f(0) = 3`],
+            [r`Suite.`, r`f(2) = 16 - 32 + 3 = -13 \qquad f(3) = 81 - 72 + 3 = 12`],
+            [r`Conclusion.`, r`\text{max. global } 12 \text{ en } x = 3 \qquad \text{min. global } -13 \text{ en } x = 2`],
+            [r`<b>Deuxième piège :</b> le maximum est à une extrémité, où $f'(3) = 60 \neq 0$. En ne regardant que les points où $f' = 0$, on aurait annoncé un maximum de 3 : faux. Les extrémités font toujours partie des candidats.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [-1.5, 3.5], y: [-15, 14],
+            courbes: [{ f: x => (x < -1.01 || x > 3.01 ? NaN : q3(x)) }],
+            point: { x: 0, min: -1, max: 3, pas: .1, tangente: true },
+            reperes: [{ x: -1, y: -4, nom: '(−1 ; −4)' }, { x: 0, y: 3, nom: '(0 ; 3)', dessus: true }, { x: 2, y: -13, nom: '(2 ; −13)' }, { x: 3, y: 12, nom: '(3 ; 12)', dessus: true }],
+            lecture: ({ x, y, pente }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${sens(pente)}</small>` } },
+        { titre: "Quand l'intervalle n'est pas fermé",
+          texte: r`<p class="idee">Si une borne est ouverte, Weierstrass ne s'applique plus. Il faut regarder ce que fait $f$ près de cette borne.</p>
+            <p>Exemple du Lab : $f(x) = 3x^2 - x^3$, avec $f'(x) = 6x - 3x^2 = 3x(2 - x)$. Points critiques : 0 et 2.</p>`,
+          lignes: [
+            [r`<b>Sur $[1\,;3]$</b> (fermé borné). Candidats : 1, 2 et 3 (le point critique 0 est hors de l'intervalle).`, r`f(1) = 2 \qquad f(2) = 4 \qquad f(3) = 0`],
+            [r`On compare.`, r`\text{max. global } 4 \text{ en } x = 2 \qquad \text{min. global } 0 \text{ en } x = 3`],
+            [r`<b>Sur $]-2\,;3]$.</b> La borne $-2$ n'appartient pas à l'intervalle : ce n'est pas un candidat. Candidats : 0, 2 et 3.`, r`f(0) = 0 \qquad f(2) = 4 \qquad f(3) = 0`],
+            [r`Mais près de $-2$, $f$ prend des valeurs proches de 20, bien plus grandes que 4, sans jamais atteindre 20.`, r`\lim_{x \to -2^{+}} f(x) = 3 \times 4 + 8 = 20`],
+            [r`Conclusion : pas de maximum global sur $]-2\,;3]$. Le minimum global est 0, atteint en $x = 0$ et $x = 3$ : en effet $f(x) = x^2(3 - x) \ge 0$ pour $x \le 3$.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [-2.5, 3.5], y: [-2, 22],
+            courbes: [{ f: x => (x <= -2 || x > 3.01 ? NaN : lab5(x)) }],
+            point: { x: 1, min: -1.99, max: 3 },
+            reperes: [{ x: -2, y: 20, nom: '(−2 ; 20) exclu' }, { x: 0, y: 0, nom: '(0 ; 0)', dessus: true }, { x: 2, y: 4, nom: '(2 ; 4)', dessus: true }, { x: 3, y: 0, nom: '(3 ; 0)', dessus: true }],
+            lecture: ({ x, y }) => r`$f(${d2(x)}) \approx ${d2(y)}$<small>${y > 4 ? "plus que 4 : le maximum local en 2 n'est pas global. Et plus près de −2, on trouve encore plus grand" : "approche le point de −2 : les valeurs dépassent 4 et montent vers 20 sans l'atteindre"}</small>` } },
+        { titre: 'À toi',
+          question: { enonce: r`Le maximum global d'une fonction dérivable sur $[a\,;b]$ est atteint :`, choix: [r`uniquement là où $f' = 0$`, r`là où $f' = 0$ ou en une extrémité de l'intervalle`, 'toujours en une extrémité'], bonne: 1,
+            pourquoi: [r`Tu oublies les extrémités. $f(x) = x$ sur $[0\,;1]$ est maximale en 1 alors que $f'(1) = 1$. Les extrémités sont des candidats (type 2).`,
+              r`Les candidats sont les points intérieurs où $f' = 0$ (type 1) et les extrémités (type 2). Une fonction dérivable n'a pas de candidat de type 3.`,
+              r`Pas toujours : $2 - x^2$ sur $[-3\,;5]$ est maximale en $x = 0$, un point intérieur où $f' = 0$.`] } },
+      ],
+      formules: [
+        { tex: r`f \text{ continue sur } [a\,;b] \;\Longrightarrow\; \text{max. et min. globaux existent}`, quand: 'Théorème de Weierstrass (Proposition 5.9) : intervalle fermé borné, fonction continue.', mots: 'weierstrass existence continue fermé borné' },
+        { tex: r`\text{candidats} : \; f'(x) = 0 \;\;|\;\; \text{extrémités} \;\;|\;\; f \text{ non dérivable}`, quand: 'Points candidats de types 1, 2 et 3 (Définition 5.6). Le type 1 et le type 3 sont des points intérieurs.', mots: 'points candidats type extrémités critique' },
+        { tex: r`\max = \text{plus grande valeur de } f \text{ aux candidats} \qquad \min = \text{plus petite}`, quand: 'Méthode sur [a ; b] : lister les candidats, calculer f en chacun, comparer.', mots: 'méthode comparer valeurs intervalle fermé' },
+      ],
+      cartes: [
+        { recto: r`Théorème de Weierstrass ?`, verso: r`Une fonction continue sur un intervalle fermé borné $[a\,;b]$ y admet un maximum global et un minimum global.` },
+        { recto: r`Les trois types de points candidats ?`, verso: r`1 : points intérieurs où $f'(x) = 0$. 2 : extrémités qui appartiennent à $I$. 3 : points intérieurs où $f$ n'est pas dérivable.` },
+        { recto: r`Méthode pour les extrema globaux sur $[a\,;b]$ ?`, verso: r`Lister les candidats, calculer $f$ en chacun, garder la plus grande valeur (maximum) et la plus petite (minimum).` },
+        { recto: r`$f(x) = 2 - \dfrac{1}{x}$ sur $[1\,;+\infty[$ a-t-elle un maximum global ?`, verso: r`Non : $f(x) < 2$ toujours et $f(x) \to 2$. La borne 2 n'est jamais atteinte.` },
+        { recto: r`Un point critique hors de l'intervalle est-il un candidat ?`, verso: r`Non. On ne garde que les points critiques intérieurs à l'intervalle.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'eco', nom: 'Applications économiques',
+      etapes: [
+        { titre: 'Le vocabulaire : recette, coût, profit, marginal',
+          texte: r`<p class="idee">En économie, optimiser veut presque toujours dire : maximiser un profit ou minimiser un coût moyen.</p>
+            <ul><li><b>Recette</b> : prix $\times$ quantité, soit $R(q) = p(q) \times q$.</li>
+            <li><b>Coût total</b> : $C(q)$.</li>
+            <li><b>Profit</b> : $\Pi(q) = R(q) - C(q)$.</li>
+            <li><b>Coût moyen</b> : $M(x) = \dfrac{C(x)}{x}$, le coût par unité produite.</li>
+            <li><b>Marginal</b> veut dire « dérivée » : coût marginal $C'(q)$, recette marginale $R'(q)$. C'est à peu près ce que coûte ou rapporte une unité de plus.</li></ul>
+            <p>La méthode est toujours la même :</p>
+            <ol><li>écrire la fonction à optimiser et son intervalle ;</li>
+            <li>dériver et résoudre « dérivée $= 0$ » ;</li>
+            <li>justifier : fonction concave ou convexe (signe de la dérivée seconde), ou points candidats ;</li>
+            <li>répondre par une phrase, avec les unités.</li></ol>`,
+          visuel: false },
+        { titre: 'Exemple résolu : maximiser un profit',
+          texte: r`<p>Le profit d'une entreprise, en milliers d'euros, est $\Pi(Q) = -0{,}01Q^2 + 6Q - 200$, où $Q$ est la quantité produite. Des contrats imposent de produire entre 100 et $1\,000$ unités : $Q \in [100\,;1\,000]$. Quelle quantité maximise le profit ?</p>`,
+          lignes: [
+            [r`$\Pi$ est continue sur $[100\,;1\,000]$, fermé borné : un maximum global existe.`, ''],
+            [r`Type 1 : le point critique. Il est bien à l'intérieur de l'intervalle.`, r`\Pi'(Q) = -0{,}02Q + 6 = 0 \iff Q = \dfrac{6}{0{,}02} = 300`],
+            [r`Type 2 : les extrémités.`, r`Q = 100 \text{ et } Q = 1\,000`],
+            [r`On calcule le profit aux trois candidats.`, r`\Pi(100) = -100 + 600 - 200 = 300`],
+            [r`Suite.`, r`\Pi(300) = -900 + 1\,800 - 200 = 700 \qquad \Pi(1\,000) = -10\,000 + 6\,000 - 200 = -4\,200`],
+            [r`Réponse : le profit maximal est de 700 milliers d'euros, obtenu pour $Q = 300$ unités.`, ''],
+            [r`Raccourci : $\Pi$ est concave, donc $Q = 300$ est le maximum global sans même comparer les extrémités (Proposition 5.6).`, r`\Pi''(Q) = -0{,}02 < 0`],
+          ],
+          visuel: { type: 'courbe', x: [0, 1000], y: [-1200, 1000], axes: ['Q', 'Π(Q) en milliers €'],
+            courbes: [{ f: Q => (Q < 99 || Q > 1001 ? NaN : profit(Q)) }],
+            point: { x: 100, min: 100, max: 1000, pas: 50, tangente: true },
+            reperes: [{ x: 300, y: 700, nom: 'maximum : 700', dessus: true }],
+            lecture: ({ x, y }) => r`$\Pi(${fr(x, 0)}) = ${fr(y, 0)}$ milliers d'euros<small>$\Pi'(${fr(x, 0)}) = -0{,}02 \times ${fr(x, 0)} + 6 = ${fr(-.02 * x + 6)}$ : ${x < 299 ? 'positif, produire plus augmente le profit' : x > 301 ? 'négatif, produire plus réduit le profit' : 'nul, le profit est maximal'}</small>` } },
+        { titre: 'Exemple résolu : minimiser un coût moyen',
+          texte: r`<p>Une entreprise produit $x$ centaines d'articles par semaine. Son coût total, en centaines d'euros, est $C(x) = 0{,}5x^2 + 20x + 300$. Pour quelle production le coût moyen est-il minimal ?</p>`,
+          lignes: [
+            [r`Coût moyen : on divise chaque terme de $C(x)$ par $x$.`, r`M(x) = \dfrac{C(x)}{x} = 0{,}5x + 20 + \dfrac{300}{x} \qquad (x > 0)`],
+            [r`On dérive : la dérivée de $\dfrac{300}{x}$ est $-\dfrac{300}{x^2}$.`, r`M'(x) = 0{,}5 - \dfrac{300}{x^{2}}`],
+            [r`Point critique. On garde la solution positive, car $x > 0$.`, r`0{,}5 = \dfrac{300}{x^{2}} \iff x^{2} = 600 \iff x = \sqrt{600} \approx 24{,}5`],
+            [r`Dérivée seconde : positive sur $]0\,;+\infty[$, donc $M$ est strictement convexe.`, r`M''(x) = \dfrac{600}{x^{3}} > 0`],
+            [r`Proposition 5.6 : minimum global en $x = \sqrt{600}$. On calcule sa valeur (remarque : $\dfrac{300}{\sqrt{600}} = 0{,}5\sqrt{600}$).`, r`M\big(\sqrt{600}\big) = 20 + \sqrt{600} \approx 44{,}49`],
+            [r`Réponse : le coût moyen minimal est d'environ 44,49 euros par article, pour environ 24,5 centaines d'articles par semaine.`, ''],
+            [r`Sur le graphique : la courbe est le coût moyen $M(x)$, la droite en pointillé le coût marginal $C'(x) = x + 20$. Change le coût fixe (300 au départ) : le minimum se déplace, toujours là où les deux se croisent.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [0, 60], y: [0, 100], axes: ["x (centaines d'articles)", 'coût par article'],
+            courbes: [{ f: (x, p) => (x > 0 ? .5 * x + 20 + p.F / x : NaN), nom: 'M(x)', nomEn: .98 }, { f: x => x + 20, pointille: true, nom: "C'(x)", nomEn: .98 }],
+            params: [{ id: 'F', nom: 'coût fixe', min: 100, max: 800, pas: 50, val: 300 }],
+            reperes: p => [{ x: Math.sqrt(2 * p.F), y: 20 + Math.sqrt(2 * p.F), nom: 'minimum' }],
+            lecture: ({ p }) => r`$M'(x) = 0{,}5 - \dfrac{${fr(p.F)}}{x^2} = 0 \iff x = \sqrt{${fr(2 * p.F)}} \approx ${fr(Math.sqrt(2 * p.F), 1)}$<small>coût moyen minimal $\approx ${d2(20 + Math.sqrt(2 * p.F))}$ € par article, là où la droite du coût marginal coupe la courbe</small>` } },
+        { titre: 'Au minimum du coût moyen, coût marginal = coût moyen',
+          texte: r`<p class="idee">Au minimum du coût moyen, le coût marginal est égal au coût moyen.</p>
+            <div class="regle">$$M'(x) = \dfrac{C'(x) - M(x)}{x} \qquad\text{donc}\qquad M'(x) = 0 \iff C'(x) = M(x)$$</div>
+            <p>Vérification sur l'exemple précédent : $C'(x) = x + 20$, donc $C'(\sqrt{600}) = \sqrt{600} + 20 \approx 44{,}49$, exactement le coût moyen minimal.</p>
+            <p>Exemple du Lab : $C(Q) = Q^3 - 6Q^2 + 20Q + 32$, pour $Q > 0$ centaines d'unités, coût en centaines d'euros.</p>`,
+          lignes: [
+            [r`Coût moyen : on divise chaque terme par $Q$.`, r`M(Q) = Q^{2} - 6Q + 20 + \dfrac{32}{Q}`],
+            [r`Dérivée, puis même dénominateur.`, r`M'(Q) = 2Q - 6 - \dfrac{32}{Q^{2}} = \dfrac{2\,(Q^{3} - 3Q^{2} - 16)}{Q^{2}}`],
+            [r`Factorisation donnée par l'énoncé.`, r`Q^{3} - 3Q^{2} - 16 = (Q - 4)(Q^{2} + Q + 4)`],
+            [r`$Q^2 + Q + 4$ a un discriminant négatif ($1 - 16 = -15$) : il ne s'annule jamais. Un seul point critique.`, r`M'(Q) = 0 \iff Q = 4`],
+            [r`Dérivée seconde : positive pour $Q > 0$. $M$ est strictement convexe : minimum global en $Q = 4$.`, r`M''(Q) = 2 + \dfrac{64}{Q^{3}} > 0`],
+            [r`Coût moyen minimal.`, r`M(4) = 16 - 24 + 20 + 8 = 20`],
+            [r`Coût marginal au même point.`, r`C'(Q) = 3Q^{2} - 12Q + 20 \qquad C'(4) = 48 - 48 + 20 = 20`],
+            [r`On retrouve $C'(4) = M(4) = 20$ euros par unité : la dernière unité produite coûte exactement le coût moyen. Sur le graphique, la courbe en pointillé du coût marginal coupe celle du coût moyen pile à son minimum.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [0, 8], y: [0, 80], axes: ['Q', 'coût par unité'],
+            courbes: [{ f: M7, nom: 'M(Q)', nomEn: .98 }, { f: Cm7, pointille: true, nom: "C'(Q)", nomEn: .8 }],
+            point: { x: 2, min: .5, pas: .5 },
+            reperes: [{ x: 4, y: 20, nom: 'Q = 4' }],
+            lecture: ({ x, y }) => r`$M(${fr(x)}) \approx ${d2(y)}$ et $C'(${fr(x)}) = ${d2(Cm7(x))}$<small>${Math.abs(Cm7(x) - y) < 1e-9 ? 'égaux : le coût moyen est à son minimum' : Cm7(x) < y ? 'coût marginal inférieur au coût moyen : produire plus fait baisser la moyenne' : 'coût marginal supérieur au coût moyen : produire plus fait monter la moyenne'}</small>` } },
+        { titre: 'Exemple résolu : le monopole',
+          texte: r`<p>Un monopole vend $q$ milliers d'unités au prix unitaire $p(q) = 30 - 0{,}5q$ (en euros), pour $q \in [0\,;60]$. Son coût total, en milliers d'euros, est $C(q) = 0{,}25q^2 + 6q + 40$ (Lab).</p>`,
+          lignes: [
+            [r`Recette = prix $\times$ quantité.`, r`R(q) = (30 - 0{,}5q)\,q = 30q - 0{,}5q^{2}`],
+            [r`Profit = recette $-$ coût. Le signe moins s'applique à <b>chaque</b> terme du coût.`, r`\Pi(q) = 30q - 0{,}5q^{2} - 0{,}25q^{2} - 6q - 40 = -0{,}75q^{2} + 24q - 40`],
+            [r`Point critique.`, r`\Pi'(q) = -1{,}5q + 24 = 0 \iff q^{*} = \dfrac{24}{1{,}5} = 16`],
+            [r`$\Pi$ est concave : $q^* = 16$ est le maximum global sur $[0\,;60]$ (Proposition 5.6).`, r`\Pi''(q) = -1{,}5 < 0`],
+            [r`Profit maximal, en milliers d'euros.`, r`\Pi(16) = -192 + 384 - 40 = 152`],
+            [r`Prix correspondant, en euros.`, r`p(16) = 30 - 0{,}5 \times 16 = 22`],
+            [r`Recette marginale et coût marginal en $q^*$ : ils sont égaux. C'est normal : $\Pi' = R' - C' = 0$.`, r`R'(16) = 30 - 16 = 14 \qquad C'(16) = 0{,}5 \times 16 + 6 = 14`],
+          ],
+          visuel: { type: 'courbe', x: [0, 34], y: [-60, 180], axes: ['q (milliers)', 'Π(q)'],
+            courbes: [{ f: pm, nom: 'profit Π(q)', nomEn: .9, nomDessous: true }],
+            point: { x: 4, pas: 1, tangente: true },
+            reperes: [{ x: 16, y: 152, nom: 'maximum : 152', dessus: true }],
+            lecture: ({ x, y }) => r`$\Pi(${fr(x)}) = ${fr(y)}$<small>recette marginale $R'(q) = 30 - q = ${fr(30 - x)}$, coût marginal $C'(q) = 0{,}5q + 6 = ${fr(.5 * x + 6)}$${Math.abs(x - 16) < 1e-9 ? ' : égaux, le profit est maximal' : x < 16 ? " : une unité de plus rapporte plus qu'elle ne coûte" : " : une unité de plus coûte plus qu'elle ne rapporte"}</small>` } },
+        { titre: 'Avec une contrainte de capacité',
+          texte: r`<p>Suite du monopole : l'usine ne peut pas produire plus de 12 milliers d'unités. L'intervalle devient $q \in [0\,;12]$.</p>
+            <p class="idee">Quand le sommet est hors de l'intervalle autorisé, l'optimum se trouve au bord.</p>`,
+          lignes: [
+            [r`Le point critique $q = 16$ est hors de $[0\,;12]$ : ce n'est plus un candidat. Il ne reste que les extrémités.`, r`q = 0 \text{ et } q = 12`],
+            [r`On calcule le profit aux deux candidats.`, r`\Pi(0) = -40 \qquad \Pi(12) = -108 + 288 - 40 = 140`],
+            [r`Quantité optimale : $q = 12$, la capacité maximale. Profit : 140 milliers d'euros.`, ''],
+            [r`Prix correspondant.`, r`p(12) = 30 - 0{,}5 \times 12 = 24`],
+            [r`Coût de la contrainte : le profit perdu par rapport au cas sans limite.`, r`152 - 140 = 12 \text{ milliers d'euros}`],
+            [r`Logique : $\Pi'(q) = -1{,}5q + 24 > 0$ sur $[0\,;12]$, le profit augmente avec $q$. On produit donc le plus possible.`, ''],
+          ],
+          visuel: { type: 'courbe', x: [0, 34], y: [-60, 180], axes: ['q (milliers)', 'Π(q)'],
+            courbes: [{ f: (q, p) => (q > p.K + 1e-9 ? NaN : pm(q)) }, { f: (q, p) => (q < p.K ? NaN : pm(q)), pointille: true }],
+            params: [{ id: 'K', nom: 'capacité maximale', min: 4, max: 30, pas: 1, val: 12 }],
+            reperes: p => { const q = Math.min(p.K, 16); return [{ x: q, y: pm(q), nom: 'optimum', dessus: true }]; },
+            lecture: ({ p }) => p.K < 16
+              ? r`capacité $${p.K}$ : on produit le maximum autorisé, $q = ${p.K}$, profit $${fr(pm(p.K))}$<small>coût de la contrainte : $152 - ${fr(pm(p.K))} = ${fr(152 - pm(p.K))}$ milliers d'euros</small>`
+              : r`capacité $${p.K}$ : le sommet $q^* = 16$ est autorisé, profit $152$<small>la contrainte ne coûte rien</small>` } },
+        { titre: 'À toi',
+          question: { enonce: r`Au maximum du profit $\Pi = R - C$, atteint en un point intérieur $q^*$, on a :`, choix: [r`$R'(q^*) = C'(q^*)$ : recette marginale = coût marginal`, r`$R(q^*) = C(q^*)$ : recette = coût`, r`$C'(q^*) = 0$ : coût marginal nul`], bonne: 0,
+            pourquoi: [r`$\Pi'(q^*) = 0$ et $\Pi' = R' - C'$, donc $R'(q^*) = C'(q^*)$.`,
+              r`$R = C$ voudrait dire un profit nul. Au maximum, c'est la <b>dérivée</b> du profit qui est nulle : $R' - C' = 0$.`,
+              r`C'est $\Pi'$ qui s'annule, pas $C'$. Comme $\Pi' = R' - C'$, on obtient $R'(q^*) = C'(q^*)$.`] } },
+      ],
+      formules: [
+        { tex: r`R(q) = p(q) \times q \qquad \Pi(q) = R(q) - C(q)`, quand: 'Recette et profit.', mots: 'recette profit prix quantité' },
+        { tex: r`\Pi'(q) = 0 \iff R'(q) = C'(q)`, quand: 'Au maximum du profit (point intérieur) : recette marginale = coût marginal.', mots: 'profit maximum recette marginale coût marginal' },
+        { tex: r`M(x) = \dfrac{C(x)}{x}`, quand: 'Coût moyen : le coût total divisé par la quantité.', mots: 'coût moyen' },
+        { tex: r`M'(x) = 0 \iff C'(x) = M(x)`, quand: 'Au minimum du coût moyen : coût marginal = coût moyen.', mots: 'coût moyen minimal coût marginal' },
+      ],
+      cartes: [
+        { recto: r`Comment écrire la recette et le profit ?`, verso: r`$R(q) = p(q) \times q$ et $\Pi(q) = R(q) - C(q)$.` },
+        { recto: r`Que veut dire « marginal » ?`, verso: r`C'est la dérivée : coût marginal $C'(q)$, recette marginale $R'(q)$.` },
+        { recto: r`Que vaut la recette marginale au maximum du profit ?`, verso: r`Elle est égale au coût marginal : $R'(q^*) = C'(q^*)$.` },
+        { recto: r`Que se passe-t-il au minimum du coût moyen ?`, verso: r`Le coût marginal est égal au coût moyen : $C'(x) = M(x)$.` },
+        { recto: r`Le point critique du profit est hors de l'intervalle autorisé : où est l'optimum ?`, verso: r`À une extrémité de l'intervalle. On compare les valeurs du profit aux extrémités.` },
+      ],
+    },
+  ],
+
+  /* ==================================================================== */
+  questions: [
+    // Étudier une fonction
+    { id: 'et1', notion: 'etude', enonce: r`Dans la méthode d'étude d'une fonction, la première étape consiste à :`, choix: ['déterminer le domaine de définition', 'calculer la dérivée', 'dresser le tableau de variations'], bonne: 0,
+      pourquoi: [r`On commence toujours par savoir où la fonction existe (puis on réduit grâce aux symétries).`, r`La dérivée vient en deuxième. Avant de dériver, il faut savoir sur quel ensemble la fonction existe.`, r`Le tableau est l'étape 4 : il résume le domaine, le signe de $f'$ et les limites, qu'il faut donc avoir trouvés avant.`] },
+    { id: 'et2', notion: 'etude', enonce: r`Le domaine de définition de $f(x) = \dfrac{1}{2x} + \sqrt{4-x} + \ln(x+1)$ est :`, choix: [r`$]-1\,;0[\,\cup\,]0\,;4]$`, r`$]-1\,;4]$`, r`$[-1\,;0[\,\cup\,]0\,;4[$`], bonne: 0,
+      pourquoi: [r`Il faut à la fois $x \neq 0$, $x \le 4$ et $x > -1$.`, r`Tu as oublié le dénominateur : $\dfrac{1}{2x}$ n'existe pas en $x = 0$, il faut retirer 0.`, r`Les crochets sont inversés. Le logarithme interdit $x = -1$ ($\ln(0)$ n'existe pas) et la racine autorise $x = 4$ ($\sqrt{0} = 0$).`],
+      correction: [[r`Dénominateur non nul.`, r`x \neq 0`], [r`Racine : contenu positif ou nul.`, r`4 - x \ge 0 \iff x \le 4`], [r`Logarithme : contenu strictement positif.`, r`x + 1 > 0 \iff x > -1`], [r`Les trois conditions ensemble.`, r`D_f = \,]-1\,;0[\; \cup \;]0\,;4]`]] },
+    { id: 'et3', notion: 'etude', enonce: r`La fonction $f(x) = 2x^5 - 3x^3$ est :`, choix: ['impaire', 'paire', 'ni paire ni impaire'], bonne: 0,
+      pourquoi: [r`$f(-x) = -2x^5 + 3x^3 = -f(x)$.`, r`Paire voudrait dire $f(-x) = f(x)$. Ici les puissances sont impaires : $(-x)^5 = -x^5$ et $(-x)^3 = -x^3$, donc $f(-x) = -f(x)$.`, r`Calcule $f(-x)$ : $2(-x)^5 - 3(-x)^3 = -2x^5 + 3x^3$, c'est exactement $-f(x)$. Elle est impaire.`] },
+    { id: 'et4', notion: 'etude', enonce: r`La fonction $g(x) = 7x^8 - 2x^2 + 3$ est paire. On l'étudie sur $\mathbb{R}_+$, puis on complète le graphe par symétrie par rapport à :`, choix: [r`l'axe des ordonnées`, r`l'origine $O$`, r`l'axe des abscisses`], bonne: 0,
+      pourquoi: [r`$g(-x) = g(x)$ : les points d'abscisses $x$ et $-x$ ont la même hauteur.`, r`La symétrie par rapport à l'origine est celle des fonctions <b>impaires</b>. Pour une fonction paire, c'est l'axe des ordonnées.`, r`Une symétrie par rapport à l'axe des abscisses donnerait deux hauteurs pour un même $x$. Une fonction paire est symétrique par rapport à l'axe des ordonnées.`] },
+    { id: 'et5', notion: 'etude', enonce: r`La dérivée de $f(x) = x\,e^{-x}$ est :`, choix: [r`$f'(x) = e^{-x}(1 - x)$`, r`$f'(x) = -e^{-x}$`, r`$f'(x) = e^{-x}(1 + x)$`], bonne: 0,
+      pourquoi: [r`$(uv)' = u'v + uv'$ avec $u = x$ et $v = e^{-x}$ : $e^{-x} - x\,e^{-x}$.`, r`Tu as multiplié les deux dérivées ($1 \times -e^{-x}$). La dérivée d'un produit est $u'v + uv'$, pas $u'v'$.`, r`Erreur de signe : la dérivée de $e^{-x}$ est $-e^{-x}$, donc $f'(x) = e^{-x} - x\,e^{-x}$.`],
+      correction: [[r`Produit avec $u = x$, $v = e^{-x}$, donc $u' = 1$ et $v' = -e^{-x}$.`, r`f'(x) = e^{-x} - x\,e^{-x}`], [r`On factorise.`, r`f'(x) = e^{-x}(1 - x)`]] },
+    { id: 'et6', notion: 'etude', enonce: r`La dérivée de $f(x) = 3x^2e^{-x}$ est :`, choix: [r`$f'(x) = 3x\,e^{-x}(2 - x)$`, r`$f'(x) = -6x\,e^{-x}$`, r`$f'(x) = 3x\,e^{-x}(2 + x)$`], bonne: 0,
+      pourquoi: [r`$6x\,e^{-x} - 3x^2e^{-x} = 3x\,e^{-x}(2 - x)$.`, r`Tu as multiplié les deux dérivées. Pour un produit : $u'v + uv'$, soit $6x\,e^{-x} + 3x^2 \times (-e^{-x})$.`, r`Erreur de signe : $(e^{-x})' = -e^{-x}$, donc le second terme est $-3x^2e^{-x}$.`],
+      correction: [[r`Produit avec $u = 3x^2$ et $v = e^{-x}$ : $u' = 6x$, $v' = -e^{-x}$.`, r`f'(x) = 6x\,e^{-x} - 3x^{2}e^{-x}`], [r`On factorise par $3x\,e^{-x}$.`, r`f'(x) = 3x\,e^{-x}(2 - x)`]] },
+    { id: 'et7', notion: 'etude', enonce: r`$f(x) = x\,e^{-x}$ a pour dérivée $f'(x) = e^{-x}(1 - x)$. Elle atteint son maximum en $x = 1$. Ce maximum vaut :`, choix: [r`$\dfrac{1}{e}$`, r`$e$`, r`$1$`], bonne: 0,
+      pourquoi: [r`$f(1) = 1 \times e^{-1} = \dfrac{1}{e} \approx 0{,}37$.`, r`Attention au signe de l'exposant : $f(1) = e^{-1} = \dfrac{1}{e}$, pas $e^{1}$.`, r`1 est l'endroit où le maximum est atteint, pas sa valeur. Il faut calculer $f(1) = e^{-1}$.`] },
+    { id: 'et8', notion: 'etude', enonce: r`Si $f(a - h) = f(a + h)$ pour tout $h$, alors la courbe de $f$ est symétrique par rapport à :`, choix: [r`la droite verticale $x = a$`, r`le point $(a\,;0)$`, r`la droite horizontale $y = a$`], bonne: 0,
+      pourquoi: [r`À égale distance $h$ de part et d'autre de $a$, la hauteur est la même : la droite $x = a$ sert de miroir.`, r`La symétrie par rapport au point $(a\,;0)$ correspond à $f(a-h) = -f(a+h)$, avec un signe moins.`, r`$a$ est une abscisse : le miroir est la droite verticale $x = a$.`] },
+    { id: 'et9', notion: 'etude', enonce: r`$f(x) = 3x^2e^{-x}$ a pour dérivée $f'(x) = 3x\,e^{-x}(2 - x)$. La fonction $f$ est croissante sur :`, choix: [r`$[0\,;2]$`, r`$]-\infty\,;0]$`, r`$[2\,;+\infty[$`], bonne: 0,
+      pourquoi: [r`$3e^{-x} > 0$, donc le signe est celui de $x(2-x)$ : positif entre 0 et 2.`, r`Pour $x < 0$ : $x$ est négatif et $2 - x$ est positif, le produit est négatif. $f$ y est décroissante.`, r`Pour $x > 2$ : $x$ est positif et $2 - x$ négatif, le produit est négatif. $f$ y est décroissante.`] },
+    { id: 'etg1', notion: 'etude', gen: () => {
+      const a = entier(2, 9), b = entier(1, 6);
+      return { enonce: r`Le domaine de définition de $f(x) = \sqrt{${a} - x} + \ln(x + ${b})$ est :`,
+        choix: [r`$]-${b}\,;${a}]$`, r`$[-${b}\,;${a}]$`, r`$]-${b}\,;${a}[$`], bonne: 0,
+        pourquoi: [r`Il faut $x \le ${a}$ (racine) et $x > -${b}$ (logarithme).`,
+          r`$-${b}$ doit être exclu : en $x = -${b}$ on aurait $\ln(0)$, qui n'existe pas.`,
+          r`${a} est autorisé : en $x = ${a}$ on a $\sqrt{0} = 0$. Sous une racine, zéro est permis.`],
+        correction: [[r`La racine exige un contenu positif ou nul.`, r`${a} - x \ge 0 \iff x \le ${a}`], [r`Le logarithme exige un contenu strictement positif.`, r`x + ${b} > 0 \iff x > -${b}`], [r`Les deux conditions à la fois.`, r`D_f = \,]-${b}\,;${a}]`]] };
+    } },
+    { id: 'etg2', notion: 'etude', gen: () => {
+      const a = entier(1, 6);
+      return { enonce: r`Soit $f(x) = (x - ${a})\,e^{-x}$ sur $\mathbb{R}$. Sa dérivée $f'$ s'annule en :`,
+        choix: [`$x = ${a + 1}$`, `$x = ${a}$`, `$x = ${a - 1}$`], bonne: 0,
+        pourquoi: [r`$f'(x) = e^{-x}(${a + 1} - x)$, nul seulement quand $x = ${a + 1}$.`,
+          r`$x = ${a}$ annule $f$, pas $f'$. Il faut d'abord dériver le produit.`,
+          r`Erreur de signe : la dérivée de $e^{-x}$ est $-e^{-x}$, donc $f'(x) = e^{-x} - (x - ${a})e^{-x} = e^{-x}(${a + 1} - x)$.`],
+        correction: [[r`Produit avec $u = x - ${a}$ et $v = e^{-x}$ : $u' = 1$, $v' = -e^{-x}$.`, r`f'(x) = e^{-x} - (x - ${a})\,e^{-x}`], [r`On factorise par $e^{-x}$.`, r`f'(x) = e^{-x}(1 - x + ${a}) = e^{-x}(${a + 1} - x)`], [r`$e^{-x}$ ne s'annule jamais.`, r`f'(x) = 0 \iff x = ${a + 1}`]] };
+    } },
+    { id: 'etg3', notion: 'etude', gen: () => {
+      const m = tirer([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]), c = entier(-9, 9), d = poly([[2, 1], [-2 * m, 0]]);
+      // Le 3e intervalle doit commencer avant m, sinon f y serait croissante aussi : 2m si m < 0, −m si m > 0.
+      const faux = m > 0 ? -m : 2 * m;
+      return { enonce: r`La fonction $f(x) = ${poly([[1, 2], [-2 * m, 1], [c, 0]])}$ est croissante sur :`,
+        choix: [r`$[${m}\,;+\infty[$`, r`$]-\infty\,;${m}]$`, r`$[${faux}\,;+\infty[$`], bonne: 0,
+        pourquoi: [r`$f'(x) = ${d}$ est positive dès que $x \ge ${m}$.`,
+          r`Sur cet intervalle $f'(x) = ${d}$ est négative : $f$ y est décroissante.`,
+          (m > 0 ? r`Erreur de signe : $${d} = 0$ donne $x = ${m}$, pas $x = ${faux}$.` : r`$${d} = 0$ donne $2x = ${2 * m}$, donc $x = ${m}$ : il faut diviser par 2.`)
+            + r` Entre $${faux}$ et $${m}$, $f'(x)$ est négative : $f$ y descend.`],
+        correction: [[r`On dérive.`, r`f'(x) = ${d}`], [r`On cherche où la dérivée est positive.`, r`${d} \ge 0 \iff 2x \ge ${2 * m} \iff x \ge ${m}`], [r`$f$ est donc décroissante avant ${nb(m)}, croissante après.`, r`f \nearrow \text{ sur } [${m}\,;+\infty[`]] };
+    } },
+
+    // Limites et asymptotes
+    { id: 'as1', notion: 'asymptotes', enonce: r`Si $\displaystyle\lim_{x \to 2} f(x) = +\infty$, alors la courbe de $f$ admet :`, choix: [r`une asymptote verticale d'équation $x = 2$`, r`une asymptote horizontale d'équation $y = 2$`, r`une asymptote oblique`], bonne: 0,
+      pourquoi: [r`La fonction explose quand $x$ s'approche de 2 : la courbe longe la droite verticale $x = 2$.`, r`Une asymptote horizontale $y = 2$ correspond à $f(x) \to 2$ quand $x \to \pm\infty$. Ici c'est $x$ qui tend vers 2 et $f$ vers l'infini.`, r`Une asymptote oblique se cherche quand $x \to \pm\infty$. Ici $x$ tend vers 2 : c'est une asymptote verticale.`] },
+    { id: 'as2', notion: 'asymptotes', enonce: r`Pour $f(x) = x\,e^{-x}$, quand $x \to +\infty$ :`, choix: [r`$f(x) \to 0$ : asymptote horizontale $y = 0$`, r`$f(x) \to +\infty$ : pas d'asymptote`, r`$f(x) \to 1$ : asymptote horizontale $y = 1$`], bonne: 0,
+      pourquoi: [r`L'exponentielle l'emporte sur la puissance : $e^{-x}$ écrase $x$.`, r`$x$ grandit, mais $e^{-x}$ tend vers 0 beaucoup plus vite. Le produit tend vers 0.`, r`$x = 1$ est l'endroit du maximum, ce n'est pas une limite. En $+\infty$, le produit tend vers 0.`] },
+    { id: 'as3', notion: 'asymptotes', enonce: r`La courbe de $f(x) = x + \dfrac{1}{x-2}$ admet pour asymptote oblique la droite :`, choix: [r`$y = x$`, r`$y = x - 2$`, r`$y = x + 1$`], bonne: 0,
+      pourquoi: [r`$f(x) - x = \dfrac{1}{x-2}$ tend vers 0 en $\pm\infty$.`, r`Le $-2$ est dans le dénominateur du reste, il ne fait pas partie de la droite. $f(x) = x + (\text{un reste qui tend vers } 0)$.`, r`Le 1 est le numérateur du reste $\dfrac{1}{x-2}$, qui tend vers 0. Il ne s'ajoute pas à la droite.`] },
+    { id: 'as4', notion: 'asymptotes', enonce: r`Pour $f(x) = x + \dfrac{1}{x-2}$, la limite de $f(x)$ quand $x \to 2^+$ est :`, choix: [r`$+\infty$`, r`$-\infty$`, r`$2$`], bonne: 0,
+      pourquoi: [r`À droite de 2, $x - 2$ est petit et positif : $\dfrac{1}{x-2}$ devient très grand.`, r`$-\infty$ est la limite à gauche ($x \to 2^-$), où $x - 2$ est négatif. À droite, $x - 2 > 0$.`, r`2 est seulement la limite du terme $x$. Le terme $\dfrac{1}{x-2}$, lui, explose.`] },
+    { id: 'as5', notion: 'asymptotes', enonce: r`Pour $f(x) = x + \dfrac{1}{x-2}$, on a $f(x) - x = \dfrac{1}{x-2}$. Pour $x > 2$, la courbe est :`, choix: [r`au-dessus de l'asymptote $y = x$`, r`au-dessous de l'asymptote $y = x$`, r`confondue avec l'asymptote $y = x$`], bonne: 0,
+      pourquoi: [r`Pour $x > 2$, l'écart $\dfrac{1}{x-2}$ est positif : $f(x) > x$.`, r`C'est pour $x < 2$ que l'écart est négatif. Pour $x > 2$, $x - 2 > 0$ donc l'écart est positif.`, r`L'écart $\dfrac{1}{x-2}$ tend vers 0 mais ne vaut jamais 0 : la courbe s'approche de la droite sans la toucher.`] },
+    { id: 'as6', notion: 'asymptotes', enonce: r`Pour trouver les asymptotes d'une fonction, on calcule ses limites :`, choix: [r`à chaque borne de chaque intervalle de son domaine`, r`uniquement en $+\infty$`, r`aux points où $f'$ s'annule`], bonne: 0,
+      pourquoi: [r`En $\pm\infty$ et aux points exclus du domaine.`, r`Il y a aussi $-\infty$ et les valeurs interdites, où se cachent les asymptotes verticales.`, r`Là où $f'$ s'annule, on trouve des tangentes horizontales, pas des asymptotes.`] },
+    { id: 'as7', notion: 'asymptotes', enonce: r`La dérivée de $f(x) = \dfrac{3x^2}{x-2}$ est :`, choix: [r`$f'(x) = \dfrac{3x(x-4)}{(x-2)^{2}}$`, r`$f'(x) = 6x$`, r`$f'(x) = \dfrac{3x(3x-4)}{(x-2)^{2}}$`], bonne: 0,
+      pourquoi: [r`$\dfrac{6x(x-2) - 3x^2}{(x-2)^2} = \dfrac{3x^2 - 12x}{(x-2)^2}$.`, r`Tu as divisé les dérivées ($6x$ sur 1). La dérivée d'un quotient est $\dfrac{u'v - uv'}{v^2}$.`, r`Tu as mis un $+$ au numérateur. La formule est $u'v - uv'$ : $6x(x-2) - 3x^2$.`],
+      correction: [[r`Quotient avec $u = 3x^2$, $v = x - 2$ : $u' = 6x$, $v' = 1$.`, r`f'(x) = \dfrac{6x(x-2) - 3x^{2} \times 1}{(x-2)^{2}}`], [r`On développe le numérateur.`, r`6x^{2} - 12x - 3x^{2} = 3x^{2} - 12x = 3x(x-4)`], [r`Résultat.`, r`f'(x) = \dfrac{3x(x-4)}{(x-2)^{2}}`]] },
+    { id: 'as8', notion: 'asymptotes', enonce: r`On peut écrire $f(x) = \dfrac{3x^2}{x-2} = 3x + 6 + \dfrac{12}{x-2}$. L'asymptote oblique de la courbe est :`, choix: [r`$y = 3x + 6$`, r`$y = 3x$`, r`$y = 3x + 18$`], bonne: 0,
+      pourquoi: [r`Le reste $\dfrac{12}{x-2}$ tend vers 0 en $\pm\infty$ : il reste la droite $y = 3x + 6$.`, r`Il manque le 6 : l'écart $f(x) - 3x$ tend vers 6, pas vers 0.`, r`Tu as ajouté le 12 du numérateur. Mais $\dfrac{12}{x-2}$ tend vers 0 : il disparaît.`],
+      correction: [[r`On vérifie l'écriture proposée en remettant au même dénominateur.`, r`(3x+6)(x-2) + 12 = 3x^{2} - 12 + 12 = 3x^{2}`], [r`Le reste tend vers 0 en $\pm\infty$.`, r`f(x) - (3x+6) = \dfrac{12}{x-2} \to 0`], [r`Asymptote oblique.`, r`y = 3x + 6`]] },
+    { id: 'as11', notion: 'asymptotes', enonce: r`Pour $f(x) = \dfrac{3x^2}{x-2}$, définie sur $]-\infty\,;2[\,\cup\,]2\,;+\infty[$, quand $x \to 2^+$ :`, choix: [r`$f(x) \to +\infty$ : asymptote verticale $x = 2$`, r`$f(x) \to -\infty$ : asymptote verticale $x = 2$`, r`$f(x) \to 12$ : pas d'asymptote`], bonne: 0,
+      pourquoi: [r`Le numérateur tend vers 12 (positif) et le dénominateur $x - 2$ est petit et positif : le quotient part vers $+\infty$.`, r`$-\infty$ est la limite à gauche ($x \to 2^-$), où $x - 2 < 0$. À droite, tout est positif.`, r`12 est seulement la limite du numérateur $3x^2$. Il est divisé par $x - 2$, qui tend vers 0 : le quotient explose.`] },
+    { id: 'as9', notion: 'asymptotes', enonce: r`Pour $f(x) = \dfrac{3x^2}{x-2} = 3x + 6 + \dfrac{12}{x-2}$, la courbe est au-dessus de son asymptote oblique :`, choix: [r`pour $x > 2$`, r`pour $x < 2$`, r`pour tout $x \neq 2$`], bonne: 0,
+      pourquoi: [r`L'écart $\dfrac{12}{x-2}$ est positif quand $x - 2 > 0$.`, r`Pour $x < 2$, $x - 2$ est négatif, l'écart aussi : la courbe est au-dessous.`, r`Le signe de $\dfrac{12}{x-2}$ change en 2 : au-dessus à droite, au-dessous à gauche.`] },
+    { id: 'as10', notion: 'asymptotes', enonce: r`$f(x) = \dfrac{3x^2}{x-2}$ a pour dérivée $f'(x) = \dfrac{3x(x-4)}{(x-2)^2}$. Elle admet :`, choix: [r`un maximum local en $x = 0$ (valeur 0) et un minimum local en $x = 4$ (valeur 24)`, r`un minimum local en $x = 0$ (valeur 0) et un maximum local en $x = 4$ (valeur 24)`, r`un maximum local en $x = 2$`], bonne: 0,
+      pourquoi: [r`$f'$ passe de $+$ à $-$ en 0 (maximum local) et de $-$ à $+$ en 4 (minimum local). Le maximum local est plus petit que le minimum local : normal, ils sont de part et d'autre de l'asymptote verticale.`, r`Regarde le signe de $3x(x-4)$ : positif avant 0, négatif entre 0 et 4, positif après 4. $f$ monte puis descend en 0 : c'est un maximum local.`, r`$f$ n'est pas définie en $x = 2$ : c'est l'asymptote verticale.`],
+      correction: [[r`Le dénominateur est un carré : le signe de $f'$ est celui de $3x(x-4)$.`, r`f'(x) > 0 \iff x < 0 \text{ ou } x > 4`], [r`En 0, $f'$ passe de $+$ à $-$.`, r`\text{max. local : } f(0) = 0`], [r`En 4, $f'$ passe de $-$ à $+$.`, r`\text{min. local : } f(4) = \dfrac{48}{2} = 24`]] },
+    { id: 'asg1', notion: 'asymptotes', gen: () => {
+      const a = entier(2, 5), b = entier(1, 9), c = entier(1, 9), d = entier(1, 6);
+      return { enonce: r`La courbe de $f(x) = ${a}x + ${b} + \dfrac{${c}}{x - ${d}}$ admet pour asymptote oblique la droite :`,
+        choix: [`$y = ${a}x + ${b}$`, `$y = ${a}x$`, `$x = ${d}$`], bonne: 0,
+        pourquoi: [r`Le reste $\dfrac{${c}}{x - ${d}}$ tend vers 0 en $\pm\infty$ : l'écart entre $f(x)$ et $${a}x + ${b}$ tend vers 0.`,
+          r`Il manque le ${b} : l'écart $f(x) - ${a}x$ tend vers ${b}, pas vers 0.`,
+          r`$x = ${d}$ est l'asymptote <b>verticale</b> (là où le dénominateur s'annule). L'asymptote oblique est la partie « droite » de $f$ : $y = ${a}x + ${b}$.`] };
+    } },
+    { id: 'asg2', notion: 'asymptotes', gen: () => {
+      let a, d; do { a = entier(2, 6); d = entier(1, 6); } while (a === d);
+      const b = entier(1, 9);
+      return { enonce: r`La courbe de $f(x) = \dfrac{${a}x + ${b}}{x - ${d}}$ admet, en $+\infty$, pour asymptote horizontale la droite :`,
+        choix: [`$y = ${a}$`, `$y = 0$`, `$y = ${d}$`], bonne: 0,
+        pourquoi: [r`Pour $x$ très grand, $f(x)$ se comporte comme $\dfrac{${a}x}{x} = ${a}$.`,
+          r`Le dénominateur grandit, mais le numérateur aussi, au même rythme. Le quotient ne tend pas vers 0 mais vers ${a}.`,
+          r`${d} est la valeur interdite : elle donne l'asymptote <b>verticale</b> $x = ${d}$, pas une asymptote horizontale.`],
+        correction: [[r`On divise le numérateur et le dénominateur par $x$.`, r`f(x) = \dfrac{${a} + \frac{${b}}{x}}{1 - \frac{${d}}{x}}`], [r`Quand $x \to +\infty$, $\dfrac{${b}}{x}$ et $\dfrac{${d}}{x}$ tendent vers 0.`, r`\lim_{x \to +\infty} f(x) = \dfrac{${a}}{1} = ${a}`], [r`Asymptote horizontale.`, r`y = ${a}`]] };
+    } },
+    { id: 'asg3', notion: 'asymptotes', gen: () => {
+      const c = tirer([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), d = entier(1, 6), droite = tirer([true, false]);
+      const plus = (c > 0) === droite, bonne = plus ? 0 : 1;
+      const cote = droite ? 'à droite' : 'à gauche', signeD = droite ? 'positif' : 'négatif', signeC = c > 0 ? 'positif' : 'négatif';
+      const pourquoi = [];
+      pourquoi[bonne] = r`${droite ? 'À droite' : 'À gauche'} de ${d}, $x - ${d}$ est petit et ${signeD}. Le numérateur $${c}$ est ${signeC} : le quotient part vers $${plus ? '+' : '-'}\infty$.`;
+      pourquoi[1 - bonne] = r`Vérifie les signes : ${cote} de ${d}, $x - ${d}$ est ${signeD}, et le numérateur $${c}$ est ${signeC}. Le quotient est donc ${plus ? 'positif' : 'négatif'}.`;
+      pourquoi[2] = r`0 est la limite quand $x \to \pm\infty$. Près de ${d}, le dénominateur tend vers 0 : la fraction explose.`;
+      return { enonce: r`$\displaystyle\lim_{x \to ${d}^{${droite ? '+' : '-'}}} \dfrac{${c}}{x - ${d}}$ est égale à :`, choix: [r`$+\infty$`, r`$-\infty$`, `$0$`], bonne, pourquoi };
+    } },
+
+    // Concave ou convexe
+    { id: 'cc1', notion: 'concavite', enonce: r`Si $f$ est deux fois dérivable sur un intervalle ouvert $I$, alors « $f''(x) \ge 0$ pour tout $x \in I$ » équivaut à :`, choix: [r`$f$ convexe sur $I$`, r`$f$ concave sur $I$`, r`$f$ croissante sur $I$`], bonne: 0,
+      pourquoi: [r`C'est la Proposition 5.4 : dérivée seconde positive, forme de coupe.`, r`Concave correspond à $f'' \le 0$ (forme de chapeau). Avec $f'' \ge 0$, la courbe se courbe vers le haut : convexe.`, r`Croissante, c'est le signe de la dérivée <b>première</b> : $f' \ge 0$. La dérivée seconde renseigne sur la courbure.`] },
+    { id: 'cc2', notion: 'concavite', enonce: r`Sur $]0\,;+\infty[$, la fonction $f(x) = \ln(x)$ est :`, choix: ['strictement concave', 'strictement convexe', 'ni concave ni convexe'], bonne: 0,
+      pourquoi: [r`$f''(x) = -\dfrac{1}{x^2} < 0$ partout.`, r`$f'(x) = \dfrac{1}{x}$ puis $f''(x) = -\dfrac{1}{x^2}$, qui est négative : concave. C'est $e^x$ qui est convexe.`, r`$f''(x) = -\dfrac{1}{x^2}$ garde le même signe (négatif) sur tout $]0\,;+\infty[$ : $\ln$ est concave.`] },
+    { id: 'cc3', notion: 'concavite', enonce: r`Sur $\mathbb{R}$, la fonction $f(x) = x^3$ est :`, choix: ['ni concave ni convexe', 'convexe', 'concave'], bonne: 0,
+      pourquoi: [r`$f''(x) = 6x$ change de signe en 0 : concave sur $\mathbb{R}_-$, convexe sur $\mathbb{R}_+$.`, r`Elle n'est convexe que sur $\mathbb{R}_+$. Pour $x < 0$, $f''(x) = 6x < 0$.`, r`Elle n'est concave que sur $\mathbb{R}_-$. Pour $x > 0$, $f''(x) = 6x > 0$.`] },
+    { id: 'cc4', notion: 'concavite', enonce: r`Sur $\mathbb{R}$, la fonction $f(x) = 7x^4 + 8x^2$ est :`, choix: ['strictement convexe', 'strictement concave', 'ni convexe ni concave'], bonne: 0,
+      pourquoi: [r`$f''(x) = 84x^2 + 16 \ge 16 > 0$ pour tout $x$.`, r`$f''(x) = 84x^2 + 16$ est positive, pas négative : c'est une coupe.`, r`$f''(x) = 84x^2 + 16$ ne change jamais de signe : un carré plus 16 est toujours positif.`],
+      correction: [[r`On dérive deux fois.`, r`f'(x) = 28x^{3} + 16x \qquad f''(x) = 84x^{2} + 16`], [r`Un carré est positif ou nul.`, r`f''(x) \ge 16 > 0 \;\Longrightarrow\; \text{strictement convexe}`]] },
+    { id: 'cc5', notion: 'concavite', enonce: r`Sur $\mathbb{R}$, la fonction $g(x) = 7x^4 - 8x^2$ est :`, choix: ['ni convexe ni concave', 'convexe', 'concave'], bonne: 0,
+      pourquoi: [r`$g''(x) = 84x^2 - 16$ change de signe : $g''(0) = -16$ et $g''(1) = 68$.`, r`Il faudrait $g'' \ge 0$ partout. Or $g''(0) = -16 < 0$.`, r`Il faudrait $g'' \le 0$ partout. Or $g''(1) = 68 > 0$.`],
+      correction: [[r`On dérive deux fois.`, r`g'(x) = 28x^{3} - 16x \qquad g''(x) = 84x^{2} - 16`], [r`On teste deux valeurs.`, r`g''(0) = -16 < 0 \qquad g''(1) = 68 > 0`], [r`Le signe de $g''$ change.`, r`g \text{ ni convexe ni concave sur } \mathbb{R}`]] },
+    { id: 'cc6', notion: 'concavite', enonce: r`Sur $]0\,;+\infty[$, la fonction $h(x) = 2\ln(x) - 4x^3$ est :`, choix: ['strictement concave', 'strictement convexe', 'ni concave ni convexe'], bonne: 0,
+      pourquoi: [r`$h''(x) = -\dfrac{2}{x^2} - 24x$ : deux termes négatifs pour $x > 0$.`, r`$h''(x) = -\dfrac{2}{x^2} - 24x$ est négative pour $x > 0$, pas positive.`, r`Sur $]0\,;+\infty[$, $-\dfrac{2}{x^2}$ et $-24x$ sont tous les deux négatifs : le signe de $h''$ ne change pas.`],
+      correction: [[r`Dérivée première.`, r`h'(x) = \dfrac{2}{x} - 12x^{2}`], [r`Dérivée seconde.`, r`h''(x) = -\dfrac{2}{x^{2}} - 24x`], [r`Pour $x > 0$, les deux termes sont négatifs.`, r`h''(x) < 0 \;\Longrightarrow\; \text{strictement concave}`]] },
+    { id: 'cc7', notion: 'concavite', enonce: r`$f$ est concave sur $I$ si toute corde (segment joignant deux points du graphe) est :`, choix: ['sous le graphe', 'au-dessus du graphe', 'horizontale'], bonne: 0,
+      pourquoi: [r`Un chapeau passe au-dessus du segment qui relie deux de ses points.`, r`Corde au-dessus du graphe : c'est la définition de <b>convexe</b> (la coupe).`, r`La pente de la corde n'a pas d'importance. Ce qui compte : elle passe sous la courbe.`] },
+    { id: 'cc8', notion: 'concavite', enonce: r`$f$ est convexe sur $I$ si et seulement si :`, choix: [r`$-f$ est concave sur $I$`, r`$-f$ est convexe sur $I$`, r`$f'$ est décroissante sur $I$`], bonne: 0,
+      pourquoi: [r`Proposition 5.3 : retourner une coupe donne un chapeau.`, r`Changer $f$ en $-f$ retourne la courbe : la coupe devient un chapeau, donc $-f$ est concave.`, r`$f'$ décroissante veut dire $f'' \le 0$, c'est-à-dire $f$ <b>concave</b>. Pour une fonction convexe, $f'$ est croissante.`] },
+    { id: 'cc9', notion: 'concavite', enonce: r`Une fonction d'utilité $U$ croissante et concave vérifie :`, choix: [r`$U' > 0$ et $U'' \le 0$`, r`$U' > 0$ et $U'' \ge 0$`, r`$U' < 0$ et $U'' \le 0$`], bonne: 0,
+      pourquoi: [r`Croissante : $U' > 0$. Concave : $U'' \le 0$, l'utilité marginale $U'$ décroît.`, r`$U'' \ge 0$ voudrait dire convexe : chaque unité apporterait de plus en plus. C'est l'inverse.`, r`$U' < 0$ voudrait dire que consommer plus rend moins satisfait. L'utilité est croissante : $U' > 0$.`] },
+    { id: 'cc10', notion: 'concavite', enonce: r`Pour $U(x) = \sqrt{x}$ avec $x > 0$, la dérivée seconde est :`, choix: [r`$U''(x) = -\dfrac{1}{4x\sqrt{x}}$`, r`$U''(x) = \dfrac{1}{2\sqrt{x}}$`, r`$U''(x) = \dfrac{1}{4x\sqrt{x}}$`], bonne: 0,
+      pourquoi: [r`$U'(x) = \tfrac12 x^{-1/2}$, puis $U''(x) = -\tfrac14 x^{-3/2} = -\dfrac{1}{4x\sqrt{x}}$.`, r`C'est la dérivée <b>première</b> $U'(x)$. Il faut dériver une fois de plus.`, r`Il manque le signe moins : en dérivant $x^{-1/2}$, l'exposant $-\tfrac12$ descend devant.`] },
+    { id: 'cc11', notion: 'concavite', enonce: r`Un point d'inflexion est un point où :`, choix: [r`$f''$ change de signe : la concavité change`, r`$f'$ s'annule`, r`$f$ atteint un maximum`], bonne: 0,
+      pourquoi: [r`La courbe passe de chapeau à coupe (ou l'inverse).`, r`$f'(x) = 0$ définit un point critique (tangente horizontale), pas un point d'inflexion.`, r`Un maximum est un sommet. Un point d'inflexion est un changement de courbure.`] },
+    { id: 'cc12', notion: 'concavite', enonce: r`Dire que $f''(x) \le 0$ sur $I$ revient à dire que, sur $I$ :`, choix: [r`$f'$ est décroissante`, r`$f$ est décroissante`, r`$f'$ est négative`], bonne: 0,
+      pourquoi: [r`$f''$ est la dérivée de $f'$ : si elle est négative, $f'$ diminue. La pente baisse, la courbe est concave.`, r`$f$ décroissante, c'est $f' \le 0$. Ici on parle de $f''$, la dérivée de $f'$.`, r`$f'' \le 0$ dit que $f'$ <b>diminue</b>, pas qu'elle est négative. $\ln$ est concave et pourtant $f'(x) = \dfrac1x > 0$.`] },
+    { id: 'ccg1', notion: 'concavite', gen: () => {
+      const a = tirer([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), b = entier(-9, 9), c = entier(-9, 9), vex = a > 0;
+      return { enonce: r`Sur $\mathbb{R}$, la fonction $f(x) = ${poly([[a, 2], [b, 1], [c, 0]])}$ est :`, choix: ['convexe', 'concave', 'ni concave ni convexe'], bonne: vex ? 0 : 1,
+        pourquoi: [vex ? r`$f''(x) = ${2 * a} > 0$ partout.` : r`$f''(x) = ${2 * a}$ est négative : la parabole est tournée vers le bas, c'est un chapeau.`,
+          vex ? r`$f''(x) = ${2 * a}$ est positive : la parabole est tournée vers le haut, c'est une coupe.` : r`$f''(x) = ${2 * a} < 0$ partout.`,
+          r`$f''(x) = ${2 * a}$ est une constante : son signe ne change jamais. Seul le coefficient de $x^2$ compte.`],
+        correction: [[r`Dérivée première.`, r`f'(x) = ${poly([[2 * a, 1], [b, 0]]) || '0'}`], [r`Dérivée seconde : une constante ${vex ? 'positive' : 'négative'}.`, r`f''(x) = ${2 * a} ${vex ? '> 0' : '< 0'} \;\Longrightarrow\; ${vex ? r`\text{convexe}` : r`\text{concave}`}`]] };
+    } },
+    { id: 'ccg2', notion: 'concavite', gen: () => {
+      const a = entier(1, 5), b = entier(0, 9);
+      return { enonce: r`La fonction $f(x) = ${poly([[1, 3], [-3 * a, 2], [b, 1]])}$ est convexe sur :`,
+        // Le 3e intervalle commence avant a : sur [2a ; +∞[, f serait convexe aussi (deux réponses justes).
+        choix: [r`$[${a}\,;+\infty[$`, r`$]-\infty\,;${a}]$`, r`$[-${a}\,;+\infty[$`], bonne: 0,
+        pourquoi: [r`$f''(x) = 6x - ${6 * a} \ge 0$ dès que $x \ge ${a}$.`,
+          r`Sur cet intervalle $f''(x) = 6x - ${6 * a}$ est négative : $f$ y est concave.`,
+          r`Erreur de signe : $6x - ${6 * a} \ge 0$ donne $x \ge ${a}$, pas $x \ge -${a}$. Entre $-${a}$ et $${a}$, $f''(x)$ est négative : $f$ y est concave.`],
+        correction: [[r`Dérivée première.`, r`f'(x) = ${poly([[3, 2], [-6 * a, 1], [b, 0]])}`], [r`Dérivée seconde.`, r`f''(x) = 6x - ${6 * a}`], [r`Convexe là où $f'' \ge 0$.`, r`6x - ${6 * a} \ge 0 \iff x \ge ${a}`], [r`$f$ est concave avant ${a}, convexe après : $x = ${a}$ est un point d'inflexion.`, r`f \text{ convexe sur } [${a}\,;+\infty[`]] };
+    } },
+    { id: 'ccg3', notion: 'concavite', gen: () => {
+      const a = entier(1, 5), b = entier(1, 5), cave = tirer([true, false]);
+      const L = r`${a === 1 ? '' : a}\ln(x)`, X = r`${b === 1 ? '' : b}x^{2}`;
+      return { enonce: r`Sur $]0\,;+\infty[$, la fonction $f(x) = ${cave ? `${L} - ${X}` : `${X} - ${L}`}$ est :`, choix: ['strictement concave', 'strictement convexe', 'ni concave ni convexe'], bonne: cave ? 0 : 1,
+        pourquoi: [cave ? r`$f''(x) = -\dfrac{${a}}{x^2} - ${2 * b}$ : deux termes négatifs.` : r`$f''(x) = ${2 * b} + \dfrac{${a}}{x^2}$ est positive, pas négative. Attention au signe devant le logarithme.`,
+          cave ? r`$f''(x) = -\dfrac{${a}}{x^2} - ${2 * b}$ est négative, pas positive.` : r`$f''(x) = ${2 * b} + \dfrac{${a}}{x^2}$ : deux termes positifs.`,
+          r`Pour $x > 0$, les deux termes de $f''$ ont le même signe : $f''$ ne change jamais de signe.`],
+        correction: cave
+          ? [[r`Dérivée première.`, r`f'(x) = \dfrac{${a}}{x} - ${2 * b}x`], [r`Dérivée seconde.`, r`f''(x) = -\dfrac{${a}}{x^{2}} - ${2 * b}`], [r`Deux termes négatifs.`, r`f''(x) < 0 \;\Longrightarrow\; \text{strictement concave}`]]
+          : [[r`Dérivée première.`, r`f'(x) = ${2 * b}x - \dfrac{${a}}{x}`], [r`Dérivée seconde.`, r`f''(x) = ${2 * b} + \dfrac{${a}}{x^{2}}`], [r`Deux termes positifs.`, r`f''(x) > 0 \;\Longrightarrow\; \text{strictement convexe}`]] };
+    } },
+
+    // Extrema locaux et globaux
+    { id: 'ex1', notion: 'extrema', enonce: r`$f$ admet un maximum global sur $I$ en $x_0$ si :`, choix: [r`$f(x) \le f(x_0)$ pour tout $x \in I$`, r`$f(x) \ge f(x_0)$ pour tout $x \in I$`, r`$f'(x_0) = 0$`], bonne: 0,
+      pourquoi: [r`Aucune valeur de $f$ sur $I$ ne dépasse $f(x_0)$.`, r`C'est la définition d'un <b>minimum</b> global : toutes les valeurs sont au-dessus de $f(x_0)$.`, r`$f'(x_0) = 0$ dit seulement que la tangente est horizontale. Ce n'est pas la définition d'un maximum (pense à $x^3$ en 0).`] },
+    { id: 'ex2', notion: 'extrema', enonce: r`Parmi ces trois affirmations, laquelle est vraie ?`, choix: [r`Un extremum global est aussi un extremum local.`, r`Une fonction définie sur un intervalle est forcément soit concave, soit convexe.`, r`Si $f'(x_0) = 0$, alors $f$ admet un extremum local en $x_0$.`], bonne: 0,
+      pourquoi: [r`Le plus haut de tout l'intervalle est en particulier le plus haut de son voisinage.`, r`Faux : $x^3$ est concave sur $\mathbb{R}_-$ et convexe sur $\mathbb{R}_+$, donc ni l'un ni l'autre sur $\mathbb{R}$.`, r`Faux : $f(x) = x^3$ vérifie $f'(0) = 0$ sans avoir d'extremum en 0.`] },
+    { id: 'ex3', notion: 'extrema', enonce: r`$f(x) = x^3 - 3x$ sur $\mathbb{R}$. En $x = -1$ (où $f$ vaut 2), $f$ admet :`, choix: [r`un maximum local, qui n'est pas global`, r`un maximum global`, r`un minimum local`], bonne: 0,
+      pourquoi: [r`Autour de $-1$, 2 est la plus grande valeur. Mais $f(x) \to +\infty$ en $+\infty$.`, r`$f$ dépasse 2 ailleurs : $f(3) = 27 - 9 = 18$. Le maximum n'est que local.`, r`Le minimum local est en $x = 1$ (valeur $-2$). En $-1$, la courbe est au sommet d'une bosse.`] },
+    { id: 'ex4', notion: 'extrema', enonce: r`Pour $I = [1\,;4]$, lequel de ces points n'est <b>pas</b> un point intérieur à $I$ ?`, choix: [r`$x_0 = 4$`, r`$x_0 = 2$`, r`$x_0 = 3{,}9$`], bonne: 0,
+      pourquoi: [r`4 est une extrémité de $I$.`, r`2 est strictement entre 1 et 4 : c'est un point intérieur.`, r`3,9 est proche du bord mais strictement entre 1 et 4 : il est intérieur.`] },
+    { id: 'ex5', notion: 'extrema', enonce: r`$f(x) = x^4 - 2x^2$ sur $[-1{,}6\,;1{,}6]$, avec $f'(x) = 4x(x-1)(x+1)$. Ses extrema locaux en des points intérieurs sont :`, choix: [r`un minimum local $-1$ en $x = -1$ et en $x = 1$, un maximum local $0$ en $x = 0$`, r`un maximum local en $x = -1$ et en $x = 1$, un minimum local en $x = 0$`, r`seulement un maximum local en $x = 0$`], bonne: 0,
+      pourquoi: [r`$f(\pm 1) = 1 - 2 = -1$ (deux creux) et $f(0) = 0$ (une bosse entre les deux).`, r`C'est l'inverse : $f(\pm 1) = -1$ est plus bas que $f(0) = 0$. Les creux sont en $\pm 1$.`, r`$f'$ s'annule aussi en $-1$ et en $1$, où $f$ vaut $-1$ : ce sont deux minima locaux.`] },
+    { id: 'ex6', notion: 'extrema', enonce: r`$f(x) = x^4 - 2x^2$ sur $[-1{,}6\,;1{,}6]$. Son maximum global est :`, choix: [r`environ $1{,}43$, atteint en $x = -1{,}6$ et en $x = 1{,}6$`, r`$0$, atteint en $x = 0$`, r`il n'y en a pas`], bonne: 0,
+      pourquoi: [r`$f(\pm 1{,}6) = 6{,}5536 - 5{,}12 \approx 1{,}43$, plus grand que $f(0) = 0$.`, r`0 est seulement un maximum local. Aux extrémités, $f(\pm 1{,}6) \approx 1{,}43 > 0$.`, r`$f$ est continue sur un intervalle fermé borné : un maximum global existe forcément (Weierstrass).`],
+      correction: [[r`Valeur au point critique « bosse ».`, r`f(0) = 0`], [r`Valeur aux extrémités.`, r`f(\pm 1{,}6) = 1{,}6^{4} - 2 \times 1{,}6^{2} = 6{,}5536 - 5{,}12 = 1{,}4336`], [r`On garde la plus grande.`, r`\text{max. global} \approx 1{,}43 \text{ en } x = \pm 1{,}6`]] },
+    { id: 'ex7', notion: 'extrema', enonce: r`$f(x) = x^4 - 2x^2$, avec $f'(x) = 4x(x-1)(x+1)$. Sur $]0\,;1[$, le signe de $f'(x)$ est :`, choix: ['négatif', 'positif', 'nul'], bonne: 0,
+      pourquoi: [r`Entre 0 et 1 : $4x > 0$, $x - 1 < 0$, $x + 1 > 0$. Le produit est négatif, $f$ descend de 0 à $-1$.`, r`Compte les facteurs négatifs : $x - 1 < 0$ est le seul. Un seul facteur négatif donne un produit négatif.`, r`$f'$ n'est nulle qu'en $-1$, $0$ et $1$. Entre 0 et 1, elle est strictement négative.`] },
+    { id: 'ex8', notion: 'extrema', enonce: r`$f(x) = 3x^2e^{-x}$ sur $\mathbb{R}$ : $f$ décroît jusqu'en 0, croît jusqu'en 2, puis décroît vers 0, et $f(x) \to +\infty$ quand $x \to -\infty$. En $x = 2$, $f$ admet :`, choix: [r`un maximum local, mais pas global`, r`un maximum global`, r`un minimum local`], bonne: 0,
+      pourquoi: [r`$f(2) = 12e^{-2} \approx 1{,}62$ est un sommet, mais $f$ prend des valeurs bien plus grandes vers $-\infty$.`, r`$f(x) \to +\infty$ en $-\infty$ : par exemple $f(-2) = 12e^{2} \approx 88{,}7$, bien plus que $1{,}62$.`, r`En 2, $f$ passe de croissante à décroissante : c'est un sommet, donc un maximum.`] },
+    { id: 'ex9', notion: 'extrema', enonce: r`Même fonction $f(x) = 3x^2e^{-x}$, mais sur l'intervalle $[0\,;+\infty[$. En $x = 2$, $f$ admet :`, choix: [r`un maximum global`, r`un maximum local, mais pas global`, r`aucun extremum`], bonne: 0,
+      pourquoi: [r`Sur $[0\,;+\infty[$, $f$ monte de 0 à $12e^{-2}$ puis redescend : c'est la plus grande valeur.`, r`Ce qui empêchait le maximum d'être global, c'était la partie $x < 0$. Sur $[0\,;+\infty[$ elle a disparu.`, r`$f'$ passe de $+$ à $-$ en 2 : il y a bien un maximum.`] },
+    { id: 'ex10', notion: 'extrema', enonce: r`$f(x) = 3x^2e^{-x}$ sur $\mathbb{R}$. En $x = 0$, $f$ admet :`, choix: [r`un minimum global, car $f(x) \ge 0 = f(0)$ pour tout $x$`, r`un minimum local, mais pas global`, r`un maximum local`], bonne: 0,
+      pourquoi: [r`$3x^2 \ge 0$ et $e^{-x} > 0$ : $f$ n'est jamais négative, et elle vaut 0 en 0.`, r`$f(x) \to 0$ en $+\infty$ mais sans jamais passer sous 0 : aucune valeur n'est plus petite que $f(0) = 0$.`, r`En 0, $f$ passe de décroissante à croissante : c'est un creux, donc un minimum.`] },
+    { id: 'exg1', notion: 'extrema', gen: () => {
+      let v0, v1, v2, v3; const x1 = entier(2, 4), x2 = entier(6, 8), max = tirer([true, false]);
+      do { v2 = entier(-9, 2); v1 = v2 + entier(3, 9); v0 = v1 - entier(2, 12); v3 = v2 + entier(2, 12); } while (v0 === v2 || v3 === v1);
+      const tab = r`$$\begin{array}{c|ccccccc} x & 0 & & ${x1} & & ${x2} & & 10 \\ \hline f(x) & ${fr(v0)} & \nearrow & ${fr(v1)} & \searrow & ${fr(v2)} & \nearrow & ${fr(v3)} \end{array}$$`;
+      const W = r`$f$ est continue sur un intervalle fermé borné : cet extremum existe forcément (Weierstrass).`;
+      if (max) return { enonce: r`Une fonction $f$ continue sur $[0\,;10]$ a le tableau de variations suivant. ${tab} Son maximum global sur $[0\,;10]$ est :`,
+        choix: [r`$${fr(v1)}$, atteint en $x = ${x1}$`, r`$${fr(v3)}$, atteint en $x = 10$`, "il n'y en a pas"], bonne: v1 > v3 ? 0 : 1,
+        pourquoi: v1 > v3
+          ? [r`Deux sommets possibles : $f(${x1}) = ${fr(v1)}$ et $f(10) = ${fr(v3)}$. Le plus grand est $${fr(v1)}$.`, r`$f(10) = ${fr(v3)}$ est plus petit que $f(${x1}) = ${fr(v1)}$.`, W]
+          : [r`$${fr(v1)}$ est seulement un maximum local : à l'extrémité, $f(10) = ${fr(v3)}$ est plus grand. Il faut aussi regarder les extrémités.`, r`Deux sommets possibles : $f(${x1}) = ${fr(v1)}$ et $f(10) = ${fr(v3)}$. Le plus grand est $${fr(v3)}$.`, W] };
+      return { enonce: r`Une fonction $f$ continue sur $[0\,;10]$ a le tableau de variations suivant. ${tab} Son minimum global sur $[0\,;10]$ est :`,
+        choix: [r`$${fr(v2)}$, atteint en $x = ${x2}$`, r`$${fr(v0)}$, atteint en $x = 0$`, "il n'y en a pas"], bonne: v2 < v0 ? 0 : 1,
+        pourquoi: v2 < v0
+          ? [r`Deux creux possibles : $f(0) = ${fr(v0)}$ et $f(${x2}) = ${fr(v2)}$. Le plus petit est $${fr(v2)}$.`, r`$f(0) = ${fr(v0)}$ est plus grand que $f(${x2}) = ${fr(v2)}$.`, W]
+          : [r`$${fr(v2)}$ est seulement un minimum local : à l'extrémité, $f(0) = ${fr(v0)}$ est plus petit. Il faut aussi regarder les extrémités.`, r`Deux creux possibles : $f(0) = ${fr(v0)}$ et $f(${x2}) = ${fr(v2)}$. Le plus petit est $${fr(v0)}$.`, W] };
+    } },
+    { id: 'exg2', notion: 'extrema', gen: () => {
+      let a, b; do { a = entier(1, 6); b = entier(-5, 9); } while (a === b || b === 0);
+      const haut = tirer([true, false]), M = haut ? 'maximum' : 'minimum', N = haut ? 'minimum' : 'maximum';
+      const tex = haut ? r`${fr(b)} - (x - ${a})^{2}` : r`(x - ${a})^{2} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+      return { enonce: r`Sur $\mathbb{R}$, la fonction $f(x) = ${tex}$ admet :`,
+        choix: [r`un ${M} global égal à $${fr(b)}$, atteint en $x = ${a}$`, r`un ${M} global égal à $${a}$, atteint en $x = ${fr(b)}$`, r`un ${N} global égal à $${fr(b)}$, atteint en $x = ${a}$`], bonne: 0,
+        pourquoi: [r`$(x - ${a})^2 \ge 0$, et il vaut 0 seulement en $x = ${a}$. Donc $f(x) ${haut ? r`\le` : r`\ge`} ${fr(b)} = f(${a})$ pour tout $x$.`,
+          r`Tu as échangé l'endroit et la valeur. Le carré s'annule en $x = ${a}$ (l'endroit), et là $f$ vaut $${fr(b)}$ (la valeur).`,
+          haut ? r`On <b>retire</b> un carré à $${fr(b)}$ : $f(x)$ ne peut que descendre sous $${fr(b)}$. C'est un maximum.` : r`On <b>ajoute</b> un carré à $${fr(b)}$ : $f(x)$ ne peut que monter au-dessus de $${fr(b)}$. C'est un minimum.`] };
+    } },
+
+    // Condition du premier ordre
+    { id: 'pr1', notion: 'ordre1', enonce: r`Si $f$ est concave et dérivable sur $I$, et si $f'(x_0) = 0$ en un point $x_0$ intérieur à $I$, alors :`, choix: [r`$x_0$ est un maximum global`, r`$x_0$ est un minimum global`, r`$x_0$ est un point d'inflexion`], bonne: 0,
+      pourquoi: [r`Proposition 5.6 : un chapeau n'a qu'un sommet, et la tangente y est horizontale.`, r`Le minimum global, c'est pour une fonction <b>convexe</b> (une coupe). Concave = chapeau = maximum.`, r`Un point d'inflexion est un changement de concavité. Or $f$ est concave sur tout $I$ : elle ne change pas de courbure.`] },
+    { id: 'pr2', notion: 'ordre1', enonce: r`Soit $f$ dérivable sur $I$ et $x_0$ un point intérieur à $I$. Si $f$ admet un extremum local en $x_0$, alors :`, choix: [r`$f'(x_0) = 0$`, r`$f''(x_0) = 0$`, r`$f(x_0) = 0$`], bonne: 0,
+      pourquoi: [r`Condition du 1er ordre (Proposition 5.5) : la tangente est horizontale.`, r`$f''(x_0) = 0$ n'a rien d'obligatoire : pour $x^2$ en 0, $f''(0) = 2$. C'est $f'$ qui s'annule.`, r`La valeur de $f$ peut être quelconque : $x^2 + 5$ a un minimum en 0 où elle vaut 5. C'est la dérivée qui s'annule.`] },
+    { id: 'pr3', notion: 'ordre1', enonce: r`$f(x) = x^3$ vérifie $f'(0) = 0$. En $x = 0$, $f$ admet :`, choix: ['aucun extremum', 'un minimum local', 'un maximum local'], bonne: 0,
+      pourquoi: [r`$x^3$ est négatif avant 0 et positif après : la courbe traverse, elle ne fait ni bosse ni creux.`, r`Juste à gauche de 0, $x^3 < 0 = f(0)$ : il y a des valeurs plus petites tout près, donc pas de minimum.`, r`Juste à droite de 0, $x^3 > 0 = f(0)$ : il y a des valeurs plus grandes tout près, donc pas de maximum.`] },
+    { id: 'pr4', notion: 'ordre1', enonce: r`$f(x) = x$ sur $[0\,;1]$ est maximale en $x = 1$, et pourtant $f'(1) = 1 \neq 0$. Pourquoi cela ne contredit-il pas la condition du 1er ordre ?`, choix: [r`parce que $x = 1$ est une extrémité, pas un point intérieur`, r`parce que $f$ n'est pas dérivable en 1`, r`parce que $f$ n'a pas de maximum sur $[0\,;1]$`], bonne: 0,
+      pourquoi: [r`La condition $f'(x_0) = 0$ ne s'applique qu'aux points intérieurs.`, r`$f(x) = x$ est dérivable partout, de dérivée 1. Le point clé : 1 est une extrémité.`, r`Elle en a un : $f(1) = 1$ est la plus grande valeur sur $[0\,;1]$.`] },
+    { id: 'pr5', notion: 'ordre1', enonce: r`Sur $]0\,;+\infty[$, la fonction $f(x) = \ln(x) - x$ admet un maximum global :`, choix: [r`égal à $-1$, atteint en $x = 1$`, r`égal à $0$, atteint en $x = 1$`, r`égal à $1$, atteint en $x = -1$`], bonne: 0,
+      pourquoi: [r`$f'(x) = \dfrac1x - 1 = 0$ en $x = 1$, $f$ est concave, et $f(1) = 0 - 1 = -1$.`, r`$\ln(1) = 0$, mais il reste le $-x$ : $f(1) = \ln(1) - 1 = -1$.`, r`$x = -1$ n'est pas dans le domaine ($\ln$ exige $x > 0$). Le point critique est $x = 1$ et $f(1) = -1$.`],
+      correction: [[r`Dérivée et point critique.`, r`f'(x) = \dfrac{1}{x} - 1 = 0 \iff x = 1`], [r`$f$ est strictement concave.`, r`f''(x) = -\dfrac{1}{x^{2}} < 0`], [r`Maximum global en 1 (Proposition 5.6).`, r`f(1) = \ln(1) - 1 = -1`]] },
+    { id: 'pr6', notion: 'ordre1', enonce: r`Pour $U(x) = \ln(x) - e^{x-1}$, la dérivée en 1 vaut :`, choix: [r`$U'(1) = 0$`, r`$U'(1) = 1$`, r`$U'(1) = 1 - e$`], bonne: 0,
+      pourquoi: [r`$U'(x) = \dfrac1x - e^{x-1}$, donc $U'(1) = 1 - e^{0} = 1 - 1 = 0$.`, r`Tu as pris $e^{0} = 0$. Or $e^{0} = 1$ : $U'(1) = 1 - 1 = 0$.`, r`L'exposant est $x - 1$ : en $x = 1$ il vaut 0, et $e^{0} = 1$, pas $e$.`] },
+    { id: 'pr7', notion: 'ordre1', enonce: r`$U(x) = \ln(x) - e^{x-1}$ est strictement concave sur $]0\,;+\infty[$ et $U'(1) = 0$. On en déduit que :`, choix: [r`$U$ admet un unique maximum global en $x = 1$, de valeur $-1$`, r`$U$ admet un minimum global en $x = 1$, de valeur $-1$`, r`on ne peut rien dire sans comparer avec d'autres points`], bonne: 0,
+      pourquoi: [r`Proposition 5.6, et $U(1) = \ln(1) - e^{0} = 0 - 1 = -1$.`, r`Concave veut dire chapeau : le point critique est un sommet, donc un maximum.`, r`C'est tout l'intérêt de la concavité : un seul point critique suffit, aucune comparaison n'est nécessaire.`] },
+    { id: 'pr8', notion: 'ordre1', enonce: r`Les points critiques de $f(x) = x^3 - 3x$ sont :`, choix: [r`$x = -1$ et $x = 1$`, r`$x = 0$, $x = -\sqrt{3}$ et $x = \sqrt{3}$`, r`$x = 1$ seulement`], bonne: 0,
+      pourquoi: [r`$f'(x) = 3x^2 - 3 = 3(x-1)(x+1)$.`, r`Ce sont les solutions de $f(x) = 0$ (là où la courbe coupe l'axe). Les points critiques sont les solutions de $f'(x) = 0$.`, r`$x^2 = 1$ a deux solutions : $1$ et $-1$.`] },
+    { id: 'pr9', notion: 'ordre1', enonce: r`Sur $\mathbb{R}$, la fonction $g(x) = \dfrac{1}{2}x^2 - 3x + 5$ admet :`, choix: [r`un minimum global égal à $\dfrac12$, atteint en $x = 3$`, r`un maximum global égal à $\dfrac12$, atteint en $x = 3$`, r`un minimum global égal à $5$, atteint en $x = 0$`], bonne: 0,
+      pourquoi: [r`$g'(x) = x - 3 = 0$ en 3, $g''(x) = 1 > 0$ donc $g$ est convexe : minimum global.`, r`$g''(x) = 1 > 0$ : $g$ est convexe, c'est une coupe. Le point critique est un minimum.`, r`$g'(0) = -3 \neq 0$ : 0 n'est pas un point critique. Et $g(3) = \dfrac12 < 5$.`],
+      correction: [[r`Point critique.`, r`g'(x) = x - 3 = 0 \iff x = 3`], [r`Convexité.`, r`g''(x) = 1 > 0`], [r`Minimum global (Proposition 5.6).`, r`g(3) = \dfrac{9}{2} - 9 + 5 = \dfrac{1}{2}`]] },
+    { id: 'pr10', notion: 'ordre1', enonce: r`Sur $\mathbb{R}$, la fonction $h(x) = -5x^2 + 90x - 72$ admet :`, choix: [r`un maximum global égal à $333$, atteint en $x = 9$`, r`un minimum global égal à $333$, atteint en $x = 9$`, r`un maximum global égal à $-72$, atteint en $x = 18$`], bonne: 0,
+      pourquoi: [r`$h'(x) = -10x + 90 = 0$ en 9, $h''(x) = -10 < 0$ : concave, maximum global $h(9) = 333$.`, r`$h''(x) = -10 < 0$ : $h$ est concave, c'est un chapeau. Le point critique est un maximum.`, r`Tu as résolu $-5x + 90 = 0$. La dérivée de $-5x^2$ est $-10x$ : $-10x + 90 = 0$ donne $x = 9$, et $h(9) = 333$ est bien plus grand que $h(18) = -72$.`],
+      correction: [[r`Point critique.`, r`h'(x) = -10x + 90 = 0 \iff x = 9`], [r`Concavité.`, r`h''(x) = -10 < 0`], [r`Maximum global.`, r`h(9) = -405 + 810 - 72 = 333`]] },
+    { id: 'pr11', notion: 'ordre1', enonce: r`Si $f$ est convexe et dérivable sur $I$ et si $f'(x_0) = 0$ en un point intérieur $x_0$, alors $f$ admet en $x_0$ :`, choix: ['un minimum global', 'un maximum global', 'un minimum local, mais pas forcément global'], bonne: 0,
+      pourquoi: [r`Proposition 5.6 : une coupe n'a qu'un fond.`, r`Le maximum global, c'est pour une fonction concave. Convexe = coupe = minimum.`, r`Avec la convexité sur tout $I$, on a mieux que local : le minimum est global.`] },
+    { id: 'pr12', notion: 'ordre1', enonce: r`Un point $x_0$ intérieur à $I$ où $f'(x_0) = 0$ est :`, choix: [r`un candidat : il peut être un extremum, ou pas`, r`forcément un extremum local`, r`forcément un extremum global`], bonne: 0,
+      pourquoi: [r`La réciproque de la condition du 1er ordre est fausse : il faut encore vérifier.`, r`Contre-exemple : $x^3$ en 0. La tangente est horizontale, sans bosse ni creux.`, r`Même un vrai extremum local n'est pas toujours global, et un point critique n'est même pas toujours un extremum ($x^3$ en 0).`] },
+    { id: 'prg1', notion: 'ordre1', gen: () => {
+      const cave = tirer([true, false]), a = entier(1, 5), xs = entier(1, 9), c = entier(-9, 9), A = cave ? -a : a, B = -2 * A * xs;
+      const d = poly([[2 * A, 1], [B, 0]]);
+      return { enonce: r`La fonction $f(x) = ${poly([[A, 2], [B, 1], [c, 0]])}$ est ${cave ? 'concave' : 'convexe'} sur $\mathbb{R}$. Son ${cave ? 'maximum' : 'minimum'} global est atteint en :`,
+        choix: [`$x = ${xs}$`, `$x = ${2 * xs}$`, `$x = ${-xs}$`], bonne: 0,
+        pourquoi: [r`$f'(x) = ${d} = 0$ donne $x = ${xs}$, et $f$ est ${cave ? 'concave' : 'convexe'}.`,
+          r`Tu as oublié le 2 en dérivant $x^2$ : la dérivée de $${poly([[A, 2]])}$ est $${poly([[2 * A, 1]])}$.`,
+          r`Erreur de signe en résolvant $${d} = 0$ : on trouve $x = ${xs}$.`],
+        correction: [[r`On dérive.`, r`f'(x) = ${d}`], [r`Point critique.`, r`${d} = 0 \iff x = \dfrac{${Math.abs(B)}}{${Math.abs(2 * A)}} = ${xs}`], [r`$f''(x) = ${2 * A}$ est ${cave ? 'négative : $f$ est concave, le point critique est le maximum global' : 'positive : $f$ est convexe, le point critique est le minimum global'} (Proposition 5.6).`, r`f(${xs}) = ${fr(A * xs * xs + B * xs + c)}`]] };
+    } },
+    { id: 'prg2', notion: 'ordre1', gen: () => {
+      const [c, x] = tirer([['2', r`\dfrac{1}{2}`], ['4', r`\dfrac{1}{4}`], ['5', r`\dfrac{1}{5}`], ['0{,}5', '2'], ['0{,}25', '4'], ['0{,}2', '5'], ['0{,}1', '10']]);
+      return { enonce: r`Sur $]0\,;+\infty[$, la fonction $f(x) = \ln(x) - ${c}\,x$ est concave. Son maximum global est atteint en :`,
+        choix: [`$x = ${x}$`, `$x = ${c}$`, `$x = 1$`], bonne: 0,
+        pourquoi: [r`$f'(x) = \dfrac1x - ${c} = 0$ donne $\dfrac1x = ${c}$, soit $x = ${x}$.`,
+          r`$\dfrac1x = ${c}$ donne $x = \dfrac{1}{${c}}$ : il faut prendre l'inverse.`,
+          r`$x = 1$ est la réponse pour $\ln(x) - x$. Ici le coefficient est ${c.replace('{,}', ',')} : $\dfrac1x = ${c}$.`],
+        correction: [[r`On dérive.`, r`f'(x) = \dfrac{1}{x} - ${c}`], [r`Point critique.`, r`\dfrac{1}{x} = ${c} \iff x = ${x}`], [r`$f$ est concave : c'est le maximum global (Proposition 5.6).`, r`f''(x) = -\dfrac{1}{x^{2}} < 0`]] };
+    } },
+    { id: 'prg3', notion: 'ordre1', gen: () => {
+      const k = tirer([4, 9, 16, 25]), s = Math.sqrt(k);
+      return { enonce: r`Les points critiques de $f(x) = x^{3} - ${3 * k}x$ sont :`,
+        choix: [`$x = -${s}$ et $x = ${s}$`, `$x = -${k}$ et $x = ${k}$`, `$x = ${s}$ seulement`], bonne: 0,
+        pourquoi: [r`$f'(x) = 3x^2 - ${3 * k} = 0$ donne $x^2 = ${k}$.`,
+          r`$x^2 = ${k}$ ne donne pas $x = \pm ${k}$ : il faut prendre la racine carrée, $x = \pm ${s}$.`,
+          r`$x^2 = ${k}$ a deux solutions : ${s} et $-${s}$. N'oublie pas la solution négative.`],
+        correction: [[r`On dérive.`, r`f'(x) = 3x^{2} - ${3 * k}`], [r`On résout.`, r`3x^{2} = ${3 * k} \iff x^{2} = ${k}`], [r`Deux solutions.`, r`x = -${s} \text{ ou } x = ${s}`]] };
+    } },
+
+    // Condition du second ordre
+    { id: 'se1', notion: 'ordre2', enonce: r`Si $f$ est deux fois dérivable, $f'(a) = 0$ et $f''(a) < 0$, alors :`, choix: [r`$f$ admet un maximum local strict en $a$`, r`$f$ admet un minimum local strict en $a$`, 'on ne peut pas conclure'], bonne: 0,
+      pourquoi: [r`Proposition 5.8 : tangente horizontale et courbe en chapeau, on est au sommet.`, r`$f'' < 0$ veut dire concave (chapeau) : le point critique est en haut. Le minimum, c'est avec $f''(a) > 0$.`, r`On ne peut pas conclure seulement si $f''(a) = 0$. Ici $f''(a) < 0$ suffit.`] },
+    { id: 'se2', notion: 'ordre2', enonce: r`Si $f$ est deux fois dérivable, $f'(a) = 0$ et $f''(a) > 0$, alors :`, choix: [r`$f$ admet un minimum local strict en $a$`, r`$f$ admet un maximum local strict en $a$`, r`$a$ est un point d'inflexion`], bonne: 0,
+      pourquoi: [r`Tangente horizontale et courbe en coupe : on est au fond.`, r`$f'' > 0$ veut dire convexe (coupe) : le point critique est en bas, c'est un minimum.`, r`Un point d'inflexion demande que $f''$ change de signe, donc s'annule. Ici $f''(a) > 0$.`] },
+    { id: 'se3', notion: 'ordre2', enonce: r`Si $f'(x_0) = 0$ et $f''(x_0) = 0$, alors :`, choix: ['on ne peut pas conclure', r`$f$ n'a pas d'extremum en $x_0$`, r`$f$ a forcément un extremum en $x_0$`], bonne: 0,
+      pourquoi: [r`$x^4$ a un minimum en 0, $-x^4$ un maximum, $x^3$ rien : les trois cas existent.`, r`Pas forcément : $x^4$ vérifie $f'(0) = f''(0) = 0$ et a bien un minimum en 0.`, r`Pas forcément : $x^3$ vérifie $f'(0) = f''(0) = 0$ et n'a aucun extremum en 0.`] },
+    { id: 'se4', notion: 'ordre2', enonce: r`Soit $f$ deux fois dérivable sur $\mathbb{R}$. Parmi ces affirmations, laquelle est vraie ?`, choix: [r`Si $f'(0) = 0$ et $f''(0) > 0$, alors $f$ admet un minimum local strict en 0.`, r`Si $f$ admet un minimum local strict en 0, alors $f'(0) = 0$ et $f''(0) > 0$.`, r`Si $f'(0) = 0$ et $f''(0) = 0$, alors $f$ n'admet pas d'extremum en 0.`], bonne: 0,
+      pourquoi: [r`C'est la condition suffisante du 2e ordre (Proposition 5.8).`, r`Faux : $x^4$ a un minimum local strict en 0 avec $f''(0) = 0$. On sait seulement que $f''(0) \ge 0$ (condition nécessaire).`, r`Faux : $x^4$ vérifie $f'(0) = f''(0) = 0$ et admet un minimum en 0.`] },
+    { id: 'se5', notion: 'ordre2', enonce: r`Pour $f(x) = x^3 - 3x$, on a $f'(x) = 3x^2 - 3$ et $f''(x) = 6x$. En $x = 1$ :`, choix: [r`$f''(1) = 6 > 0$ : minimum local strict`, r`$f''(1) = 6 > 0$ : maximum local strict`, r`$f''(1) = 0$ : on ne peut pas conclure`], bonne: 0,
+      pourquoi: [r`$f'(1) = 0$ et $f''(1) = 6 > 0$ : coupe, donc minimum. Sa valeur est $f(1) = -2$.`, r`Le signe est bon mais la conclusion est inversée : $f'' > 0$ donne un <b>minimum</b>.`, r`$f''(1) = 6 \times 1 = 6$, pas 0. C'est $f'(1)$ qui vaut 0.`] },
+    { id: 'se6', notion: 'ordre2', enonce: r`$f(x) = 2x^3 - 3x^2 - 12x + 6$ a pour dérivée $f'(x) = 6(x-2)(x+1)$. Elle admet :`, choix: [r`un maximum local en $x = -1$ (valeur 13) et un minimum local en $x = 2$ (valeur $-14$)`, r`un minimum local en $x = -1$ (valeur 13) et un maximum local en $x = 2$ (valeur $-14$)`, r`un maximum local en $x = \dfrac12$`], bonne: 0,
+      pourquoi: [r`$f''(x) = 12x - 6$ : $f''(-1) = -18 < 0$ (maximum) et $f''(2) = 18 > 0$ (minimum).`, r`Regarde le signe de $f''$ : $f''(-1) = -18 < 0$ donne un maximum, $f''(2) = 18 > 0$ un minimum.`, r`$x = \dfrac12$ annule $f''$, pas $f'$ : c'est le point d'inflexion, pas un extremum.`],
+      correction: [[r`Points critiques.`, r`f'(x) = 6(x-2)(x+1) = 0 \iff x = -1 \text{ ou } x = 2`], [r`Dérivée seconde.`, r`f''(x) = 12x - 6`], [r`Signe aux points critiques.`, r`f''(-1) = -18 < 0 \qquad f''(2) = 18 > 0`], [r`Valeurs.`, r`f(-1) = 13 \qquad f(2) = -14`]] },
+    { id: 'se7', notion: 'ordre2', enonce: r`Pour $g(x) = \dfrac{1}{3}x^3 - 2x^2 + 3x + 1$, on a $g'(x) = (x-1)(x-3)$ et $g''(x) = 2x - 4$. Le maximum local de $g$ vaut :`, choix: [r`$\dfrac{7}{3}$, atteint en $x = 1$`, r`$1$, atteint en $x = 3$`, r`$-2$, atteint en $x = 1$`], bonne: 0,
+      pourquoi: [r`$g''(1) = -2 < 0$ : maximum local en 1, et $g(1) = \dfrac13 - 2 + 3 + 1 = \dfrac73$.`, r`$g''(3) = 2 > 0$ : en 3, c'est un minimum local (de valeur 1).`, r`$-2$ est la valeur de $g''(1)$, pas celle de $g(1)$. Le maximum vaut $g(1) = \dfrac73$.`],
+      correction: [[r`Points critiques.`, r`g'(x) = (x-1)(x-3) = 0 \iff x = 1 \text{ ou } x = 3`], [r`Signe de $g''$.`, r`g''(1) = -2 < 0 \qquad g''(3) = 2 > 0`], [r`Maximum local en 1, minimum local en 3.`, r`g(1) = \dfrac{1}{3} - 2 + 3 + 1 = \dfrac{7}{3} \qquad g(3) = 9 - 18 + 9 + 1 = 1`]] },
+    { id: 'se8', notion: 'ordre2', enonce: r`La fonction $f(x) = 2x^3 - 3x^2 - 12x + 6$ admet-elle des extrema globaux sur $\mathbb{R}$ ?`, choix: [r`Non : $f(x) \to -\infty$ en $-\infty$ et $f(x) \to +\infty$ en $+\infty$`, r`Oui : un maximum global 13 et un minimum global $-14$`, r`Oui : seulement un maximum global, égal à 13`], bonne: 0,
+      pourquoi: [r`$f$ prend des valeurs aussi grandes et aussi petites qu'on veut : ni plafond ni plancher.`, r`13 et $-14$ sont des extrema <b>locaux</b>. Par exemple $f(4) = 38 > 13$ et $f(-3) = -39 < -14$.`, r`13 n'est qu'un maximum local : $f(4) = 128 - 48 - 48 + 6 = 38 > 13$.`] },
+    { id: 'se9', notion: 'ordre2', enonce: r`Si $f$ (deux fois dérivable) admet un maximum local en un point intérieur $x_0$, alors nécessairement :`, choix: [r`$f'(x_0) = 0$ et $f''(x_0) \le 0$`, r`$f'(x_0) = 0$ et $f''(x_0) < 0$`, r`$f''(x_0) = 0$`], bonne: 0,
+      pourquoi: [r`Condition nécessaire du 2e ordre (Proposition 5.7), avec une inégalité large.`, r`L'inégalité stricte n'est pas obligatoire : $-x^4$ a un maximum en 0 avec $f''(0) = 0$.`, r`Pas du tout obligatoire : $-x^2$ a un maximum en 0 avec $f''(0) = -2$.`] },
+    { id: 'se10', notion: 'ordre2', enonce: r`$f(x) = 2x^4$ vérifie $f'(0) = 0$ et $f''(0) = 0$, avec $f''(x) = 24x^2$. Que peut-on dire ?`, choix: [r`$f$ admet un minimum global en 0, car $f'' \ge 0$ partout : $f$ est convexe`, r`on ne peut rien conclure, puisque $f''(0) = 0$`, r`$f$ n'a pas d'extremum en 0`], bonne: 0,
+      pourquoi: [r`Le test local ne conclut pas, mais $f$ est convexe sur tout $\mathbb{R}$ : le point critique 0 est un minimum global (Proposition 5.6).`, r`Le test <b>au point</b> ne conclut pas, c'est vrai. Mais on a une autre arme : $f''(x) = 24x^2 \ge 0$ partout, donc $f$ est convexe.`, r`$2x^4 \ge 0 = f(0)$ pour tout $x$ : 0 est bien un minimum.`] },
+    { id: 'seg1', notion: 'ordre2', gen: () => {
+      let p, q; do { p = entier(-3, 4); q = entier(-2, 5); } while (p >= q);
+      const c = entier(-5, 5), min = tirer([true, false]), mil = (p + q) / 2, d2f = poly([[12, 1], [-6 * (p + q), 0]]);
+      const pMax = r`En $x = ${p}$ : $f''(${p}) = ${6 * (p - q)} < 0$, c'est un maximum local.`, pMin = r`En $x = ${q}$ : $f''(${q}) = ${6 * (q - p)} > 0$, c'est un minimum local.`;
+      return { enonce: r`La fonction $f(x) = ${poly([[2, 3], [-3 * (p + q), 2], [6 * p * q, 1], [c, 0]])}$ admet un ${min ? 'minimum' : 'maximum'} local en :`,
+        choix: [`$x = ${q}$`, `$x = ${p}$`, `$x = ${fr(mil)}$`], bonne: min ? 0 : 1,
+        pourquoi: [pMin, pMax, r`$x = ${fr(mil)}$ annule $f''$, pas $f'$ : c'est le point d'inflexion, pas un extremum.`],
+        correction: [[r`On dérive et on factorise.`, r`f'(x) = ${poly([[6, 2], [-6 * (p + q), 1], [6 * p * q, 0]])} = 6${p === 0 ? 'x' : `(${moins(p)})`}${q === 0 ? 'x' : `(${moins(q)})`}`], [r`Points critiques.`, r`x = ${p} \text{ ou } x = ${q}`], [r`Dérivée seconde.`, r`f''(x) = ${d2f}`],
+          [r`Son signe aux points critiques : maximum local en ${nb(p)}, minimum local en ${nb(q)}.`, r`f''(${p}) = ${6 * (p - q)} < 0 \qquad f''(${q}) = ${6 * (q - p)} > 0`]] };
+    } },
+    { id: 'seg2', notion: 'ordre2', gen: () => {
+      const a = entier(-4, 6), cas = tirer([0, 1, 2]), v = cas === 2 ? 0 : (cas === 0 ? -1 : 1) * entier(1, 9);
+      return { enonce: r`Soit $f$ deux fois dérivable sur $\mathbb{R}$, avec $f'(${a}) = 0$ et $f''(${a}) = ${v}$. Alors :`,
+        choix: [r`$f$ admet un maximum local strict en $x = ${a}$`, r`$f$ admet un minimum local strict en $x = ${a}$`, 'on ne peut pas conclure'], bonne: cas,
+        pourquoi: [cas === 0 ? r`$f''(${a}) < 0$ : chapeau, le point critique est un sommet.` : cas === 1 ? r`$f''(${a}) = ${v}$ est positive : la courbe est en coupe, le point critique est en bas. C'est un minimum.` : r`Il faudrait $f''(${a}) < 0$. Avec $f''(${a}) = 0$, le test ne dit rien (pense à $x^3$ en 0).`,
+          cas === 1 ? r`$f''(${a}) > 0$ : coupe, le point critique est au fond.` : cas === 0 ? r`$f''(${a}) = ${v}$ est négative : la courbe est en chapeau, le point critique est en haut. C'est un maximum.` : r`Il faudrait $f''(${a}) > 0$. Avec $f''(${a}) = 0$, le test ne dit rien (pense à $x^3$ en 0).`,
+          cas === 2 ? r`$f' = f'' = 0$ : $x^4$, $-x^4$ et $x^3$ montrent que tout est possible.` : r`On ne peut pas conclure seulement quand $f''(${a}) = 0$. Ici $f''(${a}) = ${v} \neq 0$ : la condition suffisante du 2e ordre s'applique.`] };
+    } },
+    { id: 'seg3', notion: 'ordre2', gen: () => {
+      const k = entier(2, 6), k2 = k * k;
+      return { enonce: r`Sur $]0\,;+\infty[$, la fonction $f(x) = x + \dfrac{${k2}}{x}$ admet un minimum local. Sa valeur est :`,
+        choix: [`$${2 * k}$`, `$${k}$`, `$${k2 + 1}$`], bonne: 0,
+        pourquoi: [r`Point critique $x = ${k}$, et $f(${k}) = ${k} + \dfrac{${k2}}{${k}} = ${2 * k}$.`,
+          r`${k} est l'endroit où le minimum est atteint, pas sa valeur. Il faut calculer $f(${k}) = ${k} + ${k} = ${2 * k}$.`,
+          r`C'est $f(1) = 1 + ${k2}$. Mais $f'(1) = 1 - ${k2} \neq 0$ : 1 n'est pas un point critique.`],
+        correction: [[r`On dérive.`, r`f'(x) = 1 - \dfrac{${k2}}{x^{2}}`], [r`Point critique (on garde la solution positive).`, r`x^{2} = ${k2} \iff x = ${k}`], [r`Dérivée seconde positive : minimum local.`, r`f''(x) = \dfrac{${2 * k2}}{x^{3}} > 0`], [r`Valeur du minimum.`, r`f(${k}) = ${k} + \dfrac{${k2}}{${k}} = ${2 * k}`]] };
+    } },
+
+    // Extremum global sur un intervalle
+    { id: 'gl1', notion: 'global', enonce: r`Une fonction continue sur $[a\,;b]$ :`, choix: ['admet toujours un maximum et un minimum globaux', "peut n'avoir aucun extremum global", 'admet un maximum mais pas forcément de minimum'], bonne: 0,
+      pourquoi: [r`C'est le théorème de Weierstrass (Proposition 5.9).`, r`Cela peut arriver sur un intervalle ouvert ou non borné, mais pas sur un intervalle fermé borné $[a\,;b]$ avec $f$ continue.`, r`Weierstrass garantit les deux : le maximum <b>et</b> le minimum.`] },
+    { id: 'gl2', notion: 'global', enonce: r`Le maximum global d'une fonction dérivable sur $[a\,;b]$ est atteint :`, choix: [r`uniquement là où $f' = 0$`, r`là où $f' = 0$ ou en une extrémité de l'intervalle`, 'toujours en une extrémité'], bonne: 1,
+      pourquoi: [r`Tu oublies les extrémités : $f(x) = x$ sur $[0\,;1]$ est maximale en 1, où $f'(1) = 1$.`, r`Candidats de type 1 (points intérieurs où $f' = 0$) et de type 2 (extrémités).`, r`Pas toujours : $2 - x^2$ sur $[-3\,;5]$ est maximale en 0, un point intérieur.`] },
+    { id: 'gl3', notion: 'global', enonce: r`Parmi ces affirmations, laquelle est vraie ?`, choix: [r`Une fonction continue sur un intervalle fermé borné $[a\,;b]$ admet toujours un maximum global.`, r`Une fonction dérivable et strictement convexe sur $\mathbb{R}$ admet toujours un minimum global.`, r`Une fonction continue sur $]a\,;b[$ admet toujours un maximum global.`], bonne: 0,
+      pourquoi: [r`C'est le théorème de Weierstrass.`, r`Faux : $e^x$ est strictement convexe sur $\mathbb{R}$ et n'a pas de minimum (elle s'approche de 0 sans l'atteindre).`, r`Faux : $f(x) = x$ sur $]0\,;1[$ s'approche de 1 sans l'atteindre. L'intervalle doit être fermé.`] },
+    { id: 'gl4', notion: 'global', enonce: r`Sur l'intervalle ouvert $]0\,;1[$, la fonction $f(x) = x$ :`, choix: [r`n'a ni maximum ni minimum global`, r`a pour maximum 1 et pour minimum 0`, r`a un maximum égal à 1 mais pas de minimum`], bonne: 0,
+      pourquoi: [r`Elle s'approche de 0 et de 1 sans jamais les atteindre : 0 et 1 ne sont pas dans l'intervalle.`, r`0 et 1 ne font pas partie de $]0\,;1[$ : $f$ ne prend jamais ces valeurs.`, r`1 n'est pas atteint non plus : il faudrait $x = 1$, qui est exclu.`] },
+    { id: 'gl5', notion: 'global', enonce: r`Sur $[1\,;+\infty[$, la fonction $f(x) = 2 - \dfrac{1}{x}$ :`, choix: [r`n'a pas de maximum global : $f(x) < 2$ toujours, et 2 n'est jamais atteint`, r`a un maximum global égal à 2`, r`a un maximum global égal à 1`], bonne: 0,
+      pourquoi: [r`Elle est majorée par 2 et s'en approche, mais la borne n'est pas atteinte.`, r`Il faudrait un $x$ tel que $\dfrac1x = 0$ : il n'y en a pas. 2 est une limite, pas une valeur prise.`, r`$f(1) = 1$ est la plus <b>petite</b> valeur ($f$ est croissante) : c'est le minimum global.`] },
+    { id: 'gl6', notion: 'global', enonce: r`Sur $[-2\,;2]$, le maximum global de $f(x) = x^3 - 3x$ est :`, choix: [r`$2$, atteint en $x = -1$ et en $x = 2$`, r`$2$, atteint seulement en $x = -1$`, r`$14$, atteint en $x = 2$`], bonne: 0,
+      pourquoi: [r`$f(-1) = 2$ et $f(2) = 8 - 6 = 2$ : la plus grande valeur est atteinte deux fois.`, r`Tu as oublié l'extrémité : $f(2) = 8 - 6 = 2$ aussi.`, r`$f(2) = 2^3 - 3 \times 2 = 8 - 6 = 2$, pas $8 + 6$.`],
+      correction: [[r`Type 1 : points critiques intérieurs.`, r`f'(x) = 3(x-1)(x+1) = 0 \iff x = -1 \text{ ou } x = 1`], [r`Type 2 : extrémités.`, r`x = -2 \text{ et } x = 2`], [r`Valeurs aux candidats.`, r`f(-2) = -2 \qquad f(-1) = 2 \qquad f(1) = -2 \qquad f(2) = 2`], [r`La plus grande.`, r`\text{max. global } 2 \text{ en } x = -1 \text{ et } x = 2`]] },
+    { id: 'gl7', notion: 'global', enonce: r`Sur $[-1\,;3]$, le maximum global de $f(x) = x^4 - 8x^2 + 3$ est :`, choix: [r`$12$, atteint en $x = 3$`, r`$3$, atteint en $x = 0$`, r`$-4$, atteint en $x = -1$`], bonne: 0,
+      pourquoi: [r`$f(3) = 81 - 72 + 3 = 12$, la plus grande des valeurs aux candidats.`, r`3 est le seul maximum local intérieur, mais l'extrémité fait mieux : $f(3) = 12$. Il faut toujours tester les extrémités.`, r`$f(-1) = -4$ est plus petit que $f(0) = 3$ et que $f(3) = 12$.`],
+      correction: [[r`Type 1 : points critiques. $-2$ est hors de l'intervalle.`, r`f'(x) = 4x(x-2)(x+2) = 0 \;\Rightarrow\; x = 0 \text{ ou } x = 2`], [r`Type 2 : extrémités.`, r`x = -1 \text{ et } x = 3`], [r`Valeurs.`, r`f(-1) = -4 \qquad f(0) = 3 \qquad f(2) = -13 \qquad f(3) = 12`], [r`La plus grande.`, r`\text{max. global } 12 \text{ en } x = 3`]] },
+    { id: 'gl8', notion: 'global', enonce: r`Sur $[-1\,;3]$, le minimum global de $f(x) = x^4 - 8x^2 + 3$ est :`, choix: [r`$-13$, atteint en $x = 2$`, r`$-13$, atteint en $x = -2$ et en $x = 2$`, r`$-4$, atteint en $x = -1$`], bonne: 0,
+      pourquoi: [r`$f(2) = 16 - 32 + 3 = -13$, la plus petite des valeurs aux candidats.`, r`$x = -2$ annule bien $f'$, mais il n'est pas dans $[-1\,;3]$ : ce n'est pas un candidat.`, r`$f(-1) = -4$ est plus grand que $f(2) = -13$.`] },
+    { id: 'gl9', notion: 'global', enonce: r`Lequel de ces points n'est <b>pas</b> un point candidat pour un extremum global de $f$ sur $I$ ?`, choix: [r`un point intérieur où $f''(x) = 0$ mais $f'(x) \neq 0$`, r`une extrémité de $I$ qui appartient à $I$`, r`un point intérieur où $f$ n'est pas dérivable`], bonne: 0,
+      pourquoi: [r`Les candidats de type 1 sont définis par $f'(x) = 0$, pas par $f''(x) = 0$.`, r`C'est un candidat de type 2.`, r`C'est un candidat de type 3.`] },
+    { id: 'gl10', notion: 'global', enonce: r`Soit $f(x) = 3x^2 - x^3$, avec $f'(x) = 3x(2 - x)$. Sur $[1\,;3]$, ses extrema globaux sont :`, choix: [r`maximum $4$ en $x = 2$, minimum $0$ en $x = 3$`, r`maximum $4$ en $x = 2$, minimum $0$ en $x = 0$`, r`maximum $4$ en $x = 2$, minimum $2$ en $x = 1$`], bonne: 0,
+      pourquoi: [r`Candidats : 1, 2 et 3, avec $f(1) = 2$, $f(2) = 4$, $f(3) = 0$.`, r`$x = 0$ n'est pas dans $[1\,;3]$ : ce n'est pas un candidat ici.`, r`Tu as oublié l'autre extrémité : $f(3) = 27 - 27 = 0$, plus petit que $f(1) = 2$.`],
+      correction: [[r`Points critiques : 0 et 2. Seul 2 est intérieur à $[1\,;3]$.`, r`f'(x) = 3x(2-x) = 0 \iff x = 0 \text{ ou } x = 2`], [r`Valeurs aux candidats 1, 2, 3.`, r`f(1) = 3 - 1 = 2 \qquad f(2) = 12 - 8 = 4 \qquad f(3) = 27 - 27 = 0`], [r`On compare.`, r`\text{max. } 4 \text{ en } x = 2 \qquad \text{min. } 0 \text{ en } x = 3`]] },
+    { id: 'gl11', notion: 'global', enonce: r`Soit $f(x) = 3x^2 - x^3$. Sur l'intervalle $]-2\,;3]$, la fonction $f$ admet :`, choix: [r`un minimum global ($0$, en $x = 0$ et $x = 3$) mais pas de maximum global`, r`un maximum global égal à $20$, atteint en $x = -2$`, r`un maximum global égal à $4$, atteint en $x = 2$`], bonne: 0,
+      pourquoi: [r`Près de $-2$, $f$ s'approche de 20 sans l'atteindre : pas de maximum. Et $f(x) = x^2(3-x) \ge 0$ sur l'intervalle.`, r`$-2$ n'appartient pas à $]-2\,;3]$ : la valeur 20 n'est jamais atteinte.`, r`4 est un maximum local. Mais $f(-1{,}9) \approx 17{,}7 > 4$ : près de $-2$, $f$ fait beaucoup mieux.`],
+      correction: [[r`Candidats dans $]-2\,;3]$ : les points critiques 0 et 2, et l'extrémité 3.`, r`f(0) = 0 \qquad f(2) = 4 \qquad f(3) = 0`], [r`La borne ouverte : $f$ s'approche de 20, sans l'atteindre.`, r`\lim_{x \to -2^{+}} f(x) = 12 + 8 = 20`], [r`20 dépasse 4 et n'est pas atteint : pas de maximum global.`, ''], [r`$f(x) = x^2(3 - x) \ge 0$ pour $x \le 3$ : le minimum global est 0.`, r`\text{min. global } 0 \text{ en } x = 0 \text{ et } x = 3`]] },
+    { id: 'gl12', notion: 'global', enonce: r`Sur $[-1\,;\sqrt{5}]$, le maximum global de $g(x) = x^5 - 5x^3$ est :`, choix: [r`$4$, atteint en $x = -1$`, r`$0$, atteint en $x = 0$ et en $x = \sqrt{5}$`, r`$6\sqrt{3}$, atteint en $x = -\sqrt{3}$`], bonne: 0,
+      pourquoi: [r`$g(-1) = -1 + 5 = 4$, la plus grande valeur aux candidats $-1$, $0$, $\sqrt{3}$, $\sqrt{5}$.`, r`$g(0) = g(\sqrt5) = 0$, mais l'extrémité gauche fait mieux : $g(-1) = 4$.`, r`$-\sqrt{3} \approx -1{,}73$ n'est pas dans $[-1\,;\sqrt5]$ : ce n'est pas un candidat.`],
+      correction: [[r`On dérive et on factorise.`, r`g'(x) = 5x^{4} - 15x^{2} = 5x^{2}(x^{2} - 3)`], [r`Points critiques : $0$ et $\pm\sqrt3$. Seuls $0$ et $\sqrt3$ sont intérieurs à l'intervalle.`, r`x = 0 \text{ et } x = \sqrt{3}`], [r`Valeurs aux candidats.`, r`g(-1) = 4 \qquad g(0) = 0 \qquad g(\sqrt3) = 9\sqrt3 - 15\sqrt3 = -6\sqrt3 \qquad g(\sqrt5) = 0`], [r`On compare ($-6\sqrt3 \approx -10{,}39$).`, r`\text{max. global } 4 \text{ en } x = -1 \qquad \text{min. global } -6\sqrt3 \text{ en } x = \sqrt3`]] },
+    { id: 'gl13', notion: 'global', enonce: r`Soit $g(x) = \dfrac{1}{3}x^3 - 2x^2 + 3x + 1$, avec $g'(x) = (x-1)(x-3)$. Sur $[0\,;4]$, son maximum global est :`, choix: [r`$\dfrac{7}{3}$, atteint en $x = 1$ et en $x = 4$`, r`$\dfrac{7}{3}$, atteint seulement en $x = 1$`, r`$1$, atteint en $x = 0$ et en $x = 3$`], bonne: 0,
+      pourquoi: [r`$g(1) = \dfrac73$ et $g(4) = \dfrac{64}{3} - 32 + 12 + 1 = \dfrac73$ : la même valeur, atteinte deux fois.`, r`Calcule aussi l'extrémité : $g(4) = \dfrac{64}{3} - 19 = \dfrac73$.`, r`1 est la plus <b>petite</b> valeur : c'est le minimum global, atteint en 0 et en 3.`],
+      correction: [[r`Candidats : les points critiques 1 et 3, les extrémités 0 et 4.`, r`g(0) = 1 \qquad g(1) = \dfrac{7}{3} \qquad g(3) = 1 \qquad g(4) = \dfrac{7}{3}`], [r`On compare.`, r`\text{max. } \dfrac{7}{3} \text{ en } x = 1 \text{ et } x = 4 \qquad \text{min. } 1 \text{ en } x = 0 \text{ et } x = 3`]] },
+    { id: 'gl14', notion: 'global', enonce: r`Le théorème de Weierstrass garantit un maximum et un minimum globaux pour une fonction :`, choix: [r`continue sur un intervalle fermé borné $[a\,;b]$`, r`dérivable sur un intervalle ouvert $]a\,;b[$`, r`continue sur $\mathbb{R}$`], bonne: 0,
+      pourquoi: [r`Continue, sur un intervalle fermé et borné : les trois mots comptent.`, r`Sur un intervalle ouvert, rien n'est garanti : $f(x) = x$ sur $]0\,;1[$ n'a ni maximum ni minimum.`, r`$\mathbb{R}$ n'est pas borné : $x^2$ est continue sur $\mathbb{R}$ et n'a pas de maximum.`] },
+    { id: 'gl15', notion: 'global', enonce: r`$f$ est concave sur $[a\,;b]$ et $f'(x_0) = 0$ en un point intérieur $x_0$. Pour trouver le maximum global de $f$ :`, choix: [r`inutile de comparer : c'est $f(x_0)$`, r`il faut encore comparer $f(x_0)$ avec $f(a)$ et $f(b)$`, r`il est forcément atteint en une extrémité`], bonne: 0,
+      pourquoi: [r`Proposition 5.6 : pour une fonction concave, un point critique intérieur est le maximum global.`, r`Comparer donne le bon résultat, mais c'est inutile ici : la concavité garantit déjà que $x_0$ est le maximum global.`, r`Au contraire : un chapeau a son sommet là où la tangente est horizontale, en $x_0$.`] },
+    { id: 'glg1', notion: 'global', gen: () => quadSur(false) },
+    { id: 'glg2', notion: 'global', gen: () => quadSur(true) },
+    { id: 'glg3', notion: 'global', gen: () => {
+      const { tex, f, a, b, crit, d } = tirer(CAS_GLOBAL), V = x => `$${fr(f(x))}$, atteint en $x = ${fr(x)}$`;
+      const meilleur = (t, s = 1) => t.reduce((m, x) => (s * f(x) > s * f(m) ? x : m));
+      const xi = meilleur(crit), xe = meilleur([a, b]), xm = meilleur([a, ...crit, b], -1), bonne = f(xi) > f(xe) ? 0 : 1;
+      const liste = [a, ...crit, b].map(x => `f(${fr(x)}) = ${fr(f(x))}`).join(r` \qquad `);
+      return { enonce: r`Sur $[${a}\,;${b}]$, le maximum global de $f(x) = ${tex}$ est :`, choix: [V(xi), V(xe), V(xm)], bonne,
+        pourquoi: [bonne === 0 ? r`C'est la plus grande des valeurs aux points candidats.` : r`$${fr(f(xi))}$ est un maximum local, mais l'extrémité fait mieux : $f(${fr(xe)}) = ${fr(f(xe))}$. Il faut toujours tester les extrémités.`,
+          bonne === 1 ? r`C'est la plus grande des valeurs aux points candidats : ici le maximum est à une extrémité.` : r`$f(${fr(xe)}) = ${fr(f(xe))}$ est plus petit que $f(${fr(xi)}) = ${fr(f(xi))}$, atteint à l'intérieur.`,
+          r`$${fr(f(xm))}$ est la plus <b>petite</b> valeur : c'est le minimum global, pas le maximum.`],
+        correction: [[r`Type 1 : points critiques intérieurs à l'intervalle.`, r`f'(x) = ${d} = 0 \;\Rightarrow\; x = ${crit.map(x => fr(x)).join(r` \text{ ou } x = `)}`], [r`Type 2 : extrémités.`, r`x = ${a} \text{ et } x = ${b}`], [r`Valeurs de $f$ aux candidats.`, liste], [r`On garde la plus grande.`, r`\text{max. global } ${fr(Math.max(f(xi), f(xe)))} \text{ en } x = ${fr(bonne === 0 ? xi : xe)}`]] };
+    } },
+
+    // Applications économiques
+    { id: 'ec1', notion: 'eco', enonce: r`Le profit, en milliers d'euros, est $\Pi(Q) = -0{,}01Q^2 + 6Q - 200$ avec $Q \in [100\,;1\,000]$. La quantité qui maximise le profit est :`, choix: [r`$Q = 300$`, r`$Q = 600$`, r`$Q = 1\,000$`], bonne: 0,
+      pourquoi: [r`$\Pi'(Q) = -0{,}02Q + 6 = 0$ donne $Q = 300$, et $\Pi$ est concave.`, r`Tu as résolu $-0{,}01Q + 6 = 0$. La dérivée de $-0{,}01Q^2$ est $-0{,}02Q$ : n'oublie pas le 2.`, r`Produire le plus possible n'est pas optimal : $\Pi(1\,000) = -4\,200$, une perte.`],
+      correction: [[r`Point critique.`, r`\Pi'(Q) = -0{,}02Q + 6 = 0 \iff Q = 300`], [r`$\Pi$ est concave : maximum global.`, r`\Pi''(Q) = -0{,}02 < 0`], [r`Profit maximal.`, r`\Pi(300) = -900 + 1\,800 - 200 = 700`]] },
+    { id: 'ec2', notion: 'eco', enonce: r`Pour $\Pi(Q) = -0{,}01Q^2 + 6Q - 200$ (en milliers d'euros), maximal en $Q = 300$, le profit maximal est de :`, choix: [`700 milliers d'euros`, `900 milliers d'euros`, `300 milliers d'euros`], bonne: 0,
+      pourquoi: [r`$\Pi(300) = -900 + 1\,800 - 200 = 700$.`, r`Tu as oublié le terme constant $-200$ : $-900 + 1\,800 = 900$, puis on retire 200.`, r`300 est la quantité (et aussi $\Pi(100)$), pas le profit maximal. Il faut calculer $\Pi(300)$.`] },
+    { id: 'ec3', notion: 'eco', enonce: r`Le coût moyen est $M(x) = 0{,}5x + 20 + \dfrac{300}{x}$ pour $x > 0$. Sa dérivée est :`, choix: [r`$M'(x) = 0{,}5 - \dfrac{300}{x^{2}}$`, r`$M'(x) = 0{,}5 + \dfrac{300}{x^{2}}$`, r`$M'(x) = 0{,}5 - \dfrac{300}{x}$`], bonne: 0,
+      pourquoi: [r`La dérivée de $\dfrac{1}{x}$ est $-\dfrac{1}{x^2}$, et la constante 20 disparaît.`, r`Il manque le signe moins : $\left(\dfrac1x\right)' = -\dfrac{1}{x^2}$.`, r`Le dénominateur passe au carré : $\left(\dfrac1x\right)' = -\dfrac{1}{x^2}$.`] },
+    { id: 'ec4', notion: 'eco', enonce: r`Le coût moyen $M(x) = 0{,}5x + 20 + \dfrac{300}{x}$ ($x > 0$) est minimal pour :`, choix: [r`$x = \sqrt{600} \approx 24{,}5$`, r`$x = 600$`, r`$x = \sqrt{150} \approx 12{,}2$`], bonne: 0,
+      pourquoi: [r`$M'(x) = 0$ donne $x^2 = \dfrac{300}{0{,}5} = 600$, et $M$ est convexe.`, r`600 est la valeur de $x^2$. Il reste à prendre la racine carrée.`, r`$0{,}5 = \dfrac{300}{x^2}$ donne $x^2 = \dfrac{300}{0{,}5} = 600$. Tu as multiplié par 0,5 au lieu de diviser.`],
+      correction: [[r`On dérive.`, r`M'(x) = 0{,}5 - \dfrac{300}{x^{2}}`], [r`Point critique.`, r`0{,}5 = \dfrac{300}{x^{2}} \iff x^{2} = 600 \iff x = \sqrt{600}`], [r`$M$ est strictement convexe : minimum global.`, r`M''(x) = \dfrac{600}{x^{3}} > 0`]] },
+    { id: 'ec5', notion: 'eco', enonce: r`Le coût moyen $M(x) = 0{,}5x + 20 + \dfrac{300}{x}$ est minimal en $x = \sqrt{600}$. Sa valeur minimale est d'environ :`, choix: [`44,49`, `24,49`, `32,25`], bonne: 0,
+      pourquoi: [r`$M(\sqrt{600}) = 0{,}5\sqrt{600} + 20 + \dfrac{300}{\sqrt{600}} = 20 + \sqrt{600} \approx 44{,}49$.`, r`C'est $\sqrt{600}$ : tu as oublié d'ajouter 20.`, r`C'est $0{,}5\sqrt{600} + 20$ : tu as oublié le terme $\dfrac{300}{\sqrt{600}} \approx 12{,}25$.`] },
+    { id: 'ec6', notion: 'eco', enonce: r`Au minimum du coût moyen :`, choix: ['le coût marginal est égal au coût moyen', 'le coût marginal est nul', 'le coût total est minimal'], bonne: 0,
+      pourquoi: [r`$M'(x) = \dfrac{C'(x) - M(x)}{x}$, donc $M'(x) = 0 \iff C'(x) = M(x)$.`, r`C'est la dérivée du coût <b>moyen</b> qui est nulle, pas le coût marginal $C'$.`, r`Le coût total augmente avec la production. C'est le coût <b>par unité</b> qui est minimal.`] },
+    { id: 'ec7', notion: 'eco', enonce: r`Le coût total est $C(Q) = Q^3 - 6Q^2 + 20Q + 32$ pour $Q > 0$. Le coût moyen $M(Q) = \dfrac{C(Q)}{Q}$ s'écrit :`, choix: [r`$Q^2 - 6Q + 20 + \dfrac{32}{Q}$`, r`$Q^2 - 6Q + 20 + 32$`, r`$3Q^2 - 12Q + 20$`], bonne: 0,
+      pourquoi: [r`On divise chaque terme par $Q$, y compris le terme constant.`, r`Le terme constant 32 doit lui aussi être divisé par $Q$ : $\dfrac{32}{Q}$.`, r`C'est la dérivée $C'(Q)$, le coût <b>marginal</b>. Le coût moyen est un quotient, pas une dérivée.`] },
+    { id: 'ec8', notion: 'eco', enonce: r`Pour $M(Q) = Q^2 - 6Q + 20 + \dfrac{32}{Q}$ ($Q > 0$), on a $M'(Q) = \dfrac{2(Q-4)(Q^2+Q+4)}{Q^2}$. Le coût moyen est minimal pour :`, choix: [r`$Q = 4$`, r`$Q = 3$`, r`$Q = 2$`], bonne: 0,
+      pourquoi: [r`$Q^2 + Q + 4$ ne s'annule jamais : $Q = 4$ est le seul point critique, et $M'' > 0$.`, r`$Q = 3$ minimise $Q^2 - 6Q + 20$ : tu as oublié le terme $\dfrac{32}{Q}$.`, r`$Q = 2$ minimise le coût marginal $C'(Q) = 3Q^2 - 12Q + 20$, pas le coût moyen.`],
+      correction: [[r`Dérivée.`, r`M'(Q) = 2Q - 6 - \dfrac{32}{Q^{2}} = \dfrac{2(Q-4)(Q^{2}+Q+4)}{Q^{2}}`], [r`$Q^2 + Q + 4$ a un discriminant négatif : toujours positif.`, r`M'(Q) = 0 \iff Q = 4`], [r`$M$ strictement convexe : minimum global.`, r`M''(Q) = 2 + \dfrac{64}{Q^{3}} > 0`]] },
+    { id: 'ec9', notion: 'eco', enonce: r`Avec $C(Q) = Q^3 - 6Q^2 + 20Q + 32$, le coût moyen est minimal en $Q = 4$. On trouve alors :`, choix: [r`$M(4) = 20$ et $C'(4) = 20$`, r`$M(4) = 20$ et $C'(4) = 0$`, r`$M(4) = 80$ et $C'(4) = 20$`], bonne: 0,
+      pourquoi: [r`$M(4) = 16 - 24 + 20 + 8 = 20$ et $C'(4) = 48 - 48 + 20 = 20$ : coût marginal = coût moyen.`, r`C'est $M'(4)$ qui vaut 0. Le coût marginal $C'(4) = 3 \times 16 - 12 \times 4 + 20 = 20$.`, r`80 est le coût <b>total</b> $C(4)$. Le coût moyen est $\dfrac{80}{4} = 20$.`] },
+    { id: 'ec10', notion: 'eco', enonce: r`Un monopole vend $q$ milliers d'unités au prix $p(q) = 30 - 0{,}5q$. Son coût total est $C(q) = 0{,}25q^2 + 6q + 40$. Son profit est :`, choix: [r`$\Pi(q) = -0{,}75q^2 + 24q - 40$`, r`$\Pi(q) = -0{,}25q^2 + 24q - 40$`, r`$\Pi(q) = -0{,}75q^2 + 36q + 40$`], bonne: 0,
+      pourquoi: [r`$R(q) = 30q - 0{,}5q^2$, puis $\Pi = R - C$ : $-0{,}5 - 0{,}25 = -0{,}75$, $30 - 6 = 24$.`, r`Tu as calculé $-0{,}5 + 0{,}25$. Le coût se soustrait : $-0{,}5q^2 - 0{,}25q^2 = -0{,}75q^2$.`, r`Tu as soustrait seulement le premier terme du coût. Le signe moins s'applique à chaque terme : $30q - 6q = 24q$ et le coût fixe donne $-40$.`],
+      correction: [[r`Recette = prix $\times$ quantité.`, r`R(q) = (30 - 0{,}5q)\,q = 30q - 0{,}5q^{2}`], [r`Profit = recette $-$ coût.`, r`\Pi(q) = 30q - 0{,}5q^{2} - (0{,}25q^{2} + 6q + 40)`], [r`On regroupe.`, r`\Pi(q) = -0{,}75q^{2} + 24q - 40`]] },
+    { id: 'ec11', notion: 'eco', enonce: r`Le profit d'un monopole est $\Pi(q) = -0{,}75q^2 + 24q - 40$ pour $q \in [0\,;60]$ (recette $R(q) = 30q - 0{,}5q^2$). La quantité qui maximise le profit est :`, choix: [r`$q^* = 16$`, r`$q^* = 30$`, r`$q^* = 32$`], bonne: 0,
+      pourquoi: [r`$\Pi'(q) = -1{,}5q + 24 = 0$ donne $q = 16$, et $\Pi'' = -1{,}5 < 0$.`, r`$q = 30$ maximise la <b>recette</b> ($R'(q) = 30 - q = 0$). Il faut maximiser le profit, coût compris.`, r`Tu as résolu $-0{,}75q + 24 = 0$. La dérivée de $-0{,}75q^2$ est $-1{,}5q$.`],
+      correction: [[r`Point critique.`, r`\Pi'(q) = -1{,}5q + 24 = 0 \iff q^{*} = 16`], [r`$\Pi$ concave : maximum global sur $[0\,;60]$.`, r`\Pi''(q) = -1{,}5 < 0`]] },
+    { id: 'ec12', notion: 'eco', enonce: r`Pour ce monopole ($p(q) = 30 - 0{,}5q$, $\Pi(q) = -0{,}75q^2 + 24q - 40$, optimum $q^* = 16$), le profit maximal et le prix correspondant sont :`, choix: [`152 milliers d'euros, au prix de 22 €`, `152 milliers d'euros, au prix de 30 €`, `192 milliers d'euros, au prix de 22 €`], bonne: 0,
+      pourquoi: [r`$\Pi(16) = -192 + 384 - 40 = 152$ et $p(16) = 30 - 8 = 22$.`, r`30 € est le prix pour $q = 0$. Pour $q = 16$ : $p(16) = 30 - 0{,}5 \times 16 = 22$.`, r`Tu as oublié le coût fixe : $-192 + 384 = 192$, puis on retire 40.`] },
+    { id: 'ec13', notion: 'eco', enonce: r`Pour ce monopole, $R'(q) = 30 - q$ et $C'(q) = 0{,}5q + 6$. À l'optimum $q^* = 16$ :`, choix: ['la recette marginale et le coût marginal valent tous les deux 14', 'la recette marginale est nulle', 'le coût marginal est nul'], bonne: 0,
+      pourquoi: [r`$R'(16) = 14$ et $C'(16) = 8 + 6 = 14$ : au maximum du profit, $R' = C'$.`, r`$R'(16) = 30 - 16 = 14$. La recette marginale est nulle en $q = 30$, là où la recette (et non le profit) est maximale.`, r`$C'(16) = 0{,}5 \times 16 + 6 = 14$. C'est $\Pi' = R' - C'$ qui est nul.`] },
+    { id: 'ec14', notion: 'eco', enonce: r`Le monopole ($\Pi(q) = -0{,}75q^2 + 24q - 40$, $p(q) = 30 - 0{,}5q$) ne peut produire que $q \in [0\,;12]$. La solution optimale est :`, choix: [r`$q = 12$, profit de 140 milliers d'euros, prix de 24 €`, r`$q = 16$, profit de 152 milliers d'euros, prix de 22 €`, r`$q = 0$, profit de $-40$ milliers d'euros, prix de 30 €`], bonne: 0,
+      pourquoi: [r`Le point critique 16 est hors de $[0\,;12]$. Candidats : $\Pi(0) = -40$ et $\Pi(12) = 140$.`, r`$q = 16$ dépasse la capacité de 12 : ce n'est plus un candidat.`, r`C'est l'autre extrémité, mais elle donne le plus <b>petit</b> profit : $\Pi(0) = -40 < \Pi(12) = 140$.`],
+      correction: [[r`Le point critique $q = 16$ est hors de l'intervalle : il ne reste que les extrémités.`, r`\Pi(0) = -40 \qquad \Pi(12) = -108 + 288 - 40 = 140`], [r`Quantité optimale : $q = 12$. Prix.`, r`p(12) = 30 - 6 = 24`]] },
+    { id: 'ec15', notion: 'eco', enonce: r`Sans contrainte, le profit maximal du monopole est de 152 (en $q = 16$). Avec la contrainte $q \le 12$, il est de 140. Le coût de cette contrainte pour l'entreprise est de :`, choix: [`12 milliers d'euros`, `140 milliers d'euros`, `4 milliers d'euros`], bonne: 0,
+      pourquoi: [r`C'est le profit perdu : $152 - 140 = 12$.`, r`140 est le profit réalisé avec la contrainte. Son coût, c'est ce qu'on perd : $152 - 140$.`, r`4 est l'écart entre les quantités ($16 - 12$). Le coût se mesure en profit : $152 - 140 = 12$.`] },
+    { id: 'ecg1', notion: 'eco', gen: () => {
+      let a, Qs, c; do { a = tirer([.01, .02, .05, .1, .5, 1, 2]); Qs = tirer([20, 30, 40, 50, 60, 80, 100, 150, 200]); c = tirer([50, 100, 200, 500]); } while (a * Qs * Qs <= c); // profit maximal positif
+      const b = 2 * a * Qs;
+      return { enonce: r`Le profit d'une entreprise, en milliers d'euros, est $\Pi(Q) = ${poly([[-a, 2], [b, 1], [-c, 0]], 'Q')}$, où $Q$ est la quantité produite. La quantité qui maximise le profit est :`,
+        choix: [`$Q = ${fr(Qs)}$`, `$Q = ${fr(2 * Qs)}$`, `$Q = ${fr(Qs / 2)}$`], bonne: 0,
+        pourquoi: [r`$\Pi'(Q) = ${poly([[-2 * a, 1], [b, 0]], 'Q')} = 0$ donne $Q = ${fr(Qs)}$, et $\Pi$ est concave.`,
+          r`Tu as oublié le 2 en dérivant : la dérivée de $${poly([[-a, 2]], 'Q')}$ est $${poly([[-2 * a, 1]], 'Q')}$.`,
+          r`Vérifie la division : $\dfrac{${fr(b)}}{${fr(2 * a)}} = ${fr(Qs)}$.`],
+        correction: [[r`On dérive.`, r`\Pi'(Q) = ${poly([[-2 * a, 1], [b, 0]], 'Q')}`], [r`Point critique.`, r`\Pi'(Q) = 0 \iff Q = \dfrac{${fr(b)}}{${fr(2 * a)}} = ${fr(Qs)}`], [r`$\Pi$ est concave : c'est le maximum global.`, r`\Pi''(Q) = ${fr(-2 * a)} < 0`], [r`Profit maximal, en milliers d'euros.`, r`\Pi(${fr(Qs)}) = ${fr(a * Qs * Qs - c)}`]] };
+    } },
+    { id: 'ecg2', notion: 'eco', gen: () => {
+      let A, c; const B = tirer([.5, 1, 2]), F = tirer([10, 20, 40, 50]);
+      do { A = tirer([20, 30, 40, 50, 60]); c = tirer([4, 6, 8, 10, 12]); } while (A === 2 * c || (A - c) ** 2 / (4 * B) <= F); // trois réponses distinctes, profit maximal positif
+      const q = (A - c) / (2 * B), Bq = B === 1 ? 'q' : `${fr(B)}q`;
+      return { enonce: r`Un monopole vend $q$ milliers d'unités au prix unitaire $p(q) = ${A} - ${Bq}$ (en euros). Son coût total, en milliers d'euros, est $C(q) = ${c}q + ${F}$. La quantité qui maximise son profit est :`,
+        choix: [`$q = ${fr(q)}$`, `$q = ${fr(A / (2 * B))}$`, `$q = ${fr((A - c) / B)}$`], bonne: 0,
+        pourquoi: [r`$\Pi(q) = ${poly([[-B, 2], [A - c, 1], [-F, 0]], 'q')}$, et $\Pi'(q) = 0$ donne $q = ${fr(q)}$.`,
+          r`Tu as maximisé la <b>recette</b> ($R'(q) = 0$) en oubliant le coût. C'est le profit $\Pi = R - C$ qu'il faut dériver.`,
+          r`Tu as oublié le 2 en dérivant : la dérivée de $${poly([[-B, 2]], 'q')}$ est $${poly([[-2 * B, 1]], 'q')}$.`],
+        correction: [[r`Recette = prix $\times$ quantité.`, r`R(q) = ${poly([[A, 1], [-B, 2]], 'q')}`], [r`Profit = recette $-$ coût.`, r`\Pi(q) = ${poly([[-B, 2], [A - c, 1], [-F, 0]], 'q')}`], [r`Point critique.`, r`\Pi'(q) = ${poly([[-2 * B, 1], [A - c, 0]], 'q')} = 0 \iff q = ${fr(q)}`], [r`$\Pi$ est concave : c'est le maximum global.`, r`\Pi''(q) = ${fr(-2 * B)} < 0`]] };
+    } },
+    { id: 'ecg3', notion: 'eco', gen: () => {
+      const a = tirer([.5, 1, 2]), k = tirer([4, 5, 6, 8, 10, 20]), b = tirer([5, 10, 20, 30]), F = a * k * k, ax = a === 1 ? 'x' : `${fr(a)}x`;
+      return { enonce: r`Le coût total de production de $x$ unités est $C(x) = ${poly([[a, 2], [b, 1], [F, 0]])}$ (en euros), pour $x > 0$. Le coût moyen minimal vaut :`,
+        choix: [`$${fr(2 * a * k + b)}$ € par unité`, `$${fr(a * k + b)}$ € par unité`, `$${fr(2 * a * k * k + b * k)}$ € par unité`], bonne: 0,
+        pourquoi: [r`Le coût moyen $M(x) = ${ax} + ${b} + \dfrac{${fr(F)}}{x}$ est minimal en $x = ${k}$, où il vaut $${fr(a * k)} + ${b} + ${fr(a * k)} = ${fr(2 * a * k + b)}$.`,
+          r`Tu as oublié le terme $\dfrac{${fr(F)}}{x}$ : en $x = ${k}$ il vaut encore $${fr(a * k)}$.`,
+          r`C'est le coût <b>total</b> $C(${k})$. Le coût moyen s'obtient en divisant par ${k}.`],
+        correction: [[r`Coût moyen : on divise chaque terme par $x$.`, r`M(x) = ${ax} + ${b} + \dfrac{${fr(F)}}{x}`], [r`Point critique (avec $x > 0$).`, r`M'(x) = ${fr(a)} - \dfrac{${fr(F)}}{x^{2}} = 0 \iff x^{2} = ${fr(k * k)} \iff x = ${k}`], [r`$M$ est convexe : minimum global.`, r`M''(x) = \dfrac{${fr(2 * F)}}{x^{3}} > 0`], [r`Valeur du minimum.`, r`M(${k}) = ${fr(a * k)} + ${b} + \dfrac{${fr(F)}}{${k}} = ${fr(2 * a * k + b)}`]] };
+    } },
+    { id: 'ecg4', notion: 'eco', gen: () => {
+      let a, qs, c, K, b, P;
+      do { a = tirer([.5, 1, 2]); qs = tirer([10, 12, 16, 20, 24, 30]); c = tirer([20, 40, 50]); K = qs + tirer([-8, -6, -4, -2, 3, 5, 9]); b = 2 * a * qs; P = q => -a * q * q + b * q - c; } while (P(Math.min(K, qs)) <= 0); // profit optimal positif
+      const serre = K < qs, d = poly([[-2 * a, 1], [b, 0]], 'q');
+      return { enonce: r`Le profit d'une entreprise est $\Pi(q) = ${poly([[-a, 2], [b, 1], [-c, 0]], 'q')}$, où $q$ est la quantité produite. Sa capacité de production impose $q \in [0\,;${K}]$. La quantité qui maximise le profit est :`,
+        choix: [`$q = ${qs}$`, `$q = ${K}$`, `$q = ${2 * qs}$`], bonne: serre ? 1 : 0,
+        pourquoi: [serre ? r`$q = ${qs}$ annule bien $\Pi'$, mais il dépasse la capacité ${K} : ce n'est pas un candidat.` : r`$\Pi'(q) = ${d} = 0$ donne $q = ${qs}$, qui est dans $[0\,;${K}]$, et $\Pi$ est concave.`,
+          serre ? r`Sur $[0\,;${K}]$, $\Pi'(q) = ${d} > 0$ : le profit augmente avec $q$, on produit le maximum autorisé.` : r`La capacité n'est pas contraignante ici : au-delà de $q = ${qs}$, $\Pi'(q) < 0$ et le profit baisse.`,
+          r`Tu as oublié le 2 en dérivant : la dérivée de $${poly([[-a, 2]], 'q')}$ est $${poly([[-2 * a, 1]], 'q')}$.`],
+        correction: serre
+          ? [[r`Point critique.`, r`\Pi'(q) = ${d} = 0 \iff q = ${qs}`], [r`Il est hors de $[0\,;${K}]$ : les seuls candidats sont les extrémités.`, r`\Pi(0) = ${fr(P(0))} \qquad \Pi(${K}) = ${fr(P(K))}`], [r`Le plus grand profit est à la capacité maximale.`, r`q = ${K}`]]
+          : [[r`Point critique.`, r`\Pi'(q) = ${d} = 0 \iff q = ${qs}`], [r`Il est à l'intérieur de $[0\,;${K}]$ et $\Pi$ est concave : c'est le maximum global.`, r`\Pi''(q) = ${fr(-2 * a)} < 0`], [r`Profit maximal.`, r`\Pi(${qs}) = ${fr(P(qs))}`]] };
+    } },
+  ],
+};

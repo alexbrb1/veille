@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Veille</title>
+<link rel="stylesheet" href="vendor/police/police.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+<aside id="formulaire" hidden aria-label="Formulaire">
+  <header><h2 class="fin">Formulaire</h2><button class="gris" data-touche="f"><kbd>F</kbd>Fermer</button></header>
+  <input id="filtre" placeholder="Chercher : produit, dérivée, doublement…" aria-label="Chercher une formule">
+  <div id="formules"></div>
+</aside>
+<div id="bulle" role="status" hidden></div>
+<script src="vendor/katex/katex.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

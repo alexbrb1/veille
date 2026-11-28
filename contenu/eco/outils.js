@@ -1,0 +1,1333 @@
+// Outils quantitatifs : les quatre travaux dirigés du cours (séances 3, 6, 9 et 12).
+// Sources : diapositives TD 1 à TD 4 (notations du prof conservées) ; définitions complétées par le manuel CORE (unités 1, 13, 14).
+import { fr, nb, tirer, entier } from '../../outils.js';
+const r = String.raw;
+
+// Petites aides d'affichage : nombre négatif entre parenthèses, signe explicite.
+const par = (v, d = 2) => (v < 0 ? `(${fr(v, d)})` : fr(v, d));
+const signe = (v, d = 2) => `${v < 0 ? '-' : '+'} ${fr(Math.abs(v), d)}`;
+
+/* ---------- Visuels ---------- */
+// Droite affine avec curseurs sur la pente et l'ordonnée à l'origine.
+const droite = (plus = {}) => ({
+  type: 'courbe', titre: 'Droite y = ax + b', x: [-6, 6], y: [-6, 8], axes: ['x', 'y'],
+  courbes: [{ f: (x, p) => p.a * x + p.b, nom: 'y = ax + b' }],
+  params: [{ id: 'a', nom: 'pente $a$', min: -2, max: 2, pas: .5, val: .5 }, { id: 'b', nom: r`ordonnée à l'origine $b$`, min: -3, max: 5, pas: 1, val: 2 }],
+  point: { x: 2, pas: .5 },
+  reperes: p => [{ x: 0, y: p.b, nom: 'b' }],
+  lecture: ({ x, y, p }) => r`$y = ${fr(p.a)} \times ${par(x)} ${signe(p.b)} = ${fr(y)}$<small>Quand $x$ augmente de 1, $y$ ${p.a > 0 ? `augmente de ${nb(p.a)}` : p.a < 0 ? `baisse de ${nb(-p.a)}` : 'ne bouge pas'}. La droite coupe l'axe vertical en $y = ${fr(p.b)}$.</small>`,
+  ...plus,
+});
+const visDeuxDroites = {
+  type: 'courbe', titre: 'Les deux droites du TD', x: [-7, 7], y: [-7, 8], axes: ['x', 'y'],
+  courbes: [{ f: x => .5 * x + 2, nom: 'y = 0,5x + 2' }, { f: x => -x + 5, nom: 'y = −x + 5', nomEn: .93, nomDessous: true }],
+  point: { x: 0, pas: .5 },
+  reperes: [{ x: 0, y: 5, nom: 'b = 5', dessus: true }, { x: 2, y: 3, nom: '(2 ; 3)', dessus: true }],
+  lecture: ({ x, y }) => r`Sur $y = 0{,}5x + 2$ : $x = ${fr(x)}$ donne $y = ${fr(y)}$<small>Avance de 1 vers la droite : $y$ gagne toujours 0,5. Sur l'autre droite, $y$ perd 1 à chaque pas.</small>`,
+};
+const visConso = {
+  type: 'courbe', titre: 'Fonction de consommation', x: [0, 100], y: [0, 100], axes: ['revenu Y (milliers)', 'consommation C (milliers)'],
+  courbes: [{ f: (Y, p) => p.c0 + p.c1 * Y, nom: 'C = c₀ + c₁Y' }],
+  params: [{ id: 'c1', nom: 'pente $c_1$', min: 0, max: 1, pas: .1, val: .6 }, { id: 'c0', nom: r`$c_0$ (milliers)`, min: 0, max: 30, pas: 2, val: 12 }],
+  point: { x: 50, pas: 5 },
+  reperes: p => [{ x: 0, y: p.c0, nom: 'c₀' }],
+  lecture: ({ x, y, p }) => r`$C = ${fr(p.c0 * 1000, 0)} + ${fr(p.c1)} \times ${fr(x * 1000, 0)} = ${fr(y * 1000, 0)}$<small>Avec un revenu de ${nb(x * 1000, 0)}, la consommation est de ${nb(y * 1000, 0)}. Un euro de revenu en plus ajoute ${nb(p.c1)} euro de consommation.</small>`,
+};
+
+// Série temporelle inventée : variation absolue et taux de croissance d'une période à l'autre.
+const SERIE = [200, 210, 220, 198, 198, 220, 242];
+const visSerie = {
+  type: 'suite', titre: 'Une série temporelle', n: [0, 6], y: [0, 270], axes: ['temps t', 'y'], choisi: 1,
+  u: n => SERIE[n],
+  lecture: ({ n, u }) => {
+    if (n === 0) return r`$y_0 = ${fr(u)}$<small>Point de départ. Fais glisser vers la droite pour comparer chaque période à la précédente.</small>`;
+    const av = SERIE[n - 1], d = u - av;
+    return r`$\Delta y = ${fr(u)} - ${fr(av)} = ${fr(d)}$ et $\dfrac{\Delta y}{y_{${n - 1}}} = \dfrac{${fr(d)}}{${fr(av)}} = ${fr(100 * d / av, 1)}\,\%$<small>${d > 0 ? 'La variable augmente.' : d < 0 ? 'La variable baisse : la variation absolue et le taux de croissance sont négatifs.' : 'La variable ne bouge pas : la variation et le taux sont nuls.'}</small>`;
+  },
+};
+const visTauxConstant = {
+  type: 'suite', titre: 'Croissance à taux constant', n: [0, 25], y: [0, 1200], axes: ['périodes', 'y'], choisi: 10,
+  params: [{ id: 'g', nom: 'taux de croissance', min: 0, max: 10, pas: 1, val: 5, unite: ' %' }],
+  u: (n, p) => 100 * (1 + p.g / 100) ** n,
+  lecture: ({ n, u, p }) => r`$y_{${n}} \approx ${fr(u, 1)}$<small>${n > 0 ? `Hausse depuis la période précédente : ${nb(u - u / (1 + p.g / 100), 1)}. ${p.g > 0 ? `C'est toujours ${nb(p.g)} % de la valeur précédente, mais cette valeur grossit.` : 'Avec un taux de 0 %, la série ne bouge pas.'}` : 'Valeur de départ : 100.'}</small>`,
+};
+const visExp = {
+  type: 'courbe', titre: 'Croissance exponentielle', x: [0, 60], y: [0, 200], axes: ['temps t', 'y (milliers)'], aire: true,
+  courbes: [{ f: (t, p) => 40 * Math.exp(p.a / 100 * t), nom: 'y(t) = A·e^(αt)', nomEn: .62 }],
+  params: [{ id: 'a', nom: r`taux $\alpha$`, min: 0, max: 4, pas: .5, val: 2, unite: ' %' }],
+  point: { x: 0, pas: 5 },
+  lecture: ({ x, y, p }) => r`$y(${fr(x, 0)}) = 40\,000 \times e^{\,${fr(p.a / 100, 3)} \times ${fr(x, 0)}} \approx ${fr(y * 1000, 0)}$<small>${p.a > 0 ? `À chaque unité de temps, $y$ augmente d'environ ${nb(p.a)} %. Le pourcentage est constant, la hausse en valeur grossit.` : 'Avec un taux de 0 %, $y$ reste à 40 000 : la courbe est plate.'}</small>`,
+};
+const visLn = {
+  type: 'courbe', titre: 'Logarithme de la série', x: [0, 60], y: [10, 13.5], axes: ['temps t', 'ln y'],
+  courbes: [{ f: (t, p) => Math.log(40000) + p.a / 100 * t, nom: 'ln y(t) = ln(A) + αt', nomDessous: true }],
+  params: [{ id: 'a', nom: r`taux $\alpha$`, min: 0, max: 4, pas: .5, val: 2, unite: ' %' }],
+  point: { x: 0, pas: 5 },
+  lecture: ({ x, y, p }) => r`$\ln y(${fr(x, 0)}) \approx 10{,}6 + ${fr(p.a / 100, 3)} \times ${fr(x, 0)} \approx ${fr(y, 2)}$<small>Une droite de pente ${nb(p.a / 100, 3)} : la pente est le taux de croissance $\alpha$.</small>`,
+};
+
+// PIB nominal et PIB réel d'une économie inventée (année 0 = année de base, PIB de départ 100).
+const visNominalReel = {
+  type: 'courbe', titre: 'PIB nominal et PIB réel', x: [0, 10], y: [60, 260], axes: ['années', 'PIB'],
+  courbes: [{ f: (t, p) => 100 * ((1 + p.g / 100) * (1 + p.pi / 100)) ** t, nom: 'PIB nominal' },
+    { f: (t, p) => 100 * (1 + p.g / 100) ** t, nom: 'PIB réel', nomDessous: true, pointille: true }],
+  params: [{ id: 'g', nom: 'croissance des quantités', min: -2, max: 5, pas: 1, val: 2, unite: ' %' }, { id: 'pi', nom: 'hausse des prix', min: 0, max: 8, pas: 1, val: 3, unite: ' %' }],
+  point: { x: 5, pas: 1 },
+  lecture: ({ x, y, p }) => {
+    const reel = 100 * (1 + p.g / 100) ** x;
+    return r`Année ${fr(x, 0)} : nominal $\approx ${fr(y, 1)}$, réel $\approx ${fr(reel, 1)}$, déflateur $= 100 \times \dfrac{${fr(y, 1)}}{${fr(reel, 1)}} \approx ${fr(100 * y / reel, 1)}$<small>L'année 0 est l'année de base : les deux PIB valent 100, le déflateur aussi.</small>`;
+  },
+};
+const visAnneeBase = {
+  type: 'courbe', titre: 'Croisement du PIB réel et du PIB nominal', x: [0, 20], y: [80, 220], axes: ['années', 'PIB'],
+  courbes: [{ f: t => 100 * (1.015 * 1.02) ** t, nom: 'PIB nominal' },
+    { f: (t, p) => 100 * 1.015 ** t * 1.02 ** p.b, nom: 'PIB réel', nomDessous: true, pointille: true }],
+  params: [{ id: 'b', nom: 'année de base', min: 0, max: 20, pas: 1, val: 10 }],
+  point: { x: 4, pas: 1 },
+  reperes: p => [{ x: p.b, y: 100 * (1.015 * 1.02) ** p.b, nom: 'année de base', dessus: true }],
+  lecture: ({ x, y, p }) => {
+    const reel = 100 * 1.015 ** x * 1.02 ** p.b;
+    const lu = x < p.b ? "Avant l'année de base, les prix étaient plus bas : le nominal est sous le réel." : x > p.b ? "Après l'année de base, les prix sont plus hauts : le nominal dépasse le réel." : "C'est l'année de base : mêmes quantités, mêmes prix, donc les deux PIB sont égaux.";
+    return r`Année ${fr(x, 0)} : nominal $\approx ${fr(y, 1)}$, réel $\approx ${fr(reel, 1)}$<small>${lu}</small>`;
+  },
+};
+
+// Croissance trimestrielle inventée, pour repérer les récessions.
+const TRIM = [.4, .3, -.2, -.5, .1, .3, -.1, .2, .3, -.3, -.4, -.1, .2];
+const visRecession = {
+  type: 'suite', titre: 'Croissance trimestrielle du PIB réel', n: [1, 13], y: [-.8, .8], axes: ['trimestres', 'croissance (%)'], choisi: 3,
+  u: n => TRIM[n - 1],
+  lecture: ({ n, u }) => {
+    const neg = k => k >= 1 && k <= TRIM.length && TRIM[k - 1] < 0;
+    const lu = u >= 0 ? 'Croissance positive : le PIB réel augmente.' : neg(n - 1) || neg(n + 1) ? "Croissance négative, et un trimestre voisin aussi : ce trimestre fait partie d'une récession." : "Un seul trimestre négatif, isolé : ce n'est pas une récession selon la définition du TD.";
+    return r`Trimestre ${n} : $${u < 0 ? '' : '+'}${fr(u, 1)}\,\%$<small>${lu}</small>`;
+  },
+};
+
+// Histogramme de la diapositive : âge de 20 étudiants.
+const AGES = [['10 à moins de 20', 3], ['20 à moins de 30', 6], ['30 à moins de 40', 5], ['40 à moins de 50', 4], ['50 à moins de 60', 2]];
+const visHisto = {
+  type: 'suite', titre: 'Histogramme : âge de 20 étudiants', n: [1, 5], y: [0, 8], axes: ['classe', 'fréquence'], choisi: 2,
+  u: n => AGES[n - 1][1],
+  lecture: ({ n, u }) => r`Classe ${n} (de ${AGES[n - 1][0]} ans) : fréquence $${u}$<small>Fréquence relative : $${u} / 20 = ${fr(u / 20)}$, soit ${nb(100 * u / 20)} % des étudiants.</small>`,
+};
+
+// Moyenne et médiane face à une valeur extrême (exemple de la diapositive : 11, 12, 13, 14, puis 15 ou 20).
+const visExtreme = {
+  type: 'suite', titre: 'Moyenne et médiane', n: [1, 5], y: [0, 65], axes: ['rang', 'valeur'], choisi: 5,
+  params: [{ id: 'v', nom: 'cinquième valeur', min: 15, max: 60, pas: 1, val: 15 }],
+  u: (k, p) => (k < 5 ? 10 + k : p.v),
+  limite: p => (50 + p.v) / 5,
+  lecture: ({ p }) => r`Moyenne $= \dfrac{11 + 12 + 13 + 14 + ${p.v}}{5} = ${fr((50 + p.v) / 5, 1)}$ ; médiane $= 13$<small>${p.v > 15 ? 'La moyenne suit la valeur extrême. La médiane ne bouge pas : la valeur du milieu est toujours 13.' : 'Liste symétrique : la moyenne et la médiane coïncident.'}</small>`,
+};
+
+// Même centre, dispersion différente.
+const cloche = s => x => Math.exp(-((x - 10) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+const visCloche = {
+  type: 'courbe', titre: 'Même centre, dispersion différente', x: [0, 20], y: [0, .45], axes: ['valeurs', ''], aire: true,
+  courbes: [{ f: (x, p) => cloche(p.s)(x) }, { f: cloche(2), pointille: true }],
+  params: [{ id: 's', nom: r`écart type $\sigma$`, min: 1, max: 5, pas: .5, val: 3.5 }],
+  lecture: ({ p }) => r`$\mu = 10$ et $\sigma = ${fr(p.s)}$<small>Dans une distribution en cloche, environ 95 % des valeurs sont à moins de deux écarts types de la moyenne : ici entre ${nb(10 - 2 * p.s)} et ${nb(10 + 2 * p.s)}.</small>`,
+};
+
+// Nuage de points inventé dont la corrélation vaut exactement le curseur.
+const NUAGE = (() => {
+  const xs = [-1.9, -1.5, -1.2, -.9, -.6, -.4, -.1, .1, .3, .6, .8, 1.1, 1.4, 1.8, .5, -.2];
+  const zs = [.4, -1.1, .9, -.3, 1.5, -.8, .2, -1.4, 1, -.2, .7, -1.6, .5, .3, 1.2, -1.3];
+  const ps = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const centrer = t => { const m = ps(t, t.map(() => 1)) / t.length; return t.map(v => v - m); };
+  const reduire = t => { const e = Math.sqrt(ps(t, t) / t.length); return t.map(v => v / e); };
+  const x = centrer(xs), z0 = centrer(zs), k = ps(x, z0) / ps(x, x);
+  return { x: reduire(x), z: reduire(z0.map((v, i) => v - k * x[i])) };
+})();
+const lireRho = v => {
+  const a = Math.round(Math.abs(v) * 10) / 10, sens = v > 0 ? 'positive' : 'négative';
+  if (a === 0) return "Aucune corrélation linéaire : le nuage n'a pas de direction.";
+  if (a === 1) return `Relation linéaire ${sens} la plus forte : tous les points sont alignés sur une droite ${v > 0 ? 'croissante' : 'décroissante'}.`;
+  return a >= .7 ? `Relation linéaire ${sens} forte : le nuage est serré autour de la droite.` : a >= .3 ? `Relation ${sens}, mais le nuage reste dispersé.` : `Relation ${sens} très faible : on devine à peine une direction.`;
+};
+const visNuage = {
+  type: 'courbe', titre: 'Nuage de points et corrélation', x: [-3.2, 3.2], y: [-3.2, 3.2], axes: ['X', 'Y'],
+  courbes: [{ f: (x, p) => p.r * x }],
+  params: [{ id: 'r', nom: r`corrélation $\rho$`, min: -1, max: 1, pas: .1, val: .3 }],
+  reperes: p => NUAGE.x.map((x, i) => ({ x, y: p.r * x + Math.sqrt(Math.max(0, 1 - p.r * p.r)) * NUAGE.z[i] })),
+  lecture: ({ p }) => r`$\rho = ${fr(p.r, 1)}$<small>${lireRho(p.r)}</small>`,
+};
+
+// Droite de régression : cinq points inventés, dont la droite des moindres carrés est Ŷ = 12 + 0,6 X.
+const REG = { x: [10, 20, 30, 40, 50], y: [19, 22, 32, 34, 43] };
+const visRegression = {
+  type: 'courbe', titre: 'Droite de régression', x: [0, 60], y: [0, 60], axes: ['X', 'Y'],
+  courbes: [{ f: (x, p) => p.b0 + p.b1 * x, nom: 'Ŷ = b₀ + b₁X' }],
+  params: [{ id: 'b0', nom: r`ordonnée à l'origine $b_0$`, min: 0, max: 24, pas: 1, val: 4 }, { id: 'b1', nom: 'pente $b_1$', min: 0, max: 1.2, pas: .05, val: .9 }],
+  point: { x: 30, pas: 5 },
+  reperes: REG.x.map((x, i) => ({ x, y: REG.y[i] })),
+  lecture: ({ x, y, p }) => {
+    const sse = REG.x.reduce((s, X, i) => s + (REG.y[i] - p.b0 - p.b1 * X) ** 2, 0);
+    const lu = Math.abs(sse - 14) < .01 ? "Tu as trouvé le minimum : c'est la droite de régression." : 'Le minimum possible est 14, atteint pour $b_0 = 12$ et $b_1 = 0{,}6$.';
+    return r`Somme des carrés des erreurs : $${fr(sse, 1)}$<small>Pour $X = ${fr(x, 0)}$, la droite prédit $\hat Y = ${fr(p.b0)} + ${fr(p.b1)} \times ${fr(x, 0)} = ${fr(y, 1)}$. ${lu}</small>`;
+  },
+};
+
+/* ---------- Visuels des questions de lecture graphique ---------- */
+const lireDroite = (a, b, pts) => ({
+  type: 'courbe', titre: 'Droite à lire', x: [-1, 6], y: [-1, 7], axes: ['x', 'y'],
+  courbes: [{ f: x => a * x + b }],
+  reperes: pts.map(([x, y]) => ({ x, y, nom: `(${x} ; ${y})`, dessus: a < 0 })),
+});
+const visBaseFixe = {
+  type: 'courbe', titre: 'PIB réel et PIB nominal', x: [0, 20], y: [80, 220], axes: ['années', 'PIB'],
+  courbes: [{ f: t => 100 * (1.015 * 1.02) ** t, nom: 'PIB nominal' }, { f: t => 100 * 1.015 ** t * 1.02 ** 6, nom: 'PIB réel', nomDessous: true, pointille: true }],
+  point: { x: 14, pas: 1 },
+  lecture: ({ x, y }) => r`Année ${fr(x, 0)} : nominal $\approx ${fr(y, 1)}$, réel $\approx ${fr(100 * 1.015 ** x * 1.02 ** 6, 1)}$`,
+};
+const visRecessionMuette = { ...visRecession, choisi: 1, lecture: ({ n, u }) => r`Trimestre ${n} : $${u < 0 ? '' : '+'}${fr(u, 1)}\,\%$` };
+const visNuageFixe = {
+  type: 'courbe', titre: 'Nuage de points', x: [-3.2, 3.2], y: [-3.2, 3.2], axes: ['X', 'Y'],
+  courbes: [{ f: x => -.8 * x, pointille: true }],
+  reperes: NUAGE.x.map((x, i) => ({ x, y: -.8 * x + .6 * NUAGE.z[i] })),
+};
+// Quatre points inventés dont la droite de régression est exactement Ŷ = 1 + X.
+const visResidu = {
+  type: 'courbe', titre: 'Nuage et droite de régression', x: [0, 10], y: [0, 12], axes: ['X', 'Y'],
+  courbes: [{ f: x => 1 + x, nom: 'Ŷ = 1 + X' }],
+  point: { x: 6, pas: 1 },
+  reperes: [[2, 5, true], [4, 3, false], [6, 5, false], [8, 11, true]].map(([x, y, dessus]) => ({ x, y, nom: `(${x} ; ${y})`, dessus })),
+  lecture: ({ x, y }) => r`Pour $X = ${fr(x, 0)}$, la droite prédit $\hat Y = ${fr(y, 0)}$`,
+};
+
+/* ---------- Questions générées (calculs faisables de tête) ---------- */
+const genValeur = () => {
+  const a = tirer([2, 3, 4, 5]), b = entier(1, 9), x = tirer([3, 4, 5]);
+  return { enonce: r`Soit $f(x) = ${a}x + ${b}$. Que vaut $f(${x})$ ?`,
+    choix: [`$${a * x + b}$`, `$${a * x}$`, `$${(a + b) * x}$`], bonne: 0,
+    pourquoi: [r`On remplace $x$ par ${x} : $${a} \times ${x} + ${b} = ${a * x + b}$.`,
+      r`Tu as oublié d'ajouter l'ordonnée à l'origine $b = ${b}$.`,
+      r`Tu as additionné $a$ et $b$ avant de multiplier. Seul $a$ multiplie $x$ ; $b$ s'ajoute à la fin.`],
+    correction: [[r`On remplace $x$ par ${x}.`, r`f(${x}) = ${a} \times ${x} + ${b}`], [r`La multiplication d'abord, l'addition ensuite.`, r`${a * x} + ${b} = ${a * x + b}`]] };
+};
+const genPente = () => {
+  const a = tirer([-3, -2, 2, 3, 4]), b = entier(1, 5), x1 = entier(0, 2), dx = tirer([2, 4, 5]), x2 = x1 + dx;
+  const y1 = a * x1 + b, y2 = a * x2 + b, dy = y2 - y1;
+  return { enonce: r`Une droite passe par les points $(${x1}\,;\,${y1})$ et $(${x2}\,;\,${y2})$. Quelle est sa pente ?`,
+    choix: [`$${a}$`, r`$${a < 0 ? '-' : ''}\dfrac{1}{${Math.abs(a)}}$`, `$${dy}$`], bonne: 0,
+    pourquoi: [r`$\Delta y = ${dy}$ et $\Delta x = ${dx}$, donc la pente vaut $\dfrac{${dy}}{${dx}} = ${a}$.`,
+      r`Tu as inversé le rapport. La pente est $\dfrac{\Delta y}{\Delta x}$, pas $\dfrac{\Delta x}{\Delta y}$.`,
+      r`C'est seulement la variation de $y$. Il reste à la diviser par la variation de $x$, qui vaut ${dx}.`],
+    correction: [[r`Variation de $y$ : arrivée moins départ.`, r`\Delta y = ${y2} - ${par(y1)} = ${dy}`], [r`Variation de $x$.`, r`\Delta x = ${x2} - ${x1} = ${dx}`], [r`La pente est le rapport des deux.`, r`a = \dfrac{${dy}}{${dx}} = ${a}`]] };
+};
+const genTaux = () => {
+  const v0 = tirer([200, 400, 500, 800]), p = tirer([5, 10, 20, 25]), d = v0 * p / 100, v1 = v0 + d;
+  return { enonce: r`Un PIB par tête passe de ${nb(v0)} à ${nb(v1)}. Quel est son taux de croissance ?`,
+    choix: [`${p} %`, `${nb(100 * d / v1, 1)} %`, `${d} %`], bonne: 0,
+    pourquoi: [r`La variation vaut ${d}. Rapportée à la valeur de départ : $\dfrac{${d}}{${fr(v0)}} = ${fr(p / 100)}$, soit ${p} %.`,
+      r`Tu as divisé par la valeur d'arrivée (${nb(v1)}). On divise toujours par la valeur <b>initiale</b>.`,
+      r`${d} est la variation absolue, pas un pourcentage. Il faut la diviser par la valeur de départ.`],
+    correction: [[r`Variation absolue.`, r`\Delta y = ${fr(v1)} - ${fr(v0)} = ${d}`], [r`On divise par la valeur initiale.`, r`\dfrac{${d}}{${fr(v0)}} = ${fr(p / 100)}`], [r`En pourcentage.`, r`${fr(p / 100)} = ${p}\,\%`]] };
+};
+const genDeflateur = () => {
+  const reel = tirer([200, 400, 500, 1000]), d = tirer([110, 120, 125, 150]), nominal = reel * d / 100;
+  return { enonce: r`Une année donnée, le PIB nominal vaut ${nb(nominal)} et le PIB réel ${nb(reel)}. Que vaut le déflateur du PIB ?`,
+    choix: [`${d}`, `${nb(100 * reel / nominal, 1)}`, `${d - 100}`], bonne: 0,
+    pourquoi: [r`$100 \times \dfrac{${fr(nominal)}}{${fr(reel)}} = ${d}$ : les prix sont ${d - 100} % plus élevés que l'année de base.`,
+      r`Tu as inversé le rapport. Le nominal est au numérateur, le réel au dénominateur.`,
+      r`${d - 100} % est la hausse des prix depuis l'année de base. Le déflateur, lui, est un indice qui part de 100 : il vaut ${d}.`],
+    correction: [[r`On applique la formule.`, r`\text{déflateur} = 100 \times \dfrac{\text{PIB nominal}}{\text{PIB réel}}`], [r`On remplace.`, r`100 \times \dfrac{${fr(nominal)}}{${fr(reel)}} = ${d}`]] };
+};
+const genMediane = () => {
+  const [liste, med, moy] = tirer([[[12, 3, 40, 7, 8], 8, 14], [[9, 2, 30, 4, 5], 5, 10], [[15, 6, 50, 9, 10], 10, 18], [[20, 5, 60, 7, 8], 8, 20], [[6, 1, 25, 3, 5], 5, 8]]);
+  const tri = [...liste].sort((a, b) => a - b);
+  return { enonce: r`Quelle est la médiane de la série ${liste.join(', ')} ?`,
+    choix: [`${med}`, `${moy}`, `${liste[2]}`], bonne: 0,
+    pourquoi: [r`Une fois la série rangée (${tri.join(', ')}), la valeur du milieu, la troisième, est ${med}.`,
+      r`${moy} est la moyenne : la somme (${moy * 5}) divisée par 5. Elle est tirée vers le haut par la valeur ${tri[4]}.`,
+      r`${liste[2]} est au milieu de la liste telle qu'elle est écrite, mais la liste n'est pas rangée. Il faut trier avant de chercher le milieu.`],
+    correction: [[r`On range les valeurs par ordre croissant.`, r`${tri.join(' \\quad ')}`], [r`Cinq valeurs : la médiane est la troisième.`, r`\dfrac{5 + 1}{2} = 3 \quad\Rightarrow\quad \text{médiane} = ${med}`]] };
+};
+const genPrevision = () => {
+  const b1 = tirer([.5, .6, .8]), b0 = tirer([10, 20, 50]), X = tirer([100, 200]), pente = Math.round(b1 * X);
+  return { enonce: r`Une régression donne $\hat Y = ${b0} + ${fr(b1)}\,X$. Quelle valeur de $Y$ prédit-elle pour $X = ${X}$ ?`,
+    choix: [`$${b0 + pente}$`, `$${pente}$`, `$${b0 + X}$`], bonne: 0,
+    pourquoi: [r`$${b0} + ${fr(b1)} \times ${X} = ${b0} + ${pente} = ${b0 + pente}$.`,
+      r`Tu as oublié l'ordonnée à l'origine $b_0 = ${b0}$.`,
+      r`Tu as ajouté $X$ sans le multiplier par la pente $b_1 = ${fr(b1)}$.`],
+    correction: [[r`On remplace $X$ par ${X}.`, r`\hat Y = ${b0} + ${fr(b1)} \times ${X}`], [r`La multiplication d'abord.`, r`${fr(b1)} \times ${X} = ${pente}`], [r`Puis on ajoute $b_0$.`, r`\hat Y = ${b0} + ${pente} = ${b0 + pente}`]] };
+};
+const genR2 = () => {
+  const sst = tirer([100, 200, 400]), k = tirer([60, 75, 80, 90]), ssr = sst * k / 100;
+  return { enonce: r`Dans une régression, la somme totale des carrés vaut $SST = ${sst}$ et la somme des carrés de la régression $SSR = ${ssr}$. Que vaut $r^2$ ?`,
+    choix: [`$${fr(k / 100)}$`, `$${fr(1 - k / 100)}$`, `$${fr(sst / ssr)}$`], bonne: 0,
+    pourquoi: [r`$r^2 = \dfrac{SSR}{SST} = \dfrac{${ssr}}{${sst}} = ${fr(k / 100)}$ : la droite explique ${k} % de la variation de $Y$.`,
+      r`${fr(1 - k / 100).replace('{,}', ',')} est la part <b>non</b> expliquée, $SSE / SST$. Le $r^2$ est la part expliquée.`,
+      r`Tu as inversé le rapport. Un $r^2$ ne dépasse jamais 1 : c'est une part.`],
+    correction: [[r`La formule.`, r`r^2 = \dfrac{SSR}{SST}`], [r`On remplace.`, r`r^2 = \dfrac{${ssr}}{${sst}} = ${fr(k / 100)}`]] };
+};
+
+export default {
+  id: 'outils',
+  nom: 'Outils quantitatifs',
+  quoi: "Les outils des TD : fonctions, taux de croissance, graphiques, statistiques, régression.",
+  figure: 'barres',
+  notions: [
+    /* ================= TD 1 ================= */
+    {
+      id: 'affine', nom: 'Fonctions affines',
+      etapes: [
+        { titre: 'Une droite pour décrire une relation',
+          texte: r`<p class="idee">Une fonction affine décrit une relation où, chaque fois que $x$ augmente de 1, $y$ change toujours de la même quantité.</p>
+            <div class="regle">$$f(x) = ax + b$$ $a$ et $b$ sont des constantes (des nombres fixés), $x$ est la variable.</div>
+            <p>Exemple : un taxi facture 2 € de prise en charge, puis 0,50 € par kilomètre. Pour $x$ kilomètres, le prix est $0{,}5x + 2$. Ici $a = 0{,}5$ et $b = 2$.</p>
+            <p>Le graphe d'une fonction affine dans le plan $(x, y)$ est une <b>droite</b> d'équation $y = ax + b$.</p>
+            <p class="note">Bouge les deux curseurs, puis fais glisser le point : la droite ne se courbe jamais.</p>`,
+          visuel: droite() },
+        { titre: 'La pente a',
+          texte: r`<p class="idee">La pente dit de combien $y$ varie quand $x$ augmente de 1.</p>
+            <div class="regle">$$a = \dfrac{\Delta y}{\Delta x} = \dfrac{\text{variation de } y}{\text{variation de } x}$$ On l'appelle aussi <b>coefficient directeur</b>.</div>
+            <p>Le symbole $\Delta$ (delta) veut dire « variation de ». $\Delta x = 4$ signifie que $x$ a augmenté de 4.</p>
+            <ul><li>$a > 0$ : la droite monte.</li><li>$a < 0$ : la droite descend.</li><li>$a = 0$ : la droite est horizontale.</li><li>Plus $a$ est loin de zéro, plus la droite est raide.</li></ul>
+            <p>Les deux droites de la diapositive : $y = 0{,}5x + 2$ monte (pente $0{,}5$), $y = -x + 5$ descend (pente $-1$).</p>`,
+          visuel: visDeuxDroites },
+        { titre: "L'ordonnée à l'origine b",
+          texte: r`<p class="idee">$b$ est la valeur de $y$ quand $x = 0$. C'est l'endroit où la droite coupe l'axe vertical.</p>
+            <p>Vérification : $f(0) = a \times 0 + b = b$.</p>
+            <p>Changer $b$ déplace toute la droite vers le haut ou vers le bas, sans changer son inclinaison : la nouvelle droite est <b>parallèle</b> à l'ancienne.</p>
+            <div class="piege"><b>Piège.</b> Ne confonds pas les deux rôles. $a$ règle l'inclinaison, $b$ règle la hauteur de départ.</div>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Si $a$ change', points: ["La droite pivote autour du point $(0 ; b)$", 'Elle devient plus ou moins raide', "L'ordonnée à l'origine ne bouge pas"] },
+            { nom: 'Si $b$ change', points: ['La droite glisse vers le haut ou vers le bas', 'Elle reste parallèle à elle-même', 'La pente ne bouge pas'] },
+          ] } },
+        { titre: "Exemple résolu : retrouver l'équation d'une droite",
+          texte: r`<p>Une droite passe par les points $(0 ; 5)$ et $(5 ; 0)$. Quelle est son équation ?</p>`,
+          lignes: [
+            [r`On lit $b$ au point où $x = 0$.`, r`b = 5`],
+            [r`On calcule la variation de $y$ entre les deux points : arrivée moins départ.`, r`\Delta y = 0 - 5 = -5`],
+            [r`Puis la variation de $x$.`, r`\Delta x = 5 - 0 = 5`],
+            [r`La pente est le rapport des deux.`, r`a = \dfrac{\Delta y}{\Delta x} = \dfrac{-5}{5} = -1`],
+            [r`On assemble. C'est la deuxième droite de la diapositive.`, r`y = -x + 5`],
+          ] },
+        { titre: 'Application : la fonction de consommation keynésienne',
+          texte: r`<p class="idee">En macroéconomie, on suppose que la consommation des ménages est une fonction affine de leur revenu.</p>
+            <div class="regle">$$C(Y) = c_1 Y + c_0$$ $C$ : consommation des ménages. $Y$ : revenu.</div>
+            <p>Exemple du TD : $C(Y) = 0{,}6\,Y + 12\,000$.</p>
+            <ul><li>$c_0 = 12\,000$ est l'ordonnée à l'origine : la <b>consommation autonome</b>, celle qui est indépendante du revenu courant.</li>
+            <li>$c_1 = 0{,}6$ est la pente : la <b>propension marginale à consommer</b> (PmC), la variation de la consommation quand le revenu varie d'une unité. Un euro de revenu en plus augmente la consommation de 60 centimes.</li></ul>
+            <p class="note">Tu retrouves cette droite dans le chapitre sur le modèle du multiplicateur (unité 14 du manuel).</p>`,
+          visuel: visConso },
+        { titre: 'Valeurs raisonnables et déplacements de la droite',
+          texte: r`<p>La diapositive pose trois questions sur $c_0$ et $c_1$. Voici les réponses.</p>
+            <ul><li><b>Valeurs raisonnables.</b> $c_0$ est positif. $c_1$ est compris entre 0 et 1 : seule une partie d'une hausse de revenu est consommée, le reste est épargné. Le manuel retient 0,6 en moyenne.</li>
+            <li><b>Si $c_0$ augmente</b>, la droite se déplace vers le haut, parallèlement à elle-même : on consomme plus à chaque niveau de revenu.</li>
+            <li><b>Si $c_1$ diminue</b>, la droite devient moins pentue. Elle pivote autour de son point de départ $c_0$ : la consommation réagit moins au revenu.</li></ul>
+            <div class="piege"><b>Piège.</b> Une hausse de $c_0$ ne rend pas la droite plus raide. Seul $c_1$ change l'inclinaison.</div>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Si $c_0$ augmente', points: ['Déplacement parallèle vers le haut', 'Même pente', 'Plus de consommation à chaque niveau de revenu'] },
+            { nom: 'Si $c_1$ diminue', points: ['Droite moins pentue', 'Même ordonnée à l\'origine $c_0$', 'La consommation réagit moins à une variation du revenu'] },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Avec $C(Y) = 0{,}6\,Y + 12\,000$, que se passe-t-il si le revenu $Y$ augmente de 1 000 ?`,
+            choix: ['La consommation augmente de 600', 'La consommation augmente de 1 000', 'La consommation augmente de 12 600'], bonne: 0,
+            pourquoi: [r`La pente $c_1 = 0{,}6$ donne l'effet d'une unité de revenu en plus : $0{,}6 \times 1\,000 = 600$.`,
+              r`Ce serait vrai avec une pente de 1. Ici $c_1 = 0{,}6$ : seule une partie du revenu supplémentaire est consommée.`,
+              r`Tu as ajouté $c_0$. La consommation autonome ne dépend pas du revenu : elle ne bouge pas quand $Y$ augmente.`] } },
+      ],
+      formules: [
+        { tex: r`f(x) = ax + b`, quand: 'Fonction affine : son graphe est une droite. $a$ et $b$ sont des constantes.', mots: 'affine droite fonction linéaire équation' },
+        { tex: r`a = \dfrac{\Delta y}{\Delta x}`, quand: 'Pente, ou coefficient directeur : la variation de $y$ quand $x$ augmente de 1.', mots: 'pente coefficient directeur delta variation' },
+        { titre: "Ordonnée à l'origine", quand: 'Le nombre $b$ : la valeur de $y$ quand $x = 0$, là où la droite coupe l\'axe vertical.', mots: 'ordonnée origine b intercept' },
+        { tex: r`C(Y) = c_1 Y + c_0`, quand: 'Fonction de consommation keynésienne : $c_0$ consommation autonome, $c_1$ propension marginale à consommer (entre 0 et 1).', mots: 'consommation keynes PmC propension marginale autonome' },
+      ],
+      cartes: [
+        { recto: r`Que représente $a$ dans $y = ax + b$ ?`, verso: r`La pente (ou coefficient directeur) : $\dfrac{\Delta y}{\Delta x}$, la variation de $y$ quand $x$ augmente de 1.` },
+        { recto: r`Que représente $b$ dans $y = ax + b$ ?`, verso: r`L'ordonnée à l'origine : la valeur de $y$ quand $x = 0$.` },
+        { recto: r`Une droite descend de gauche à droite. Quel est le signe de sa pente ?`, verso: r`Négatif : $a < 0$.` },
+        { recto: r`Comment calculer la pente d'une droite à partir de deux points ?`, verso: r`Variation de $y$ divisée par variation de $x$ : $\dfrac{y_2 - y_1}{x_2 - x_1}$.` },
+        { recto: r`Dans $C = c_0 + c_1 Y$, comment s'appellent $c_0$ et $c_1$ ?`, verso: r`$c_0$ : consommation autonome. $c_1$ : propension marginale à consommer.` },
+        { recto: r`Que devient la droite de consommation si $c_0$ augmente ?`, verso: r`Elle se déplace vers le haut, parallèlement à elle-même. Sa pente ne change pas.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'croissance', nom: 'Séries temporelles et taux de croissance',
+      etapes: [
+        { titre: 'Une série temporelle : une variable qui dépend du temps',
+          texte: r`<p class="idee">Le PIB, le chômage ou les prix changent d'une période à l'autre. Une série temporelle est la liste des valeurs d'une même variable, date après date.</p>
+            <p>On note $y(t)$ ou $y_t$ la valeur de la variable $y$ au temps $t$. Le temps peut être :</p>
+            <ul><li><b>discret</b> : $t = 1, 2, 3, \dots$ On a une valeur par année ou par trimestre. C'est le cas des données économiques.</li>
+            <li><b>continu</b> : $t$ peut prendre n'importe quelle valeur réelle ($t \in \mathbb{R}$).</li></ul>
+            <p class="note">Fais glisser le point d'une période à l'autre. Cette série est inventée pour l'exemple.</p>`,
+          visuel: visSerie },
+        { titre: 'La variation absolue',
+          texte: r`<p class="idee">La variation absolue répond à la question « de combien ? ». On soustrait la valeur de départ à la valeur d'arrivée.</p>
+            <div class="regle">$$\Delta y = y_{t'} - y_t$$ variation de $y$ entre le temps $t$ (départ) et le temps $t'$ (arrivée).</div>
+            <p>Elle s'exprime dans la même unité que $y$ : des euros, des personnes, des points.</p>
+            <p>Exemple : un PIB par tête passe de 200 à 210. $\Delta y = 210 - 200 = 10$.</p>
+            <div class="piege"><b>Piège.</b> L'ordre compte : arrivée moins départ. Si tu inverses, tu changes le signe.</div>` },
+        { titre: 'Le taux de croissance',
+          texte: r`<p class="idee">Le taux de croissance répond à la question « de combien, par rapport au départ ? ».</p>
+            <div class="regle">$$\text{taux de croissance} = \dfrac{\Delta y}{y_t} = \dfrac{y_{t'} - y_t}{y_t}$$</div>
+            <p>On divise la variation par la valeur <b>initiale</b>. Le résultat n'a pas d'unité. On le multiplie par 100 pour l'écrire en pourcentage.</p>`,
+          lignes: [
+            [r`Exemple du manuel : le PIB par tête de la Grande-Bretagne vaut 21 046 dollars en 2000 et 21 567 dollars en 2001. On calcule d'abord la variation absolue.`, r`\Delta y = 21\,567 - 21\,046 = 521`],
+            [r`On la rapporte à la valeur de départ, celle de 2000.`, r`\dfrac{521}{21\,046} \approx 0{,}0247`],
+            [r`On convertit en pourcentage.`, r`0{,}0247 \approx 2{,}5\,\%`],
+            [r`Au partiel, sans calculatrice, les nombres sont ronds. De 200 à 210 :`, r`\dfrac{10}{200} = 0{,}05 = 5\,\%`],
+          ] },
+        { titre: 'Que veut dire un signe négatif ?',
+          texte: r`<ul><li><b>Variation absolue négative</b> : la variable a baissé. $\Delta y = -22$ veut dire « 22 de moins ».</li>
+            <li><b>Taux de croissance négatif</b> : la variable a baissé en proportion. $-10\,\%$ veut dire « un dixième de moins qu'au départ ».</li></ul>
+            <p>Quand $y_t$ est positif, les deux ont toujours le même signe : si l'un est négatif, l'autre aussi.</p>
+            <div class="piege"><b>Piège.</b> Ne confonds pas le <b>niveau</b> et le <b>taux de croissance</b>. Si la croissance passe de 3 % à 1 %, le taux baisse mais reste positif : le PIB continue d'augmenter, seulement moins vite. Le PIB ne baisse que si le taux devient négatif.</div>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Le taux passe de 3 % à 1 %', points: ['Le taux de croissance diminue', 'Il reste positif', 'Le niveau du PIB augmente encore, moins vite'] },
+            { nom: 'Le taux passe de 1 % à −2 %', points: ['Le taux de croissance devient négatif', 'La variation absolue aussi', 'Le niveau du PIB baisse'] },
+          ] } },
+        { titre: 'Même variation, taux différents',
+          texte: r`<p class="idee">Une même variation absolue ne pèse pas pareil selon le point de départ.</p>`,
+          lignes: [
+            [r`Un revenu passe de 50 à 100 : il gagne 50.`, r`\dfrac{50}{50} = 1 = 100\,\%`],
+            [r`Un autre passe de 1 000 à 1 050 : il gagne aussi 50.`, r`\dfrac{50}{1\,000} = 0{,}05 = 5\,\%`],
+            [r`Dans la série du premier écran : de 200 à 210, puis de 210 à 220. Deux hausses de 10, mais le second taux est plus petit car le départ est plus haut.`, r`\dfrac{10}{200} = 5\,\% \qquad \dfrac{10}{210} \approx 4{,}8\,\%`],
+            [r`C'est pour cela qu'on compare les pays avec des taux de croissance : un pays pauvre et un pays riche n'ont pas le même point de départ.`, ''],
+            [r`<b>Piège.</b> Diviser par la valeur d'arrivée. De 200 à 210, ce n'est pas $10 / 210$ : on divise par 200, la valeur de départ.`, ''],
+          ] },
+        { titre: 'À toi',
+          question: { enonce: r`Un PIB passe de 400 à 440. Son taux de croissance est de :`, choix: ['10 %', '40 %', '9,1 %'], bonne: 0,
+            pourquoi: [r`La variation est de 40. Rapportée au départ : $\dfrac{40}{400} = 0{,}10$, soit 10 %.`,
+              r`40 est la variation absolue. Pour un taux, il faut la diviser par la valeur de départ, 400.`,
+              r`Tu as divisé par la valeur d'arrivée : $40 / 440$. On divise toujours par la valeur initiale.`] } },
+      ],
+      formules: [
+        { tex: r`\Delta y = y_{t'} - y_t`, quand: "Variation absolue entre $t$ et $t'$ : arrivée moins départ, dans l'unité de $y$.", mots: 'variation absolue delta différence' },
+        { tex: r`\dfrac{\Delta y}{y_t} = \dfrac{y_{t'} - y_t}{y_t}`, quand: 'Taux de croissance : la variation divisée par la valeur initiale. On multiplie par 100 pour un pourcentage.', mots: 'taux de croissance pourcentage variation relative' },
+        { titre: 'Série temporelle', quand: 'Une variable observée au cours du temps, notée $y(t)$ ou $y_t$. Le temps est discret ($t = 1, 2, 3, \\dots$) ou continu.', mots: 'série temporelle temps discret continu' },
+        { titre: 'Niveau et taux de croissance', quand: 'Un taux qui baisse mais reste positif : le niveau monte encore, moins vite. Le niveau ne baisse que si le taux est négatif.', mots: 'niveau taux ralentissement négatif' },
+      ],
+      cartes: [
+        { recto: r`Formule de la variation absolue de $y$ entre $t$ et $t'$ ?`, verso: r`$\Delta y = y_{t'} - y_t$ : arrivée moins départ.` },
+        { recto: r`Formule du taux de croissance ?`, verso: r`$\dfrac{y_{t'} - y_t}{y_t}$ : la variation divisée par la valeur <b>initiale</b>.` },
+        { recto: r`Par quoi divise-t-on pour calculer un taux de croissance ?`, verso: r`Par la valeur de départ, jamais par la valeur d'arrivée.` },
+        { recto: r`La croissance du PIB passe de 3 % à 1 %. Le PIB baisse-t-il ?`, verso: r`Non. Le taux reste positif : le PIB augmente encore, mais moins vite.` },
+        { recto: r`Que signifie un taux de croissance négatif ?`, verso: r`La variable a baissé : sa variation absolue est négative elle aussi.` },
+        { recto: r`Temps discret ou temps continu : quelle différence ?`, verso: r`Discret : $t = 1, 2, 3, \dots$ (une valeur par période). Continu : $t$ prend n'importe quelle valeur réelle.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'echelles', nom: 'Croissance exponentielle et échelle de rapport',
+      etapes: [
+        { titre: 'Croître à taux constant',
+          texte: r`<p class="idee">Quand une variable augmente du même pourcentage à chaque période, ses hausses en valeur absolue grossissent d'une période à l'autre.</p>
+            <p>Pourquoi ? Parce que le pourcentage s'applique chaque fois à un nombre plus grand. 5 % de 100 font 5. 5 % de 200 font 10.</p>
+            <p>Sur un graphique ordinaire, cela donne une courbe qui se redresse de plus en plus. On parle de <b>croissance exponentielle</b>.</p>
+            <p class="note">Règle le taux avec le curseur et regarde la forme de la série. À 0 %, elle est plate.</p>`,
+          visuel: visTauxConstant },
+        { titre: 'La fonction exponentielle',
+          texte: r`<div class="regle">$$y(t) = A\,e^{\alpha t}$$ Cette fonction a un taux de croissance <b>constant</b>, égal à $\alpha$.</div>
+            <ul><li>$A$ est la valeur de départ, celle de $t = 0$.</li><li>$\alpha$ (alpha) est le taux de croissance par unité de temps.</li><li>$e \approx 2{,}718$ est un nombre fixe, comme $\pi$.</li></ul>
+            <p>Exemple du TD : $y(t) = 40\,000\,e^{0{,}02\,t}$ signifie que $y$ part de 40 000 et croît au taux de 0,02, soit 2 % par unité de temps.</p>
+            <p class="note">Le prof le précise sur la diapositive : les formules avec $e^x$ et $\ln(x)$ sont facultatives et ne figurent pas à l'examen. Retiens l'idée : taux constant, courbe qui s'emballe.</p>`,
+          visuel: visExp },
+        { titre: 'Le logarithme redresse la courbe',
+          texte: r`<p class="idee">$\ln(x)$ est la fonction inverse de $e^x$ : elle défait ce que l'exponentielle a fait.</p>
+            <div class="regle">$$\ln y(t) = \ln(A) + \alpha\,t$$</div>
+            <p>Quel genre de fonction de $t$ est-ce ? Une <b>fonction affine</b> : ordonnée à l'origine $\ln(A)$, pente $\alpha$.</p>
+            <p>Conséquence : si tu traces le logarithme d'une série qui croît à taux constant, tu obtiens une <b>droite</b>, et sa pente est le taux de croissance.</p>
+            <p>C'est l'exercice du TD sur le PIB réel de la France : calculer son logarithme, le tracer, puis ajouter une tendance linéaire.</p>
+            <p class="note">Tu n'as pas à connaître les propriétés générales des logarithmes pour ce cours.</p>`,
+          visuel: visLn },
+        { titre: 'Échelle linéaire, échelle de rapport',
+          texte: r`<p class="idee">Plutôt que de calculer un logarithme, on peut changer la graduation de l'axe vertical.</p>
+            <p>Sur une échelle de rapport, passer de 500 à 1 000 occupe la même hauteur que passer de 16 000 à 32 000 : dans les deux cas, la valeur double.</p>
+            <p>Il est souvent utile de représenter avec une échelle de rapport des données qui augmentent rapidement.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Échelle linéaire', points: ['Graduations : 5 000, 10 000, 15 000, 20 000', 'Même distance sur l\'axe = même <b>différence</b>', 'Sert à comparer des niveaux'] },
+            { nom: 'Échelle de rapport (ou logarithmique)', points: ['Graduations : 250, 500, 1 000, 2 000, 4 000', 'Même distance sur l\'axe = même <b>rapport</b> (ici un doublement)', 'Sert à comparer des taux de croissance'] },
+          ] } },
+        { titre: 'Lire un graphique à échelle de rapport',
+          texte: r`<div class="regle">Sur une échelle de rapport, une série qui croît à taux constant est une <b>droite</b>. Plus la droite est pentue, plus le taux de croissance est élevé.</div>
+            <p>L'exemple du cours est la « crosse de hockey » : le PIB par tête de la Grande-Bretagne, du Japon, de l'Italie, de la Chine et de l'Inde depuis l'an 1000.</p>
+            <ul><li><b>Avec une échelle linéaire</b>, les courbes restent écrasées en bas pendant des siècles, puis montent presque à la verticale. On voit bien les écarts de niveau, mal les rythmes de croissance.</li>
+            <li><b>Avec une échelle de rapport</b>, les courbes se déplient. On compare les pentes, donc les taux de croissance. On voit par exemple que la croissance récente du Japon et de la Chine a été plus rapide qu'ailleurs.</li></ul>` },
+        { titre: 'Quatre lectures à ne pas mélanger',
+          texte: r`<p>La même forme ne veut pas dire la même chose selon l'échelle. Clique sur chaque case.</p>
+            <div class="piege"><b>Piège.</b> Une droite ne signifie pas « taux constant » sur n'importe quel graphique. Regarde d'abord les graduations de l'axe vertical.</div>`,
+          visuel: { type: 'schema', forme: 'matrice', axes: ['Forme de la courbe', "Échelle de l'axe vertical"], items: [
+            { nom: 'Échelle linéaire, droite croissante', detail: 'La variable augmente du même montant à chaque période.' },
+            { nom: 'Échelle linéaire, courbe qui se redresse', detail: 'Les hausses grossissent en valeur absolue. C\'est cohérent avec un taux de croissance positif et constant.' },
+            { nom: 'Échelle de rapport, droite croissante', detail: 'Le taux de croissance est constant.' },
+            { nom: 'Échelle de rapport, courbe qui se redresse', detail: 'Le taux de croissance augmente.' },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Sur un graphique à échelle de rapport, le PIB par tête d'un pays dessine une droite croissante. Cela signifie que :`,
+            choix: ['son taux de croissance est constant', 'il augmente du même montant chaque année', 'son taux de croissance augmente chaque année'], bonne: 0,
+            pourquoi: [r`Sur une échelle de rapport, une même hauteur correspond à un même rapport : une droite traduit un pourcentage de hausse constant.`,
+              r`C'est la lecture d'une droite sur une échelle <b>linéaire</b>. Sur une échelle de rapport, une droite traduit un taux constant, donc des hausses de plus en plus grandes en valeur.`,
+              r`Un taux qui augmente donnerait une courbe qui se redresse, même sur une échelle de rapport.`] } },
+      ],
+      formules: [
+        { tex: r`y(t) = A\,e^{\alpha t}`, quand: 'Croissance exponentielle : taux de croissance constant $\\alpha$, valeur de départ $A$. Formule facultative, hors examen.', mots: 'exponentielle taux constant alpha' },
+        { tex: r`\ln y(t) = \ln(A) + \alpha\,t`, quand: 'Le logarithme d\'une exponentielle est une fonction affine du temps, de pente $\\alpha$. Formule facultative.', mots: 'logarithme ln droite affine pente' },
+        { titre: 'Échelle de rapport (logarithmique)', quand: 'Axe où une même distance représente un même rapport (les graduations doublent, par exemple). Elle sert à comparer des taux de croissance.', mots: 'échelle rapport logarithmique ratio graduation doublement' },
+        { titre: 'Échelle linéaire', quand: 'Axe ordinaire : une même distance représente une même différence. Elle sert à comparer des niveaux.', mots: 'échelle linéaire niveau' },
+        { titre: 'Droite sur une échelle de rapport', quand: 'Taux de croissance constant. Plus la droite est pentue, plus le taux est élevé.', mots: 'droite pente taux constant crosse de hockey' },
+      ],
+      cartes: [
+        { recto: r`Sur une échelle de rapport, que représente une même distance verticale ?`, verso: r`Un même rapport : par exemple un doublement (250, 500, 1 000, 2 000…).` },
+        { recto: r`Sur une échelle de rapport, que signifie une droite croissante ?`, verso: r`Un taux de croissance constant.` },
+        { recto: r`Sur une échelle linéaire, que signifie une droite croissante ?`, verso: r`La variable augmente du même montant à chaque période.` },
+        { recto: r`À quoi sert une échelle de rapport ?`, verso: r`À comparer des taux de croissance, surtout pour des données qui augmentent rapidement.` },
+        { recto: r`Une variable croît à taux constant. Quelle est sa forme sur une échelle linéaire ?`, verso: r`Une courbe qui se redresse de plus en plus (croissance exponentielle).` },
+        { recto: r`Dans $y(t) = A\,e^{\alpha t}$, que représente $\alpha$ ?`, verso: r`Le taux de croissance, constant, par unité de temps.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'pibreel', nom: 'PIB nominal, PIB réel et déflateur',
+      etapes: [
+        { titre: 'Le problème : le PIB peut gonfler sans produire plus',
+          texte: r`<p class="idee">Le PIB additionne des croissants, des voitures et des coupes de cheveux. Pour les additionner, on les compte en euros. Du coup, il bouge aussi quand les prix bougent.</p>
+            <div class="regle">$$\text{PIB nominal} = \sum_i p_i\,q_i$$ La valeur de marché des biens et services finaux produits dans l'économie : pour chaque bien $i$, son prix $p_i$ fois sa quantité $q_i$.</div>
+            <p>Le symbole $\sum$ (sigma) veut dire « on additionne pour tous les biens ».</p>
+            <p>Si toutes les quantités restent identiques mais que les prix montent de 2 %, le PIB nominal monte de 2 %. Pourtant l'économie n'a rien produit de plus.</p>` },
+        { titre: 'Le PIB réel : on bloque les prix',
+          texte: r`<p class="idee">Pour mesurer les quantités produites, on calcule le PIB de chaque année avec les prix d'une seule et même année.</p>
+            <ul><li>On choisit une <b>année de base</b>.</li><li>On multiplie les quantités de chaque année par les prix de l'année de base.</li><li>Le résultat est le <b>PIB réel</b>, aussi appelé PIB à <b>prix constants</b>.</li></ul>
+            <p>L'année de base, les deux PIB sont égaux : les prix utilisés sont les mêmes.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'PIB nominal', points: ["Quantités de l'année × prix de la même année", 'On dit aussi : à prix courants', 'Bouge avec les quantités <b>et</b> avec les prix'] },
+            { nom: 'PIB réel', points: ["Quantités de l'année × prix de l'année de base", 'On dit aussi : à prix constants', 'Ne bouge qu\'avec les quantités'] },
+          ] } },
+        { titre: 'Exemple du TD : croissants et vin rouge',
+          texte: r`<p>L'économie du fichier Excel produit deux biens. Année 1 : 100 croissants à 1 et 50 bouteilles de vin à 2. Année 2 : 150 croissants à 2 et 100 bouteilles à 3. Année 3 : 200 croissants à 3 et 150 bouteilles à 4. L'année de base est l'année 1.</p>
+            <p class="note">Dans Excel, une formule commence par « = » et utilise des références de cellules : le PIB nominal de l'année 1 s'écrit =B2*C2+D2*E2. Les diapositives ne donnent pas le corrigé : les résultats ci-dessous sont recalculés à partir des prix et des quantités du fichier.</p>`,
+          lignes: [
+            [r`PIB nominal de l'année 1 : prix et quantités de l'année 1.`, r`1 \times 100 + 2 \times 50 = 200`],
+            [r`PIB nominal de l'année 2 : prix et quantités de l'année 2.`, r`2 \times 150 + 3 \times 100 = 600`],
+            [r`PIB nominal de l'année 3.`, r`3 \times 200 + 4 \times 150 = 1\,200`],
+            [r`PIB réel de l'année 2 : quantités de l'année 2, prix de l'année 1.`, r`1 \times 150 + 2 \times 100 = 350`],
+            [r`PIB réel de l'année 3 : quantités de l'année 3, prix de l'année 1.`, r`1 \times 200 + 2 \times 150 = 500`],
+            [r`L'année 1, le PIB réel est égal au PIB nominal : c'est l'année de base.`, r`\text{PIB réel}_1 = 200`],
+          ] },
+        { titre: 'Le déflateur du PIB',
+          texte: r`<p class="idee">Le déflateur compare les deux PIB. Il mesure le changement du niveau des prix de toute la production depuis l'année de base.</p>
+            <div class="regle">$$\text{déflateur} = 100 \times \dfrac{\text{PIB nominal}}{\text{PIB réel}}$$</div>
+            <ul><li>L'année de base, il vaut 100.</li><li>Un déflateur de 120 signifie que les prix sont 20 % plus élevés que l'année de base.</li><li>Un déflateur de 95 signifie qu'ils sont 5 % plus bas.</li></ul>`,
+          lignes: [
+            [r`Année 1 de l'exemple.`, r`100 \times \dfrac{200}{200} = 100`],
+            [r`Année 2.`, r`100 \times \dfrac{600}{350} \approx 171`],
+            [r`Année 3.`, r`100 \times \dfrac{1\,200}{500} = 240`],
+            [r`Lecture : entre l'année 1 et l'année 3, le niveau des prix de cette économie a été multiplié par 2,4.`, ''],
+          ] },
+        { titre: 'Trois taux de croissance pour une même économie',
+          texte: r`<p>On applique la formule du taux de croissance à chaque série de l'exemple, de l'année 1 à l'année 2.</p>
+            <p class="note">Sur le graphique (une autre économie, inventée), bouge les curseurs. Avec une hausse des prix de 0 %, les deux courbes se confondent. Avec des quantités en baisse et des prix en hausse, le PIB nominal peut monter alors que le PIB réel recule.</p>`,
+          lignes: [
+            [r`PIB nominal.`, r`\dfrac{600 - 200}{200} = 2 = 200\,\%`],
+            [r`PIB réel.`, r`\dfrac{350 - 200}{200} = 0{,}75 = 75\,\%`],
+            [r`Déflateur.`, r`\dfrac{171 - 100}{100} \approx 71\,\%`],
+            [r`Lecture : la production a augmenté de 75 %. Le reste de la hausse du PIB nominal vient des prix.`, ''],
+            [r`Le fichier demande aussi les taux de l'année 2 à l'année 3. PIB nominal : il double. Avec Excel, on trouve environ 43 % pour le PIB réel (de 350 à 500) et 40 % pour le déflateur (de 171 à 240).`, r`\dfrac{1\,200 - 600}{600} = 1 = 100\,\%`],
+            [r`<b>Piège.</b> Pour savoir si une économie produit plus, regarde la croissance du PIB <b>réel</b>. La croissance du PIB nominal mélange les quantités et les prix.`, ''],
+          ],
+          visuel: visNominalReel },
+        { titre: 'À toi',
+          question: { enonce: r`Entre deux années, les quantités produites ne changent pas mais tous les prix augmentent de 10 %. Alors :`,
+            choix: ['le PIB nominal augmente de 10 % et le PIB réel ne change pas', 'le PIB nominal et le PIB réel augmentent de 10 %', 'le PIB réel augmente de 10 % et le PIB nominal ne change pas'], bonne: 0,
+            pourquoi: [r`Le nominal suit les prix. Le réel est calculé avec les prix de l'année de base : il ne voit que les quantités, qui n'ont pas bougé.`,
+              r`Le PIB réel est calculé à prix constants. Si les quantités ne changent pas, il ne change pas.`,
+              r`Tu as inversé les deux notions. C'est le nominal qui réagit aux prix, pas le réel.`] } },
+      ],
+      formules: [
+        { tex: r`\text{PIB nominal} = \sum_i p_i\,q_i`, quand: "Valeur de marché des biens et services finaux : prix × quantités de l'année, additionnés pour tous les biens.", mots: 'PIB nominal prix courants somme valeur' },
+        { titre: 'PIB réel (à prix constants)', quand: "Les quantités de l'année valorisées aux prix d'une année de base. Il ne bouge qu'avec les quantités.", mots: 'PIB réel prix constants année de base volume' },
+        { tex: r`\text{déflateur} = 100 \times \dfrac{\text{PIB nominal}}{\text{PIB réel}}`, quand: "Mesure le changement du niveau des prix de la production. 100 l'année de base ; 120 veut dire des prix 20 % plus hauts que l'année de base.", mots: 'déflateur indice prix inflation' },
+        { titre: 'Année de base', quand: "L'année dont on garde les prix. Cette année-là, PIB réel = PIB nominal et le déflateur vaut 100.", mots: 'année de base référence' },
+      ],
+      cartes: [
+        { recto: r`Comment calcule-t-on le PIB nominal ?`, verso: r`$\sum_i p_i\,q_i$ : les quantités de l'année multipliées par les prix de la même année.` },
+        { recto: r`Comment calcule-t-on le PIB réel ?`, verso: r`Les quantités de l'année multipliées par les prix d'une année de base (prix constants).` },
+        { recto: r`Formule du déflateur du PIB ?`, verso: r`$100 \times \dfrac{\text{PIB nominal}}{\text{PIB réel}}$` },
+        { recto: r`Que signifie un déflateur de 120 ?`, verso: r`Les prix sont 20 % plus élevés que l'année de base.` },
+        { recto: r`Que valent le PIB réel et le déflateur l'année de base ?`, verso: r`Le PIB réel est égal au PIB nominal, et le déflateur vaut 100.` },
+        { recto: r`Quelle croissance regarder pour savoir si l'on produit plus ?`, verso: r`Celle du PIB réel. Celle du PIB nominal mélange quantités et prix.` },
+      ],
+    },
+    /* ================= TD 2 ================= */
+    {
+      id: 'graphiques', nom: 'Choisir le bon graphique',
+      etapes: [
+        { titre: 'Deux questions à se poser avant de tracer',
+          texte: r`<p class="idee">Le bon graphique dépend du type de données. On se pose deux questions.</p>
+            <ul><li><b>Combien de variables ?</b> Une seule : données <b>univariées</b>. Deux : <b>bivariées</b>. Plusieurs : <b>multivariées</b>.</li>
+            <li><b>De quelle nature ?</b> Des catégories (un pays, un poste de dépense) : données <b>catégorielles</b>. Des nombres (un revenu, un âge) : données <b>numériques</b>.</li></ul>
+            <p class="note">Les diapositives de ce TD sont en anglais. Les mots à reconnaître : univariate, multivariate, categorical, numerical.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'À chaque type de données son graphique', items: [
+            { nom: 'Une variable catégorielle', detail: 'Diagramme en barres (bar chart) ou diagramme en secteurs, le « camembert » (pie chart).' },
+            { nom: 'Une variable numérique', detail: 'Histogramme (histogram) ou distribution de fréquences (frequency distribution).' },
+            { nom: 'Deux variables', detail: 'Nuage de points (scatterplot, ou X-Y chart).' },
+            { nom: 'Une variable au cours du temps', detail: "Courbe (line chart), s'il y a assez d'observations." },
+          ] } },
+        { titre: 'Des catégories : barres ou secteurs',
+          texte: r`<p class="idee">Avec des catégories, on montre le poids de chacune.</p>
+            <p><b>Diagramme en secteurs.</b> Il montre comment un total se partage. Exemple du TD : les dépenses des ménages de l'Union européenne en 2019, réparties en douze postes. Le logement, l'eau et l'énergie pèsent 24 %, l'alimentation 13 %, les transports 13 %, l'éducation 1 %.</p>
+            <p><b>Diagramme en barres.</b> Il compare des valeurs entre catégories. Exemple du TD : une figure du manuel (14.16) compare la France et l'Allemagne avant, pendant et après la relance budgétaire française de 1982, avec une barre par pays pour le solde budgétaire, la croissance du PIB, les exportations et les importations.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Secteurs', points: ['Les parts d\'un total', 'Chaque secteur est proportionnel à la part de la catégorie', 'Lisible avec peu de catégories'] },
+            { nom: 'Barres', points: ['Une barre par catégorie', 'La longueur de la barre donne la valeur', 'Permet de comparer plusieurs groupes côte à côte'] },
+          ] } },
+        { titre: "Des nombres : l'histogramme",
+          texte: r`<p class="idee">Un histogramme résume une distribution de fréquences en regroupant les données en classes (« bins » en anglais).</p>
+            <p>Exemple du TD : l'âge de 20 étudiants, réparti en cinq classes de dix ans.</p>
+            <ul><li><b>Fréquence</b> : le nombre d'observations dans la classe.</li><li><b>Fréquence relative</b> : la fréquence divisée par le total. Pour la classe la plus fournie, $6 / 20 = 0{,}30$.</li><li><b>Pourcentage</b> : la fréquence relative fois 100, ici 30 %.</li></ul>
+            <p>Chaque classe va « de 20 à moins de 30 » : une borne est incluse, l'autre exclue, pour qu'aucune valeur ne soit comptée deux fois.</p>
+            <p class="note">Dans Excel, on compte les valeurs d'une classe avec NB.SI.ENS (COUNTIFS). Au TD, tu l'as fait pour le PIB par habitant des pays européens.</p>`,
+          visuel: visHisto },
+        { titre: 'Deux variables : le nuage de points',
+          texte: r`<p class="idee">Chaque point est une observation. Sa position horizontale donne la première variable, sa position verticale la seconde.</p>
+            <p>Exemple du TD (figure 13.1 du manuel) : chaque point est un État américain. En abscisse, la variation du taux de chômage entre 2007 et 2010. En ordonnée, la variation d'un indice de stress mesuré par les recherches Google. Le nuage monte vers la droite : les États où le chômage a le plus augmenté sont aussi ceux où le stress a le plus augmenté.</p>
+            <p>La droite tracée au milieu du nuage est la <b>droite de meilleur ajustement</b>. Tu la retrouves dans la leçon sur la régression.</p>
+            <p class="note">Attention aux libellés des axes. La diapositive du TD 2 montre la version anglaise de la figure, où les deux libellés sont inversés : « Change in unemployment rate » sur l'axe vertical, « Change in Google Stress Index » sur l'axe horizontal. Le manuel et la diapositive du TD 4 (version française) placent le chômage en abscisse et le stress en ordonnée, comme ici. Le nuage et la conclusion sont les mêmes.</p>
+            <p><b>Plus de dimensions.</b> On peut ajouter de l'information avec la couleur et la taille des points. Dans un autre exemple du TD (Acemoglu et Restrepo, 2022), l'automatisation est en abscisse, la variation du salaire réel en ordonnée, la couleur indique le niveau d'éducation et la surface de la bulle la taille de l'industrie.</p>` },
+        { titre: 'Une variable dans le temps : la courbe',
+          texte: r`<p class="idee">Une série temporelle, c'est-à-dire une seule variable observée au cours du temps, se représente le plus souvent par une courbe, s'il y a assez d'observations.</p>
+            <p>Le temps est en abscisse, la variable en ordonnée, et on relie les points. Exemple du TD : l'écart de température de l'hémisphère Nord par rapport à la période préindustrielle, de 1850 à 2026.</p>
+            <p>Tu as déjà croisé des courbes de ce type : le PIB par tête sur mille ans, ou le PIB réel et le PIB nominal d'un pays.</p>` },
+        { titre: 'Éviter le « chart junk »',
+          texte: r`<p class="idee">Le « chart junk », ce sont les décorations qui encombrent un graphique sans rien apporter.</p>
+            <p>Exemple du TD : le salaire minimum américain. Les données sont les mêmes des deux côtés : 1,00 dollar en 1960, 1,60 en 1970, 3,10 en 1980, 3,80 en 1990.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Mauvaise présentation', points: ['Des images de billets de plus en plus grosses', 'Pas d\'axe, pas d\'échelle', 'Les images attirent l\'œil mais on ne lit pas l\'évolution'] },
+            { nom: 'Bonne présentation', points: ['Une simple courbe, de 1960 à 1990', 'Un axe vertical gradué en dollars', 'La hausse se lit d\'un coup d\'œil'] },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Tu veux montrer le lien entre le taux de chômage et le taux d'inflation de 30 pays pour une même année. Quel graphique choisis-tu ?`,
+            choix: ['Un nuage de points', 'Un histogramme', 'Un diagramme en secteurs'], bonne: 0,
+            pourquoi: [r`Deux variables numériques observées pour chaque pays : données bivariées, donc nuage de points, un point par pays.`,
+              r`Un histogramme décrit la distribution d'une <b>seule</b> variable numérique. Il ne montre pas le lien entre deux variables.`,
+              r`Un diagramme en secteurs montre les parts d'un total pour une variable catégorielle. Ici il n'y a ni total ni catégories.`] } },
+      ],
+      formules: [
+        { titre: 'Une variable catégorielle', quand: 'Diagramme en barres ou diagramme en secteurs.', mots: 'catégorielle barres secteurs camembert bar chart pie chart univariée' },
+        { titre: 'Une variable numérique', quand: 'Histogramme ou distribution de fréquences : les valeurs sont regroupées en classes.', mots: 'numérique histogramme fréquences classes bins univariée' },
+        { titre: 'Deux variables (données bivariées)', quand: 'Nuage de points : un point par observation, une variable sur chaque axe.', mots: 'bivariée nuage de points scatterplot' },
+        { titre: 'Série temporelle : quel graphique ?', quand: "Une courbe, avec le temps en abscisse, s'il y a assez d'observations.", mots: 'série temporelle courbe line chart temps' },
+        { tex: r`\text{fréquence relative} = \dfrac{\text{fréquence de la classe}}{\text{nombre total d'observations}}`, quand: 'Part des observations qui tombent dans une classe. Multipliée par 100, elle donne le pourcentage.', mots: 'fréquence relative pourcentage classe histogramme' },
+        { titre: 'Chart junk', quand: 'Décorations inutiles qui encombrent un graphique. Une bonne présentation montre les données simplement.', mots: 'chart junk présentation décoration' },
+      ],
+      cartes: [
+        { recto: r`Quel graphique pour une variable catégorielle ?`, verso: r`Un diagramme en barres ou un diagramme en secteurs.` },
+        { recto: r`Quel graphique pour la distribution d'une variable numérique ?`, verso: r`Un histogramme (ou distribution de fréquences).` },
+        { recto: r`Quel graphique pour le lien entre deux variables ?`, verso: r`Un nuage de points : un point par observation.` },
+        { recto: r`Quel graphique pour une série temporelle ?`, verso: r`Une courbe, avec le temps en abscisse.` },
+        { recto: r`Que fait un histogramme ?`, verso: r`Il regroupe les données en classes et montre la fréquence de chaque classe.` },
+        { recto: r`Qu'est-ce que le « chart junk » ?`, verso: r`Les décorations inutiles qui encombrent un graphique et gênent la lecture.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'fred', nom: 'Lire des séries avec FRED',
+      etapes: [
+        { titre: 'FRED : où trouver les données',
+          texte: r`<p class="idee">FRED est la base de données économiques de la Réserve fédérale américaine, en accès libre sur fred.stlouisfed.org.</p>
+            <p>Une fois la série trouvée, on peut la télécharger au format tableur ou la travailler directement sur le site. Clique sur chaque étape.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Travailler une série sur FRED', items: [
+            { nom: 'Chercher une série', detail: 'On tape par exemple « real GDP Germany » dans la barre de recherche, puis on choisit la série voulue dans les résultats.' },
+            { nom: 'Edit graph : changer les unités ou la fréquence', detail: "On passe par exemple du niveau (en millions d'euros) à la variation en pourcentage (« percent change »), ou de données trimestrielles à des données annuelles." },
+            { nom: 'Add line : ajouter une série', detail: 'On superpose une deuxième série, par exemple le taux de chômage, et on peut faire des opérations simples entre les séries.' },
+            { nom: 'Download : exporter', detail: 'On récupère le graphique ou les données pour les travailler dans Excel.' },
+          ] } },
+        { titre: 'Niveau ou variation en pourcentage',
+          texte: r`<p class="idee">Une même série se lit de deux façons : son niveau, ou son taux de croissance.</p>
+            <p>Exemple du TD : le PIB réel de l'Allemagne. En niveau, la courbe monte avec deux creux nets, pendant la crise financière et en 2020. En variation, la série reste proche de zéro avec deux chutes brutales aux mêmes dates.</p>
+            <p>La seconde série est simplement le taux de croissance de la première, calculé d'une période à l'autre.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'En niveau', points: ["PIB réel, en millions d'euros", 'Une courbe qui monte sur le long terme', 'Une crise est un creux dans la courbe'] },
+            { nom: 'En variation (%)', points: ["Taux de croissance d'une période à l'autre", 'Une série qui oscille autour de zéro', 'Une crise est une pointe vers le bas, sous zéro'] },
+          ] } },
+        { titre: 'PIB réel et PIB nominal : pourquoi les courbes se croisent',
+          texte: r`<p>Au TD, tu traces sur le même graphique le PIB nominal et le PIB réel de la France. Les deux courbes se croisent une fois. Où exactement, et pourquoi ?</p>
+            <div class="regle">Elles se croisent l'<b>année de base</b> du PIB réel. Cette année-là, le PIB réel est calculé avec les prix de l'année même : il est égal au PIB nominal.</div>
+            <p>Sur le graphique du TD, le PIB réel est exprimé en euros de 2010 : le croisement a lieu en 2010.</p>
+            <ul><li>Avant l'année de base, les prix étaient plus bas : le PIB nominal est sous le PIB réel.</li><li>Après, les prix sont plus hauts : le PIB nominal passe au-dessus.</li></ul>
+            <p class="note">Déplace l'année de base : le point de croisement la suit. L'exemple est inventé : les quantités augmentent de 1,5 % par an et les prix de 2 %.</p>`,
+          visuel: visAnneeBase },
+        { titre: 'Repérer une récession',
+          texte: r`<div class="regle">Dans ce TD, une <b>récession</b> est définie par deux trimestres consécutifs de croissance négative du PIB réel.</div>
+            <p>Pour les compter, on affiche le PIB réel en variation trimestrielle et on cherche les endroits où la série passe sous zéro deux trimestres de suite.</p>
+            <ul><li>Un seul trimestre négatif ne suffit pas.</li><li>Un ralentissement non plus : si la croissance passe de 0,5 % à 0,1 %, elle reste positive et le PIB augmente encore.</li></ul>
+            <p class="note">La diapositive écrit seulement « two quarters of negative growth ». Le mot « consécutifs » vient de l'exercice du manuel (unité 13) que le TD reprend. Il n'existe pas de définition unique d'une récession : le manuel en présente d'autres. Celle des deux trimestres est la règle simple utilisée ici. La série ci-dessous est inventée.</p>`,
+          visuel: visRecession },
+        { titre: 'Croissance et chômage',
+          texte: r`<p>Dernière étape du TD : on ajoute le taux de chômage trimestriel au graphique de la croissance du PIB réel, et on regarde comment il réagit pendant les récessions.</p>
+            <ul><li>Les deux séries évoluent en sens inverse : quand la croissance devient négative, le chômage a tendance à monter.</li>
+            <li>Pour le vérifier, le TD fait comparer le taux de chômage au premier et au dernier trimestre de croissance négative de chaque récession.</li>
+            <li>Sur le graphique de la France, le taux de chômage passe d'environ 7 % à plus de 9 % après la récession de 2008-2009.</li>
+            <li>La diapositive demande aussi si une série bouge avant l'autre. Elle ne donne pas de corrigé. Sur le graphique, la croissance chute d'abord et le chômage monte ensuite, avec un peu de retard.</li></ul>
+            <p class="note">Ce lien porte un nom dans le cours : la <b>loi d'Okun</b>, la régularité empirique selon laquelle le taux de croissance du PIB est négativement corrélé avec les changements du taux de chômage (unité 13).</p>
+            <div class="piege"><b>Piège.</b> La loi d'Okun relie la croissance du PIB aux <b>variations</b> du taux de chômage, pas à son niveau. Une forte croissance fait baisser le chômage ; elle ne dit pas que le chômage est bas.</div>` },
+        { titre: 'À toi',
+          question: { enonce: r`La croissance trimestrielle du PIB réel d'un pays vaut successivement +0,3 %, −0,2 %, +0,1 %, −0,4 %, +0,2 %. Selon la définition du TD, combien de récessions ce pays a-t-il connues ?`,
+            choix: ['Aucune', 'Une', 'Deux'], bonne: 0,
+            pourquoi: [r`Il y a deux trimestres négatifs, mais ils ne se suivent pas. Il faut deux trimestres <b>consécutifs</b> de croissance négative.`,
+              r`Aucune paire de trimestres négatifs consécutifs : les deux baisses sont séparées par un trimestre positif.`,
+              r`Tu as compté chaque trimestre négatif comme une récession. Un trimestre isolé ne suffit pas.`] } },
+      ],
+      formules: [
+        { titre: 'FRED', quand: 'Base de données économiques de la Réserve fédérale américaine (fred.stlouisfed.org). On y cherche une série, on change ses unités ou sa fréquence (Edit graph), on ajoute une série (Add line), on télécharge (Download).', mots: 'FRED Réserve fédérale données séries edit graph add line' },
+        { titre: 'Récession (définition du TD)', quand: 'Deux trimestres consécutifs de croissance négative du PIB réel.', mots: 'récession trimestres croissance négative' },
+        { titre: 'Croisement du PIB réel et du PIB nominal', quand: "Les deux courbes se croisent l'année de base : cette année-là, les prix utilisés sont les mêmes.", mots: 'croisement réel nominal année de base prix constants' },
+        { titre: "Loi d'Okun", quand: 'Régularité empirique : le taux de croissance du PIB est négativement corrélé avec les changements du taux de chômage.', mots: 'Okun chômage croissance corrélation négative' },
+      ],
+      cartes: [
+        { recto: r`Qu'est-ce que FRED ?`, verso: r`La base de données économiques de la Réserve fédérale américaine (fred.stlouisfed.org).` },
+        { recto: r`Où les courbes du PIB réel et du PIB nominal se croisent-elles ?`, verso: r`L'année de base du PIB réel : les deux sont calculés avec les mêmes prix.` },
+        { recto: r`Comment le TD définit-il une récession ?`, verso: r`Deux trimestres consécutifs de croissance négative du PIB réel.` },
+        { recto: r`La croissance passe de 0,5 % à 0,1 %. Est-ce une récession ?`, verso: r`Non. La croissance ralentit mais reste positive : le PIB augmente encore.` },
+        { recto: r`Que dit la loi d'Okun ?`, verso: r`Le taux de croissance du PIB est négativement corrélé avec les changements du taux de chômage.` },
+        { recto: r`Sur FRED, comment passer du niveau d'une série à son taux de croissance ?`, verso: r`Avec « Edit graph », en changeant les unités (percent change).` },
+      ],
+    },
+    /* ================= TD 3 ================= */
+    {
+      id: 'centre', nom: 'Moyenne, médiane, mode',
+      etapes: [
+        { titre: 'Résumer une population par un seul nombre',
+          texte: r`<p class="idee">Face à une liste de 50 revenus, on veut un chiffre qui dise « où se situe le centre ». Il y a trois façons de le définir.</p>
+            <p>On les appelle les <b>mesures de tendance centrale</b>.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Moyenne', points: ['La somme des valeurs divisée par leur nombre', 'Utilise toutes les valeurs', 'Sensible aux valeurs extrêmes'] },
+            { nom: 'Médiane', points: ['La valeur du milieu des données ordonnées', '50 % des observations au-dessus, 50 % au-dessous', 'Moins sensible aux valeurs extrêmes'] },
+            { nom: 'Mode', points: ['La valeur la plus fréquemment observée', 'Marche aussi pour des catégories', 'Il peut y en avoir plusieurs, ou aucun'] },
+          ] } },
+        { titre: 'La moyenne',
+          texte: r`<div class="regle">$$\mu = \sum_{i=1}^{N} \dfrac{X_i}{N} = \dfrac{X_1 + \dots + X_N}{N}$$ $\mu$ (mu) : moyenne de la population. $N$ : taille de la population. $X_i$ : $i$-ème valeur de la variable $X$.</div>
+            <p>En mots : on additionne toutes les valeurs, puis on divise par leur nombre.</p>
+            <p class="note">On parle de moyenne « de la population » parce qu'on dispose de tous les individus (tous les pays, tous les États), pas d'un échantillon. Dans Excel : MOYENNE (AVERAGE).</p>`,
+          lignes: [
+            [r`Cinq valeurs : 11, 12, 13, 14, 15. On les additionne.`, r`11 + 12 + 13 + 14 + 15 = 65`],
+            [r`On divise par le nombre de valeurs, $N = 5$.`, r`\mu = \dfrac{65}{5} = 13`],
+          ] },
+        { titre: 'La médiane',
+          texte: r`<p class="idee">On range les valeurs de la plus petite à la plus grande. La médiane est celle du milieu : 50 % des observations sont au-dessus, 50 % au-dessous.</p>
+            <ul><li><b>Nombre impair de valeurs</b> : la médiane est la valeur située à la position $\dfrac{N+1}{2}$.</li><li><b>Nombre pair de valeurs</b> : la médiane est la moyenne des deux valeurs du milieu.</li></ul>
+            <div class="piege"><b>Piège.</b> Prendre la valeur du milieu sans avoir rangé la liste. Il faut toujours trier d'abord.</div>
+            <p class="note">Dans Excel : MEDIANE (MEDIAN).</p>`,
+          lignes: [
+            [r`Cinq valeurs rangées : 11, 12, 13, 14, 15. La position du milieu est la troisième.`, r`\dfrac{5 + 1}{2} = 3 \quad\Rightarrow\quad \text{médiane} = 13`],
+            [r`Quatre valeurs rangées : 11, 12, 14, 20. Les deux valeurs du milieu sont 12 et 14.`, r`\text{médiane} = \dfrac{12 + 14}{2} = 13`],
+            [r`Valeurs en désordre : 14, 11, 20, 12, 13. On range d'abord : 11, 12, 13, 14, 20.`, r`\text{médiane} = 13`],
+          ] },
+        { titre: 'Moyenne ou médiane ? Le test de la valeur extrême',
+          texte: r`<p class="idee">La médiane est moins sensible que la moyenne aux valeurs extrêmes.</p>
+            <p>Exemple de la diapositive : 11, 12, 13, 14, 15, puis 11, 12, 13, 14, 20. La médiane vaut 13 dans les deux cas. La moyenne, elle, passe de 13 à 14.</p>
+            <p>Pour des revenus, c'est décisif : quelques très hauts revenus tirent la moyenne vers le haut, alors que la médiane reste au niveau de la personne « du milieu ». Une moyenne nettement au-dessus de la médiane signale quelques valeurs très élevées.</p>
+            <p class="note">Augmente la cinquième valeur avec le curseur. Le trait en pointillé est la moyenne.</p>`,
+          visuel: visExtreme },
+        { titre: 'Le mode',
+          texte: r`<div class="regle">Le <b>mode</b> est la valeur la plus fréquente.</div>
+            <ul><li>Il ne dépend pas des valeurs extrêmes.</li><li>Il est valable pour les données numériques <b>et</b> catégorielles (la diapositive écrit « catégoriques »). Pour des catégories sans ordre (un pays, un secteur), ni la moyenne ni la médiane n'ont de sens : seul le mode se calcule.</li><li>Il peut ne pas y avoir de mode, ou il peut y en avoir plusieurs.</li></ul>
+            <p>Exemples : dans 1, 3, 5, 5, 9, 9, 9, 12, le mode est 9 (il apparaît trois fois). Dans 0, 1, 2, 3, 5, 6, aucune valeur ne revient : il n'y a pas de mode.</p>` },
+        { titre: 'À toi',
+          question: { enonce: r`Cinq personnes gagnent 1 000, 1 200, 1 500, 1 800 et 9 500 euros par mois. Quelle mesure décrit le mieux le revenu d'une personne typique du groupe ?`,
+            choix: ['La médiane, 1 500 euros', 'La moyenne, 3 000 euros', 'Le mode'], bonne: 0,
+            pourquoi: [r`La médiane est la valeur du milieu : deux personnes gagnent moins, deux gagnent plus. Elle n'est pas déformée par le revenu de 9 500.`,
+              r`La moyenne ($15\,000 / 5 = 3\,000$) est tirée vers le haut par le revenu de 9 500 : quatre personnes sur cinq gagnent bien moins que 3 000.`,
+              r`Aucune valeur n'apparaît deux fois : cette série n'a pas de mode.`] } },
+      ],
+      formules: [
+        { tex: r`\mu = \dfrac{X_1 + \dots + X_N}{N}`, quand: 'Moyenne de la population : la somme des valeurs divisée par la taille $N$.', mots: 'moyenne mu somme population' },
+        { titre: 'Médiane', quand: 'Valeur du milieu de la liste ordonnée : 50 % des observations au-dessus, 50 % au-dessous. $N$ impair : position $(N+1)/2$. $N$ pair : moyenne des deux valeurs du milieu.', mots: 'médiane milieu ordonnée' },
+        { titre: 'Mode', quand: 'Valeur la plus fréquente. Valable aussi pour des catégories. Il peut y en avoir plusieurs, ou aucun.', mots: 'mode fréquente catégorielle' },
+        { titre: 'Sensibilité aux valeurs extrêmes', quand: 'La moyenne y est sensible, la médiane beaucoup moins, le mode pas du tout.', mots: 'valeurs extrêmes aberrantes moyenne médiane' },
+      ],
+      cartes: [
+        { recto: r`Comment calcule-t-on la moyenne d'une population ?`, verso: r`$\mu = \dfrac{X_1 + \dots + X_N}{N}$ : la somme des valeurs divisée par leur nombre.` },
+        { recto: r`Qu'est-ce que la médiane ?`, verso: r`La valeur du milieu de la liste ordonnée : 50 % des observations au-dessus, 50 % au-dessous.` },
+        { recto: r`Médiane d'un nombre pair de valeurs ?`, verso: r`La moyenne des deux valeurs du milieu.` },
+        { recto: r`Qu'est-ce que le mode ?`, verso: r`La valeur la plus fréquente. Il peut y en avoir plusieurs, ou aucun.` },
+        { recto: r`Moyenne ou médiane : laquelle résiste le mieux aux valeurs extrêmes ?`, verso: r`La médiane. La moyenne est tirée vers la valeur extrême.` },
+        { recto: r`Quelle mesure de tendance centrale vaut aussi pour des catégories ?`, verso: r`Le mode.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'dispersion', nom: 'Mesurer la dispersion',
+      etapes: [
+        { titre: 'Même centre, dispersion différente',
+          texte: r`<p class="idee">Deux populations peuvent avoir la même moyenne et ne pas se ressembler du tout. Il manque une information : les valeurs sont-elles serrées autour du centre, ou très étalées ?</p>
+            <p>Exemple : deux groupes ont une note moyenne de 10. Dans le premier, les notes sont 9, 10, 10, 11. Dans le second, 2, 6, 14, 18.</p>
+            <p>Les <b>mesures de dispersion</b> renseignent sur l'écart, la variabilité des données autour de leur centre. Le TD en donne quatre : l'étendue, l'écart interquartile, la variance et l'écart type.</p>
+            <p class="note">Change l'écart type avec le curseur : la moyenne reste à 10, mais la cloche s'aplatit et s'élargit. La courbe en pointillé sert de repère ($\sigma = 2$).</p>`,
+          visuel: visCloche },
+        { titre: "L'étendue",
+          texte: r`<div class="regle">$$\text{étendue} = X_{max} - X_{min}$$ La différence entre la plus grande et la plus petite valeur.</div>
+            <p>C'est la mesure de dispersion la plus simple. Pour 9, 10, 10, 11 : $11 - 9 = 2$. Pour 2, 6, 14, 18 : $18 - 2 = 16$.</p>
+            <div class="piege"><b>Piège.</b> L'étendue ne regarde que deux valeurs, les deux extrêmes. Une seule valeur aberrante suffit à la faire exploser.</div>` },
+        { titre: "Les quartiles et l'écart interquartile",
+          texte: r`<p class="idee">Pour ne pas dépendre des extrêmes, on mesure l'étalement de la moitié centrale des données.</p>
+            <ul><li>$\hat q_{0{,}25}$, le premier quartile ($Q_1$) : 25 % des observations ont une valeur moins élevée.</li><li>$\hat q_{0{,}75}$, le troisième quartile ($Q_3$) : 75 % des observations ont une valeur moins élevée.</li></ul>
+            <div class="regle">$$IQR = \hat q_{0{,}75} - \hat q_{0{,}25}$$ C'est l'<b>écart interquartile</b> (EIQ, ou IQR en anglais).</div>
+            <p class="note">Formule de la diapositive pour $n$ observations rangées : $\hat q_{0{,}25}$ est l'observation de rang $\dfrac{1 + \lfloor (n+1)/2 \rfloor}{2}$ et $\hat q_{0{,}75}$ celle de rang $n + 1 - \dfrac{1 + \lfloor (n+1)/2 \rfloor}{2}$, où $\lfloor\ \rfloor$ désigne la partie entière. Dans Excel : CENTILE (PERCENTILE).</p>`,
+          lignes: [
+            [r`Neuf valeurs rangées : 2, 4, 5, 7, 8, 10, 11, 13, 20. La médiane est la cinquième.`, r`\dfrac{9 + 1}{2} = 5 \quad\Rightarrow\quad \text{médiane} = 8`],
+            [r`Rang du premier quartile : on ajoute 1 au rang de la médiane, puis on divise par 2.`, r`\dfrac{1 + 5}{2} = 3 \quad\Rightarrow\quad \hat q_{0{,}25} = 5`],
+            [r`Rang du troisième quartile : le même, compté depuis la fin.`, r`9 + 1 - 3 = 7 \quad\Rightarrow\quad \hat q_{0{,}75} = 11`],
+            [r`L'écart interquartile.`, r`IQR = 11 - 5 = 6`],
+            [r`Compare avec l'étendue : $20 - 2 = 18$. La valeur 20, isolée, gonfle l'étendue mais ne touche pas l'écart interquartile.`, ''],
+          ] },
+        { titre: "La variance et l'écart type",
+          texte: r`<div class="regle">$$\sigma^2 = \dfrac{\sum_{i=1}^{N} (X_i - \mu)^2}{N} \qquad \sigma = \sqrt{\sigma^2}$$ La <b>variance</b> $\sigma^2$ est la moyenne des carrés des écarts à la moyenne. L'<b>écart type</b> $\sigma$ (sigma) est sa racine carrée.</div>
+            <p>L'écart type mesure la variation autour de la moyenne <b>dans la même unité que les données</b>. La variance, elle, est dans l'unité au carré : des « euros au carré » ne se commentent pas.</p>
+            <p class="note">On divise par $N$ (mesures « de population ») parce qu'on considère tous les individus plutôt qu'un échantillon. Dans Excel : VAR.P pour la variance, ECARTYPE.PEARSON (STDEV.P) pour l'écart type.</p>`,
+          lignes: [
+            [r`Quatre valeurs : 3, 9, 11, 17. On calcule la moyenne.`, r`\mu = \dfrac{3 + 9 + 11 + 17}{4} = 10`],
+            [r`On calcule l'écart de chaque valeur à la moyenne.`, r`-7 \qquad -1 \qquad 1 \qquad 7`],
+            [r`On met chaque écart au carré : les signes disparaissent, les grands écarts pèsent lourd.`, r`49 \qquad 1 \qquad 1 \qquad 49`],
+            [r`La variance est la moyenne de ces carrés.`, r`\sigma^2 = \dfrac{49 + 1 + 1 + 49}{4} = 25`],
+            [r`L'écart type est la racine carrée de la variance.`, r`\sigma = \sqrt{25} = 5`],
+          ] },
+        { titre: 'La boîte à moustaches',
+          texte: r`<p class="idee">La boîte à moustaches résume une distribution avec cinq nombres. Clique sur chacun.</p>
+            <ul><li>La boîte va de $Q_1$ à $Q_3$ : sa longueur est l'écart interquartile, et elle contient la moitié centrale des observations.</li><li>Boîte et moustaches plus allongées : plus de dispersion.</li><li>Données symétriques autour de la médiane : la boîte et le trait de la médiane sont centrés entre les extrémités.</li><li><b>Asymétrie</b> : une moustache, c'est-à-dire une « queue » de la distribution, est plus longue que l'autre.</li></ul>
+            <p class="note">Une boîte à moustaches peut être tracée horizontalement ou verticalement. Excel peut afficher à part les valeurs extrêmes, sous forme de points isolés.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Les cinq nombres, du plus petit au plus grand', items: [
+            { nom: r`$X_{min}$`, detail: 'La plus petite valeur : le bout de la première moustache.' },
+            { nom: r`$Q_1$`, detail: 'Le premier quartile : le premier bord de la boîte. 25 % des observations sont en dessous.' },
+            { nom: 'Médiane', detail: "Le trait à l'intérieur de la boîte. 50 % des observations sont en dessous." },
+            { nom: r`$Q_3$`, detail: 'Le troisième quartile : le second bord de la boîte. 75 % des observations sont en dessous.' },
+            { nom: r`$X_{max}$`, detail: 'La plus grande valeur : le bout de la seconde moustache.' },
+          ] } },
+        { titre: 'Application : revenus des États américains et des pays européens',
+          texte: r`<p>Au TD, tu compares le PIB par habitant, en dollars, de 43 pays européens et des 50 États américains. Voici les résultats affichés sur la diapositive.</p>
+            <ul><li><b>Centre.</b> Les États américains sont plus riches en moyenne (61 769 contre 49 139) et en médiane.</li>
+            <li><b>Dispersion.</b> L'étendue et l'écart type sont plus de deux fois plus grands en Europe : les pays européens sont bien plus inégaux entre eux que les États américains.</li>
+            <li><b>Asymétrie.</b> En Europe, la moyenne dépasse la médiane de près de 3 000 dollars et deux pays apparaissent comme des points isolés au-dessus de la boîte : quelques pays très riches tirent la moyenne vers le haut.</li></ul>
+            <p class="note">Le TD applique la même méthode à des données de la Banque mondiale sur l'accès aux services financiers en 2019 : comptes bancaires, agences bancaires, part des entreprises ayant un crédit.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Pays européens (N = 43)', points: ['Moyenne : 49 139', 'Médiane : 46 210', 'Minimum : 13 547 ; maximum : 132 414', 'Étendue : 118 867', 'Écart type : 24 265'] },
+            { nom: 'États américains (N = 50)', points: ['Moyenne : 61 769', 'Médiane : 60 361', 'Minimum : 39 103 ; maximum : 90 731', 'Étendue : 51 628', 'Écart type : 11 341'] },
+          ] } },
+        { titre: 'À toi',
+          question: { enonce: r`Deux classes ont la même moyenne, 10. L'écart type des notes vaut 1 dans la classe A et 4 dans la classe B. Que peut-on dire ?`,
+            choix: ['Les notes de la classe B sont plus étalées autour de 10', 'La classe B a de meilleures notes', 'La médiane de la classe A est plus faible'], bonne: 0,
+            pourquoi: [r`L'écart type mesure la dispersion autour de la moyenne : plus il est grand, plus les notes s'éloignent de 10, vers le haut comme vers le bas.`,
+              r`Les deux classes ont la même moyenne. Un écart type plus grand ne dit pas que les notes sont meilleures, seulement qu'elles sont plus dispersées.`,
+              r`L'écart type ne renseigne pas sur la médiane. C'est une mesure de dispersion, pas de tendance centrale.`] } },
+      ],
+      formules: [
+        { tex: r`\text{étendue} = X_{max} - X_{min}`, quand: 'La mesure de dispersion la plus simple. Elle ne dépend que des deux valeurs extrêmes.', mots: 'étendue maximum minimum range' },
+        { tex: r`IQR = \hat q_{0{,}75} - \hat q_{0{,}25}`, quand: "Écart interquartile : l'étalement de la moitié centrale des observations.", mots: 'écart interquartile EIQ IQR quartile' },
+        { tex: r`\sigma^2 = \dfrac{\sum_{i=1}^{N} (X_i - \mu)^2}{N}`, quand: 'Variance de la population : la moyenne des carrés des écarts à la moyenne.', mots: 'variance sigma carré écarts' },
+        { tex: r`\sigma = \sqrt{\dfrac{\sum_{i=1}^{N} (X_i - \mu)^2}{N}}`, quand: 'Écart type : la racine carrée de la variance, dans la même unité que les données.', mots: 'écart type sigma racine' },
+        { titre: 'Boîte à moustaches', quand: 'Résumé en cinq nombres : minimum, $Q_1$, médiane, $Q_3$, maximum. Boîte et moustaches allongées : plus de dispersion. Une moustache plus longue que l\'autre : asymétrie.', mots: 'boîte à moustaches boxplot quartiles asymétrie' },
+      ],
+      cartes: [
+        { recto: r`Qu'est-ce que l'étendue ?`, verso: r`$X_{max} - X_{min}$ : la plus grande valeur moins la plus petite.` },
+        { recto: r`Qu'est-ce que la variance d'une population ?`, verso: r`La moyenne des carrés des écarts à la moyenne : $\sigma^2 = \dfrac{\sum (X_i - \mu)^2}{N}$.` },
+        { recto: r`Quel lien entre la variance et l'écart type ?`, verso: r`L'écart type est la racine carrée de la variance. Il a la même unité que les données.` },
+        { recto: r`Qu'est-ce que l'écart interquartile ?`, verso: r`$\hat q_{0{,}75} - \hat q_{0{,}25}$ : l'écart entre le troisième et le premier quartile.` },
+        { recto: r`Quels sont les cinq nombres d'une boîte à moustaches ?`, verso: r`Minimum, premier quartile, médiane, troisième quartile, maximum.` },
+        { recto: r`Sur une boîte à moustaches, comment voit-on une asymétrie ?`, verso: r`Une moustache (une queue de la distribution) est plus longue que l'autre.` },
+      ],
+    },
+    /* ================= TD 4 ================= */
+    {
+      id: 'correlation', nom: 'Covariance et corrélation',
+      etapes: [
+        { titre: 'Deux variables bougent-elles ensemble ?',
+          texte: r`<p class="idee">Sur un nuage de points, on voit si deux variables ont tendance à varier dans le même sens, en sens opposé, ou sans lien apparent. La covariance et la corrélation mettent un nombre sur cette impression.</p>
+            <ul><li>Nuage qui monte vers la droite : relation <b>positive</b>. Quand $X$ est élevé, $Y$ l'est souvent aussi.</li><li>Nuage qui descend : relation <b>négative</b>.</li><li>Nuage sans direction : pas de relation linéaire.</li></ul>
+            <p class="note">Règle le coefficient de corrélation $\rho$ : le nuage se resserre autour de la droite ou se disperse. Les points sont inventés pour l'exemple.</p>`,
+          visuel: visNuage },
+        { titre: 'La covariance',
+          texte: r`<div class="regle">$$cov(X, Y) = \sum_{i=1}^{N} \dfrac{(X_i - \mu_X)(Y_i - \mu_Y)}{N}$$ $\mu_X$ et $\mu_Y$ : moyennes de $X$ et de $Y$. $N$ : taille de la population.</div>
+            <p>En mots : pour chaque observation, on multiplie l'écart de $X$ à sa moyenne par l'écart de $Y$ à sa moyenne. Puis on fait la moyenne de ces produits.</p>
+            <ul><li>$cov(X, Y) > 0$ : $X$ et $Y$ tendent à varier ensemble.</li><li>$cov(X, Y) < 0$ : ils varient en sens opposé.</li></ul>
+            <p>Pourquoi ? Si $X$ et $Y$ sont tous les deux au-dessus de leur moyenne, ou tous les deux en dessous, le produit des écarts est positif. Si l'un est au-dessus et l'autre en dessous, il est négatif.</p>` },
+        { titre: 'Exemple résolu : une covariance à la main',
+          texte: r`<p>Trois observations : $X$ vaut 0, 2, 4 et $Y$ vaut 1, 4, 7.</p>`,
+          lignes: [
+            [r`Les moyennes.`, r`\mu_X = \dfrac{0 + 2 + 4}{3} = 2 \qquad \mu_Y = \dfrac{1 + 4 + 7}{3} = 4`],
+            [r`Les écarts de $X$ à sa moyenne.`, r`-2 \qquad 0 \qquad 2`],
+            [r`Les écarts de $Y$ à sa moyenne.`, r`-3 \qquad 0 \qquad 3`],
+            [r`On multiplie les écarts deux à deux.`, r`(-2) \times (-3) = 6 \qquad 0 \times 0 = 0 \qquad 2 \times 3 = 6`],
+            [r`On fait la moyenne des produits.`, r`cov(X, Y) = \dfrac{6 + 0 + 6}{3} = 4`],
+            [r`La covariance est positive : $X$ et $Y$ augmentent ensemble.`, ''],
+          ] },
+        { titre: 'Le coefficient de corrélation',
+          texte: r`<p class="idee">La covariance donne le sens de la relation, mais sa taille ne dit rien : elle dépend des unités. Mesurer en heures ou en minutes change sa valeur. On la ramène donc à une échelle fixe.</p>
+            <p>Les mots de la diapositive : la covariance d'une population « mesure l'ampleur d'une relation linéaire entre les deux variables », mais elle « ne mesure pas l'ampleur de la relation efficacement ». C'est pourquoi « on utilise généralement le coefficient de corrélation ».</p>
+            <div class="regle">$$\rho = \dfrac{cov(X, Y)}{\sigma_X\,\sigma_Y}$$ $\sigma_X$ et $\sigma_Y$ : écarts types de $X$ et de $Y$. $\rho$ (rho) est toujours compris entre $-1$ et $1$.</div>
+            <ul><li>$\rho = 1$ : relation linéaire positive la plus forte.</li><li>$\rho = -1$ : relation linéaire négative la plus forte.</li><li>$\rho = 0$ : absence de corrélation linéaire.</li></ul>
+            <p>Dans l'exemple précédent, $\sigma_X\,\sigma_Y = 4$, donc $\rho = 4 / 4 = 1$. C'est logique : les trois points sont alignés sur la droite $Y = 1{,}5X + 1$.</p>
+            <p class="note">Dans Excel : COVARIANCE.PEARSON (COVARIANCE.P) pour la covariance, COEFFICIENT.CORRELATION (CORREL) pour la corrélation.</p>` },
+        { titre: 'Deux exemples du TD',
+          texte: r`<p>Compare les deux covariances : $-4\,317$ paraît énorme à côté de $0{,}73$, simplement parce que les heures travaillées se comptent en milliers. Seul $\rho$ permet de comparer la force des deux relations.</p>
+            <p>Le prof ajoute une réserve sur le second exemple : la corrélation est forte, mais elle est sensible à la définition des variables. L'indice de démocratie repose sur plusieurs critères (qui a le droit de vote, par exemple), et le score de certains pays, comme les États-Unis et le Royaume-Uni, a diminué en 2016.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Chômage et stress (États américains, 2007-2010)', points: [r`$cov(X, Y) = 0{,}73$`, r`$\rho = 0{,}30$`, 'Relation positive mais modeste : le nuage est très dispersé autour de la droite'] },
+            { nom: 'Années de démocratie et heures travaillées', points: [r`$cov(X, Y) \approx -4\,317$`, r`$\rho \approx -0{,}78$`, 'Relation linéaire négative forte : plus un pays est démocratique depuis longtemps, moins on y travaille d\'heures'] },
+          ] } },
+        { titre: "Corrélation n'est pas causalité",
+          texte: r`<div class="regle">La covariance et la corrélation mesurent une <b>association</b> entre deux variables. Elles n'indiquent pas de <b>causalité</b>.</div>
+            <p>Deux variables peuvent être corrélées sans que la première cause la seconde :</p>
+            <ul><li><b>Causalité inverse</b> : c'est peut-être $Y$ qui agit sur $X$.</li><li><b>Troisième facteur</b> : un autre élément agit sur les deux à la fois. Le manuel cite un ouragan, qui peut faire monter en même temps le chômage et le stress.</li><li><b>Hasard</b> : certaines corrélations sont fortuites.</li></ul>
+            <div class="piege"><b>Piège.</b> $\rho = 0$ signifie « pas de relation <b>linéaire</b> », pas « aucune relation ». Deux variables peuvent être liées par une courbe et avoir une corrélation nulle.</div>` },
+        { titre: 'À toi',
+          question: { enonce: r`Le coefficient de corrélation entre deux variables $X$ et $Y$ vaut $-0{,}9$. Cela signifie que :`,
+            choix: ['$X$ et $Y$ sont liées par une forte relation linéaire négative', '$X$ et $Y$ sont très faiblement liées', 'une hausse de $X$ cause une baisse de $Y$'], bonne: 0,
+            pourquoi: [r`$-0{,}9$ est proche de $-1$, la relation linéaire négative la plus forte : quand $X$ est élevé, $Y$ est presque toujours faible.`,
+              r`C'est la distance à zéro qui donne la force. $-0{,}9$ est très loin de zéro : la relation est forte. Le signe indique seulement le sens.`,
+              r`La corrélation mesure une association, pas une causalité. Elle ne dit pas si $X$ agit sur $Y$, si $Y$ agit sur $X$, ou si un troisième facteur agit sur les deux.`] } },
+      ],
+      formules: [
+        { tex: r`cov(X, Y) = \sum_{i=1}^{N} \dfrac{(X_i - \mu_X)(Y_i - \mu_Y)}{N}`, quand: 'Covariance de la population : la moyenne des produits des écarts aux moyennes. Positive : $X$ et $Y$ varient ensemble. Négative : en sens opposé.', mots: 'covariance écarts moyenne association' },
+        { tex: r`\rho = \dfrac{cov(X, Y)}{\sigma_X\,\sigma_Y}`, quand: 'Coefficient de corrélation : toujours entre $-1$ et $1$, sans unité. $0$ : absence de corrélation linéaire.', mots: 'corrélation rho coefficient écart type' },
+        { titre: 'Corrélation et causalité', quand: 'Une corrélation mesure une association, pas une relation de cause à effet : causalité inverse, troisième facteur ou hasard sont possibles.', mots: 'causalité association causalité inverse troisième facteur' },
+        { titre: 'Pourquoi la corrélation plutôt que la covariance', quand: 'La taille de la covariance dépend des unités des variables. La corrélation est ramenée entre $-1$ et $1$ : on peut juger la force de la relation.', mots: 'covariance unités ampleur force relation' },
+      ],
+      cartes: [
+        { recto: r`Que signifie $cov(X, Y) > 0$ ?`, verso: r`$X$ et $Y$ tendent à varier ensemble. Si la covariance est négative, ils varient en sens opposé.` },
+        { recto: r`Formule du coefficient de corrélation ?`, verso: r`$\rho = \dfrac{cov(X, Y)}{\sigma_X\,\sigma_Y}$` },
+        { recto: r`Entre quelles valeurs $\rho$ est-il compris ?`, verso: r`Entre $-1$ (relation linéaire négative la plus forte) et $1$ (positive la plus forte).` },
+        { recto: r`Que signifie $\rho = 0$ ?`, verso: r`L'absence de corrélation <b>linéaire</b>.` },
+        { recto: r`Pourquoi la covariance mesure-t-elle mal la force d'une relation ?`, verso: r`Sa taille dépend des unités des variables. On la divise par $\sigma_X\,\sigma_Y$ pour obtenir la corrélation.` },
+        { recto: r`Une forte corrélation prouve-t-elle une causalité ?`, verso: r`Non. Elle mesure une association entre deux variables, pas un lien de cause à effet.` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'regression', nom: 'La régression linéaire',
+      etapes: [
+        { titre: 'Expliquer une variable par une autre',
+          texte: r`<p class="idee">La corrélation dit si deux variables sont liées. La régression va plus loin : elle trace la droite qui résume le nuage et permet de dire « quand $X$ augmente de 1, $Y$ change de tant ».</p>
+            <ul><li><b>Variable indépendante</b> $X$ : celle qu'on utilise pour prédire ou expliquer.</li><li><b>Variable dépendante</b> $Y$ : celle qu'on souhaite prédire ou expliquer.</li></ul>
+            <div class="regle">$$Y_i = \beta_0 + \beta_1 X_i + \varepsilon_i$$ Modèle de régression linéaire simple. Pour chaque observation $i$, $Y$ a une composante linéaire $\beta_0 + \beta_1 X_i$ et un <b>terme d'erreur</b> $\varepsilon_i$, aléatoire du point de vue de l'observateur.</div>
+            <p>C'est une fonction affine, plus un écart : $\beta_0$ est l'ordonnée à l'origine, $\beta_1$ la pente, et $\varepsilon_i$ la distance verticale entre le point observé et la droite.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'Variable indépendante $X$', points: ['Sert à prédire ou à expliquer', "Sur l'axe horizontal", 'Exemple : le revenu disponible'] },
+            { nom: 'Variable dépendante $Y$', points: ["Celle qu'on veut prédire ou expliquer", "Sur l'axe vertical", 'Exemple : la consommation'] },
+          ] } },
+        { titre: "L'équation de régression : la droite la mieux ajustée",
+          texte: r`<p class="idee">On ne connaît pas les vrais $\beta_0$ et $\beta_1$. On les estime à partir des données.</p>
+            <div class="regle">$$\hat Y_i = b_0 + b_1 X_i$$ $\hat Y_i$ (« Y chapeau ») : valeur estimée ou prédite. $b_0$ et $b_1$ : estimations de l'ordonnée à l'origine et de la pente.</div>
+            <p>Comment choisit-on $b_0$ et $b_1$ ? En rendant la droite aussi proche que possible des points : on minimise la somme des carrés des distances entre les valeurs observées $Y_i$ et les valeurs prédites $\hat Y_i$.</p>
+            $$\min_{b_0,\,b_1} \sum_{i=1}^{N} \big(Y_i - (b_0 + b_1 X_i)\big)^2$$
+            <p class="note">Essaie : règle $b_0$ et $b_1$ pour rendre la somme des carrés la plus petite possible. Excel le fait pour toi avec DROITEREG (LINEST). Les cinq points sont inventés.</p>`,
+          visuel: visRegression },
+        { titre: 'Interpréter les deux coefficients',
+          texte: r`<div class="regle">$b_1$ est le changement estimé de la valeur moyenne de $Y$ quand $X$ augmente d'une unité. $b_0$ est la valeur moyenne estimée de $Y$ quand $X$ vaut zéro.</div>
+            <p>Exemple du TD : on régresse la consommation américaine $C$ sur le revenu disponible $Y - T$. Excel donne :</p>
+            $$C = -176 + 0{,}91\,(Y - T)$$
+            <ul><li>$b_1 = 0{,}91$ : quand le revenu disponible augmente de 1 dollar, la consommation augmente en moyenne de 0,91 dollar. C'est une estimation de la <b>propension marginale à consommer</b> (PMC), la pente $c_1$ de la fonction de consommation keynésienne.</li>
+            <li>$b_0 = -176$ : la consommation estimée pour un revenu disponible nul.</li></ul>
+            <div class="piege"><b>Piège.</b> Une régression sert à prévoir à l'intérieur de la plage des $X$ observés : c'est le champ pertinent pour l'<b>interpolation</b>. Aucun revenu proche de zéro n'a été observé, donc $-176$ ne se lit pas comme une vraie consommation : une consommation ne peut pas être négative.</div>
+            <p class="note">Autre droite de régression du cours : la loi d'Okun (unité 13). Son coefficient est une pente $b_1$ : le manuel donne $-0{,}37$ pour les États-Unis, soit 0,37 point de chômage en plus quand la croissance baisse de 1 %.</p>` },
+        { titre: 'Le coefficient de détermination',
+          texte: r`<p class="idee">La droite colle-t-elle bien aux points ? On découpe la variation de $Y$ en deux parts : ce que la droite explique, et ce qui reste.</p>
+            <div class="regle">$$SST = SSR + SSE \qquad r^2 = \dfrac{SSR}{SST}$$ Le <b>coefficient de détermination</b> $r^2$ indique quelle part de la variation de $Y$ est expliquée par la droite de régression, c'est-à-dire par la variable indépendante.</div>
+            <ul><li>$r^2$ est compris entre 0 et 1. Proche de 1 : les points sont presque sur la droite.</li><li>Exemple : $SST = 100$ et $SSR = 80$ donnent $r^2 = 0{,}8$. La droite explique 80 % de la variation de $Y$.</li><li>Dans une régression simple, $r^2$ est le carré du coefficient de corrélation. Démocratie et heures travaillées : $\rho = -0{,}78$ et $r^2 = 0{,}61$.</li></ul>
+            <p class="note">Dans Excel, DROITEREG (LINEST) renvoie un tableau de résultats. Ceux à regarder : $b_1$, $b_0$, $R^2$, $SSR$ et $SSE$.</p>`,
+          visuel: { type: 'schema', forme: 'colonnes', items: [
+            { nom: 'SST : variation totale', points: [r`$SST = \sum (Y_i - \bar Y)^2$`, 'Somme totale des carrés', r`Écarts entre les valeurs observées et la moyenne $\bar Y$`] },
+            { nom: 'SSR : part expliquée', points: [r`$SSR = \sum (\hat Y_i - \bar Y)^2$`, 'Somme des carrés de la régression', 'Écarts entre les valeurs prédites et la moyenne'] },
+            { nom: 'SSE : part non expliquée', points: [r`$SSE = \sum (Y_i - \hat Y_i)^2$`, 'Somme des carrés des erreurs', 'Écarts entre les valeurs observées et les valeurs prédites'] },
+          ] } },
+        { titre: 'Les résidus et les hypothèses du modèle',
+          texte: r`<div class="regle">Le <b>résidu</b> est la différence entre la valeur observée et la valeur prédite : $$e_i = Y_i - \hat Y_i$$</div>
+            <p>Avant de se fier à une régression, trois questions :</p>
+            <ol><li>La relation entre les variables est-elle approximativement linéaire ?</li><li>Y a-t-il des valeurs aberrantes (« outliers ») ?</li><li>Les résidus paraissent-ils aléatoires au fil du temps ?</li></ol>
+            <p>On y répond en traçant les résidus. S'ils forment une bande régulière et sans forme autour de zéro, tout va bien. S'ils dessinent un motif, une hypothèse du modèle est en cause.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Les hypothèses du modèle linéaire', items: [
+            { nom: 'Linéarité', detail: 'La relation entre X et Y est linéaire. Signe du contraire : les résidus dessinent une courbe, un arc, au lieu d\'une bande plate.' },
+            { nom: 'Indépendance des erreurs', detail: 'Les erreurs sont statistiquement indépendantes. Hypothèse particulièrement importante quand les données sont collectées au fil du temps. Signe du contraire : les résidus ont un comportement cyclique, ils montent ou ondulent.' },
+            { nom: 'Normalité des erreurs', detail: 'Pour toute valeur de X, les erreurs suivent une distribution en forme de cloche. En gris sur la diapositive : moins centrale pour ce cours.' },
+            { nom: 'Égalité de variance (homoscédasticité)', detail: 'Les erreurs ont une variance constante. Signe du contraire : les résidus s\'écartent de plus en plus quand X augmente, en entonnoir. En gris sur la diapositive : moins centrale pour ce cours.' },
+          ] } },
+        { titre: 'Application : un r² élevé ne suffit pas',
+          texte: r`<p>Retour à la consommation américaine. La régression donne $r^2 = 0{,}994$ : la droite explique plus de 99 % de la variation de la consommation. Régression parfaite ?</p>
+            <div class="regle">Un $r^2$ élevé n'est pas synonyme d'une bonne régression.</div>
+            <ul><li>Tracés dans l'ordre du temps, les résidus montrent un <b>schéma cyclique</b> (jusqu'au COVID) : ils restent longtemps du même côté de zéro au lieu de se répartir au hasard. L'hypothèse d'<b>indépendance</b> est remise en question.</li>
+            <li>Les économistes préfèrent régresser la consommation actuelle sur le revenu disponible de la période précédente : $C_{t+1} = \beta_0 + \beta_1 (Y - T)_t + \varepsilon_{t+1}$.</li>
+            <li>Même alors, il est préférable de disposer d'une variation indépendante du revenu pour estimer la PMC. C'est le problème de causalité inverse que tu retrouves avec l'estimation du multiplicateur (unité 14).</li></ul>` },
+        { titre: 'À toi',
+          question: { enonce: r`Une régression donne $\hat Y = 20 + 0{,}5\,X$. Comment interpréter le coefficient $0{,}5$ ?`,
+            choix: ['Quand $X$ augmente de 1, $Y$ augmente en moyenne de 0,5', '$Y$ vaut en moyenne 0,5 quand $X$ est nul', 'La droite explique 50 % de la variation de $Y$'], bonne: 0,
+            pourquoi: [r`$0{,}5$ est la pente $b_1$ : le changement estimé de la valeur moyenne de $Y$ pour une unité de $X$ en plus.`,
+              r`La valeur de $Y$ quand $X = 0$ est l'ordonnée à l'origine $b_0$, ici 20.`,
+              r`La part de variation expliquée est donnée par $r^2$, qui ne figure pas dans l'équation. La pente ne dit rien de la qualité de l'ajustement.`] } },
+      ],
+      formules: [
+        { tex: r`Y_i = \beta_0 + \beta_1 X_i + \varepsilon_i`, quand: "Modèle de régression linéaire simple : une composante linéaire plus un terme d'erreur aléatoire.", mots: 'régression modèle beta erreur variable dépendante indépendante' },
+        { tex: r`\hat Y_i = b_0 + b_1 X_i`, quand: 'Équation de régression : $b_0$ valeur moyenne estimée de $Y$ quand $X = 0$, $b_1$ changement estimé de $Y$ quand $X$ augmente de 1.', mots: 'équation régression droite pente ordonnée prédite moindres carrés' },
+        { tex: r`r^2 = \dfrac{SSR}{SST}`, quand: 'Coefficient de détermination : la part de la variation de $Y$ expliquée par la régression. Entre 0 et 1.', mots: 'r2 coefficient de détermination SSR SST' },
+        { tex: r`SST = SSR + SSE`, quand: 'Variation totale = part expliquée par la régression + part non expliquée (erreurs).', mots: 'somme des carrés SST SSR SSE' },
+        { tex: r`e_i = Y_i - \hat Y_i`, quand: 'Résidu : valeur observée moins valeur prédite. On trace les résidus pour vérifier les hypothèses.', mots: 'résidu erreur observée prédite' },
+        { titre: 'Hypothèses du modèle linéaire', quand: 'Linéarité, indépendance des erreurs, normalité des erreurs, égalité de variance (homoscédasticité).', mots: 'hypothèses linéarité indépendance normalité homoscédasticité' },
+      ],
+      cartes: [
+        { recto: r`Dans une régression, qu'est-ce que la variable dépendante ?`, verso: r`Celle qu'on souhaite prédire ou expliquer ($Y$). La variable indépendante ($X$) sert à la prédire.` },
+        { recto: r`Comment interpréter $b_1$ dans $\hat Y = b_0 + b_1 X$ ?`, verso: r`Le changement estimé de la valeur moyenne de $Y$ quand $X$ augmente d'une unité.` },
+        { recto: r`Comment interpréter $b_0$ ?`, verso: r`La valeur moyenne estimée de $Y$ quand $X$ vaut zéro.` },
+        { recto: r`Que mesure $r^2$ ?`, verso: r`La part de la variation de $Y$ expliquée par la droite de régression : $r^2 = \dfrac{SSR}{SST}$.` },
+        { recto: r`Qu'est-ce qu'un résidu ?`, verso: r`$e_i = Y_i - \hat Y_i$ : la valeur observée moins la valeur prédite.` },
+        { recto: r`Un $r^2$ élevé garantit-il une bonne régression ?`, verso: r`Non. Il faut vérifier les hypothèses avec les résidus (linéarité, indépendance).` },
+      ],
+    },
+  ],
+  questions: [
+    /* ---------- Fonctions affines ---------- */
+    { id: 'af1', notion: 'affine', enonce: r`Dans $y = 3x + 2$, la pente vaut :`, choix: ['$3$', '$2$', '$5$'], bonne: 0,
+      pourquoi: [r`La pente est le nombre qui multiplie $x$ : ici $a = 3$.`, r`2 est l'ordonnée à l'origine $b$, la valeur de $y$ quand $x = 0$.`, r`Tu as additionné $a$ et $b$. 5 est la valeur de $y$ quand $x = 1$, pas la pente.`] },
+    { id: 'af2', notion: 'affine', enonce: r`La droite $y = -2x + 6$ coupe l'axe vertical au point d'ordonnée :`, choix: ['$6$', '$-2$', '$3$'], bonne: 0,
+      pourquoi: [r`L'axe vertical correspond à $x = 0$ : $y = -2 \times 0 + 6 = 6$. C'est l'ordonnée à l'origine.`, r`$-2$ est la pente, pas l'ordonnée à l'origine.`, r`3 est la valeur de $x$ pour laquelle $y = 0$ : c'est là que la droite coupe l'axe <b>horizontal</b>.`] },
+    { id: 'af3', notion: 'affine', gen: genValeur },
+    { id: 'af4', notion: 'affine', gen: genPente },
+    { id: 'af5', notion: 'affine', enonce: r`Sur une droite, $y$ augmente de 6 quand $x$ augmente de 3. Sa pente vaut :`, choix: ['$2$', '$0{,}5$', '$18$'], bonne: 0,
+      pourquoi: [r`$a = \dfrac{\Delta y}{\Delta x} = \dfrac{6}{3} = 2$.`, r`Tu as inversé le rapport : $\Delta x / \Delta y$ au lieu de $\Delta y / \Delta x$.`, r`Tu as multiplié les deux variations. La pente est leur rapport.`],
+      correction: [[r`La pente est la variation de $y$ divisée par la variation de $x$.`, r`a = \dfrac{\Delta y}{\Delta x}`], [r`On remplace.`, r`a = \dfrac{6}{3} = 2`]] },
+    { id: 'af6', notion: 'affine', enonce: r`Dans la fonction de consommation $C = c_0 + c_1 Y$, le coefficient $c_1$ est :`,
+      choix: ['la propension marginale à consommer', 'la consommation autonome', 'le revenu des ménages'], bonne: 0,
+      pourquoi: [r`$c_1$ est la pente : la variation de la consommation quand le revenu varie d'une unité.`, r`La consommation autonome est $c_0$, l'ordonnée à l'origine : la part de la consommation indépendante du revenu courant.`, r`Le revenu est la variable $Y$, pas un coefficient.`] },
+    { id: 'af7', notion: 'affine', enonce: r`Si la consommation autonome $c_0$ augmente, la droite de consommation $C = c_0 + c_1 Y$ :`,
+      choix: ['se déplace vers le haut, parallèlement à elle-même', 'devient plus pentue', 'devient moins pentue'], bonne: 0,
+      pourquoi: [r`$c_0$ est l'ordonnée à l'origine : la changer fait glisser toute la droite sans toucher à sa pente.`, r`La pente est $c_1$. Elle ne change pas quand $c_0$ change.`, r`C'est ce qui se passerait si $c_1$ diminuait. $c_0$ n'agit pas sur l'inclinaison.`] },
+    { id: 'af8', notion: 'affine', enonce: r`Avec $C = 0{,}6\,Y + 12\,000$, quelle est la consommation pour un revenu $Y = 20\,000$ ?`, choix: [r`$24\,000$`, r`$12\,000$`, r`$32\,000$`], bonne: 0,
+      pourquoi: [r`$0{,}6 \times 20\,000 = 12\,000$, puis $12\,000 + 12\,000 = 24\,000$.`, r`Tu t'es arrêté à $0{,}6 \times 20\,000$. Il reste à ajouter la consommation autonome $c_0 = 12\,000$.`, r`Tu as ajouté le revenu entier à $c_0$. Il faut d'abord le multiplier par $c_1 = 0{,}6$.`],
+      correction: [[r`On multiplie le revenu par la pente.`, r`0{,}6 \times 20\,000 = 12\,000`], [r`On ajoute la consommation autonome.`, r`C = 12\,000 + 12\,000 = 24\,000`]] },
+    { id: 'af9', notion: 'affine', enonce: r`Laquelle de ces valeurs est raisonnable pour une propension marginale à consommer $c_1$ ?`, choix: ['$0{,}6$', '$1{,}8$', '$-0{,}5$'], bonne: 0,
+      pourquoi: [r`$c_1$ est compris entre 0 et 1 : une partie d'un revenu supplémentaire est consommée, le reste est épargné.`, r`Avec $1{,}8$, un euro de revenu en plus ferait dépenser 1,80 euro : plus que ce qu'on a reçu.`, r`Une valeur négative voudrait dire que l'on consomme moins quand le revenu augmente.`] },
+    { id: 'af10', notion: 'affine', enonce: r`Deux droites ont la même pente mais des ordonnées à l'origine différentes. Elles sont :`, choix: ['parallèles', 'confondues', 'sécantes en un point'], bonne: 0,
+      pourquoi: [r`Même inclinaison, hauteur différente : elles ne se rencontrent jamais.`, r`Pour être confondues, il faudrait aussi la même ordonnée à l'origine.`, r`Deux droites se coupent quand leurs pentes sont différentes. Ici les pentes sont égales.`] },
+    { id: 'af13', notion: 'affine', enonce: r`Quelle est l'équation de la droite tracée ?`, visuel: lireDroite(2, 1, [[0, 1], [2, 5]]),
+      choix: [r`$y = 2x + 1$`, r`$y = x + 2$`, r`$y = 0{,}5x + 1$`], bonne: 0,
+      pourquoi: [r`En $x = 0$ la droite passe par $y = 1$, donc $b = 1$. Entre les deux points, $y$ gagne 4 quand $x$ gagne 2 : $a = 4 / 2 = 2$.`,
+        r`Tu as échangé les deux rôles : 2 est la pente et 1 l'ordonnée à l'origine. Avec $y = x + 2$, la droite couperait l'axe vertical en 2.`,
+        r`L'ordonnée à l'origine est juste, mais la pente est inversée : c'est $\Delta y / \Delta x = 4 / 2$, pas $2 / 4$.`],
+      correction: [[r`On lit l'ordonnée à l'origine au point où $x = 0$.`, r`b = 1`], [r`On calcule la pente entre $(0 ; 1)$ et $(2 ; 5)$.`, r`a = \dfrac{5 - 1}{2 - 0} = \dfrac{4}{2} = 2`], [r`On assemble.`, r`y = 2x + 1`]] },
+    { id: 'af14', notion: 'affine', enonce: r`Quelle est la pente de la droite tracée ?`, visuel: lireDroite(-.5, 4, [[0, 4], [4, 2]]),
+      choix: [r`$-0{,}5$`, r`$-2$`, r`$4$`], bonne: 0,
+      pourquoi: [r`Entre les deux points, $y$ perd 2 quand $x$ gagne 4 : $a = \dfrac{-2}{4} = -0{,}5$.`,
+        r`Tu as inversé le rapport : $\Delta x / \Delta y$ au lieu de $\Delta y / \Delta x$.`,
+        r`4 est l'ordonnée à l'origine, la valeur de $y$ quand $x = 0$. La droite descend : sa pente est négative.`],
+      correction: [[r`Variation de $y$ entre $(0 ; 4)$ et $(4 ; 2)$.`, r`\Delta y = 2 - 4 = -2`], [r`Variation de $x$.`, r`\Delta x = 4 - 0 = 4`], [r`La pente.`, r`a = \dfrac{-2}{4} = -0{,}5`]] },
+    { id: 'af11', notion: 'affine', ouverte: true, enonce: r`Définissez la pente et l'ordonnée à l'origine d'une fonction affine $f(x) = ax + b$. Comment les lit-on sur un graphique ?`,
+      modele: r`Une fonction affine s'écrit $f(x) = ax + b$, où $a$ et $b$ sont des constantes. Son graphe est une droite. La pente $a$, ou coefficient directeur, est le rapport $\Delta y / \Delta x$ : elle indique de combien $y$ varie quand $x$ augmente d'une unité. Si $a$ est positif la droite monte, si $a$ est négatif elle descend. L'ordonnée à l'origine $b$ est la valeur de $y$ quand $x = 0$ : c'est le point où la droite coupe l'axe vertical. Sur un graphique, on lit $b$ sur l'axe vertical et on calcule $a$ en prenant deux points de la droite.`,
+      attendu: [r`La pente $a = \Delta y / \Delta x$ : variation de $y$ pour une unité de $x$ en plus.`, r`Le signe de la pente : droite croissante si $a > 0$, décroissante si $a < 0$.`, r`L'ordonnée à l'origine $b$ : valeur de $y$ quand $x = 0$, intersection avec l'axe vertical.`, r`Le graphe est une droite.`] },
+    { id: 'af12', notion: 'affine', ouverte: true, enonce: r`La fonction de consommation keynésienne s'écrit $C(Y) = c_1 Y + c_0$. Interprétez $c_0$ et $c_1$, donnez des valeurs raisonnables, puis expliquez comment le graphe change si $c_0$ augmente et si $c_1$ diminue.`,
+      modele: r`$C$ est la consommation des ménages et $Y$ leur revenu. $c_0$ est l'ordonnée à l'origine : c'est la consommation autonome, indépendante du revenu courant, et elle est positive. $c_1$ est la pente : c'est la propension marginale à consommer, la hausse de consommation provoquée par une unité de revenu en plus. Elle est comprise entre 0 et 1, par exemple 0,6, car une partie du revenu supplémentaire est épargnée. Si $c_0$ augmente, la droite se déplace vers le haut parallèlement à elle-même. Si $c_1$ diminue, la droite devient moins pentue : la consommation réagit moins au revenu. (La diapositive pose ces questions sans donner de corrigé : les valeurs raisonnables s'appuient sur le manuel, unité 14.)`,
+      attendu: [r`$c_0$ : consommation autonome (ordonnée à l'origine), positive.`, r`$c_1$ : propension marginale à consommer (pente), entre 0 et 1.`, r`Hausse de $c_0$ : déplacement parallèle vers le haut.`, r`Baisse de $c_1$ : droite moins pentue.`] },
+
+    /* ---------- Séries temporelles et taux de croissance ---------- */
+    { id: 'cr1', notion: 'croissance', gen: genTaux },
+    { id: 'cr2', notion: 'croissance', enonce: r`Un PIB passe de 500 à 450. Sa variation absolue et son taux de croissance valent :`, choix: [r`$-50$ et $-10\,\%$`, r`$-50$ et $-11{,}1\,\%$`, r`$50$ et $10\,\%$`], bonne: 0,
+      pourquoi: [r`$450 - 500 = -50$, puis $\dfrac{-50}{500} = -0{,}10$, soit $-10\,\%$.`, r`La variation est juste, mais tu as divisé par la valeur d'arrivée (450) au lieu de la valeur de départ (500).`, r`Tu as calculé départ moins arrivée. Le PIB a baissé : la variation et le taux sont négatifs.`],
+      correction: [[r`Variation absolue : arrivée moins départ.`, r`\Delta y = 450 - 500 = -50`], [r`On divise par la valeur de départ.`, r`\dfrac{-50}{500} = -0{,}10 = -10\,\%`]] },
+    { id: 'cr3', notion: 'croissance', enonce: r`Pour calculer un taux de croissance, on divise la variation absolue par :`, choix: ['la valeur initiale', 'la valeur finale', 'la moyenne des deux valeurs'], bonne: 0,
+      pourquoi: [r`Taux de croissance $= \dfrac{y_{t'} - y_t}{y_t}$ : on rapporte la variation au point de départ.`, r`C'est l'erreur classique. On mesure la hausse par rapport à ce qu'on avait au départ, pas par rapport à ce qu'on a à l'arrivée.`, r`La formule du cours divise par la valeur de départ $y_t$, pas par une moyenne.`] },
+    { id: 'cr4', notion: 'croissance', enonce: r`Le taux de croissance du PIB d'un pays passe de 3 % une année à 1 % l'année suivante. Le PIB :`,
+      choix: ["continue d'augmenter, mais moins vite", 'diminue de 2 %', 'reste constant'], bonne: 0,
+      pourquoi: [r`Un taux de 1 % est positif : le PIB augmente encore. C'est le <b>taux</b> qui a baissé, pas le niveau.`, r`Tu as confondu le niveau et le taux de croissance. Le PIB ne baisserait que si le taux devenait négatif.`, r`Le PIB serait constant avec un taux de croissance de 0 %. Ici il vaut 1 %.`] },
+    { id: 'cr5', notion: 'croissance', enonce: r`Le PIB par tête du pays A passe de 100 à 150. Celui du pays B passe de 1 000 à 1 100. Quel pays a le taux de croissance le plus élevé ?`,
+      choix: ['Le pays A', 'Le pays B', 'Les deux ont le même taux'], bonne: 0,
+      pourquoi: [r`A : $\dfrac{50}{100} = 50\,\%$. B : $\dfrac{100}{1\,000} = 10\,\%$. A croît cinq fois plus vite.`, r`B a la plus grande variation absolue (100 contre 50), mais rapportée à son point de départ elle ne représente que 10 %.`, r`Les taux sont de 50 % pour A et de 10 % pour B.`],
+      correction: [[r`Taux de croissance de A.`, r`\dfrac{150 - 100}{100} = 0{,}5 = 50\,\%`], [r`Taux de croissance de B.`, r`\dfrac{1\,100 - 1\,000}{1\,000} = 0{,}1 = 10\,\%`]] },
+    { id: 'cr6', notion: 'croissance', enonce: r`Un taux de croissance négatif signifie que la variable :`, choix: ['a baissé entre les deux dates', 'augmente moins vite qu\'avant', 'a une valeur négative'], bonne: 0,
+      pourquoi: [r`Si le taux est négatif, la variation absolue l'est aussi : la valeur d'arrivée est plus petite que la valeur de départ.`, r`Une hausse moins rapide correspond à un taux qui diminue tout en restant positif.`, r`Un PIB positif peut très bien avoir un taux de croissance négatif : c'est la variation qui est négative, pas le niveau.`] },
+    { id: 'cr7', notion: 'croissance', enonce: r`Le PIB annuel d'un pays, observé une fois par an, est une série en temps :`, choix: ['discret', 'continu', 'catégoriel'], bonne: 0,
+      pourquoi: [r`On a une valeur par année : $t = 1, 2, 3, \dots$ C'est le temps discret.`, r`En temps continu, $t$ prendrait n'importe quelle valeur réelle. Ici on n'observe qu'une valeur par an.`, r`« Catégoriel » qualifie un type de données, pas une façon de mesurer le temps.`] },
+    { id: 'cr8', notion: 'croissance', enonce: r`Le nombre de chômeurs passe de 2 millions à 2,2 millions. La variation absolue est de :`, choix: ['200 000 personnes', '10 %', '0,2 %'], bonne: 0,
+      pourquoi: [r`La variation absolue est une différence, exprimée dans l'unité de la variable : $2{,}2 - 2 = 0{,}2$ million, soit 200 000 personnes.`, r`10 % est le taux de croissance ($0{,}2 / 2$), pas la variation absolue.`, r`0,2 est la variation en millions de personnes, pas un pourcentage.`] },
+    { id: 'cr9', notion: 'croissance', ouverte: true, enonce: r`Quelle différence entre la variation absolue et le taux de croissance d'une variable ? Illustrez avec un PIB par tête qui passe de 200 à 210.`,
+      modele: r`La variation absolue est la différence entre la valeur d'arrivée et la valeur de départ : $\Delta y = y_{t'} - y_t$. Elle s'exprime dans l'unité de la variable. Le taux de croissance rapporte cette variation à la valeur initiale : $\Delta y / y_t$. Il n'a pas d'unité et s'écrit en pourcentage. Ici la variation absolue est $210 - 200 = 10$ et le taux de croissance est $10 / 200 = 5\,\%$. Le taux permet de comparer des variables qui n'ont pas le même niveau de départ.`,
+      attendu: [r`Variation absolue : $y_{t'} - y_t$, dans l'unité de la variable.`, r`Taux de croissance : la variation divisée par la valeur <b>initiale</b>, en pourcentage.`, r`Le calcul : variation de 10, taux de 5 %.`, r`L'intérêt du taux : comparer malgré des niveaux de départ différents.`] },
+    { id: 'cr10', notion: 'croissance', ouverte: true, enonce: r`Que signifie un taux de croissance négatif ? Le PIB baisse-t-il quand son taux de croissance passe de 3 % à 1 % ?`,
+      modele: r`Un taux de croissance négatif signifie que la variable a diminué entre les deux dates : sa variation absolue est négative elle aussi. Quand le taux de croissance du PIB passe de 3 % à 1 %, le PIB ne baisse pas. Le taux reste positif, donc le PIB augmente encore, mais moins vite. Il ne faut pas confondre le niveau de la variable et son taux de croissance : le niveau ne baisse que lorsque le taux devient négatif.`,
+      attendu: [r`Taux négatif : la variable a baissé (variation absolue négative).`, r`De 3 % à 1 % : le taux baisse mais reste positif.`, r`Le PIB continue donc d'augmenter, moins vite.`, r`La distinction entre niveau et taux de croissance.`] },
+
+    /* ---------- Croissance exponentielle et échelle de rapport ---------- */
+    { id: 'ec1', notion: 'echelles', enonce: r`Laquelle de ces suites de graduations est celle d'une échelle de rapport ?`, choix: ['250, 500, 1 000, 2 000', '250, 500, 750, 1 000', '0, 1 000, 2 000, 3 000'], bonne: 0,
+      pourquoi: [r`Chaque graduation est le double de la précédente : une même distance représente un même rapport.`, r`On ajoute 250 à chaque fois : même différence, donc échelle linéaire.`, r`On ajoute 1 000 à chaque fois : c'est une échelle linéaire.`] },
+    { id: 'ec2', notion: 'echelles', enonce: r`Une variable croît de 5 % par an. Sur un graphique à échelle linéaire, elle dessine :`, choix: ['une courbe qui monte de plus en plus vite', 'une droite croissante', 'une droite horizontale'], bonne: 0,
+      pourquoi: [r`5 % d'un nombre de plus en plus grand donne des hausses de plus en plus grandes : la courbe se redresse.`, r`Une droite sur une échelle linéaire correspond à une hausse du même <b>montant</b> chaque année, pas du même pourcentage.`, r`Une droite horizontale correspond à une variable constante, avec un taux de croissance nul.`] },
+    { id: 'ec3', notion: 'echelles', enonce: r`Sur un graphique à échelle de rapport, les PIB par tête de deux pays dessinent deux droites. Celle du pays A est plus pentue. On en déduit que :`,
+      choix: ['A a un taux de croissance plus élevé que B', 'A a un PIB par tête plus élevé que B', 'A gagne chaque année le même nombre de dollars que B'], bonne: 0,
+      pourquoi: [r`Sur une échelle de rapport, la pente d'une droite traduit le taux de croissance : plus pentue veut dire plus rapide.`, r`Le niveau se lit à la hauteur de la courbe, pas à sa pente. Un pays pauvre peut croître plus vite qu'un pays riche.`, r`La pente sur une échelle de rapport renseigne sur des pourcentages, pas sur des montants.`] },
+    { id: 'ec4', notion: 'echelles', enonce: r`Sur une échelle de rapport, la distance verticale entre 500 et 1 000 est :`,
+      choix: ["la même qu'entre 2 000 et 4 000", "la même qu'entre 1 000 et 1 500", "deux fois plus petite qu'entre 1 000 et 2 000"], bonne: 0,
+      pourquoi: [r`Dans les deux cas la valeur double. Même rapport, même distance.`, r`De 500 à 1 000 comme de 1 000 à 1 500, on ajoute 500 : c'est la même différence, donc la même distance sur une échelle <b>linéaire</b>.`, r`De 1 000 à 2 000 la valeur double aussi : la distance est identique, pas deux fois plus grande.`] },
+    { id: 'ec5', notion: 'echelles', enonce: r`Sur une échelle linéaire, une droite croissante signifie que la variable :`, choix: ['augmente du même montant à chaque période', 'augmente du même pourcentage à chaque période', 'double à chaque période'], bonne: 0,
+      pourquoi: [r`Sur une échelle linéaire, une même hauteur correspond à une même différence : la droite traduit des hausses égales en valeur.`, r`Un même pourcentage donnerait une courbe qui se redresse sur une échelle linéaire, et une droite sur une échelle de rapport.`, r`Un doublement à chaque période est un taux constant de 100 % : sur une échelle linéaire, cela donne une courbe très raide, pas une droite.`] },
+    { id: 'ec6', notion: 'echelles', enonce: r`Pour comparer les taux de croissance du PIB par tête de plusieurs pays sur mille ans, le plus adapté est :`,
+      choix: ['une courbe avec une échelle de rapport', 'une courbe avec une échelle linéaire', 'un diagramme en secteurs'], bonne: 0,
+      pourquoi: [r`L'échelle de rapport sert à comparer des taux de croissance, et elle convient aux données qui augmentent rapidement.`, r`Avec une échelle linéaire, les courbes sont écrasées en bas pendant des siècles puis montent d'un coup : on compare mal les rythmes.`, r`Un diagramme en secteurs montre les parts d'un total, pas une évolution dans le temps.`] },
+    { id: 'ec7', notion: 'echelles', enonce: r`Une série croît à taux constant. Si l'on trace son logarithme en fonction du temps, on obtient :`, choix: ['une droite croissante', 'une courbe qui monte de plus en plus vite', 'une droite horizontale'], bonne: 0,
+      pourquoi: [r`$\ln y(t) = \ln(A) + \alpha t$ est une fonction affine du temps : une droite de pente $\alpha$.`, r`C'est la forme de la série elle-même sur une échelle linéaire. Le logarithme la redresse en droite.`, r`La droite serait horizontale si le taux de croissance était nul.`] },
+    { id: 'ec8', notion: 'echelles', enonce: r`Le PIB par tête d'un pays vaut 100, puis 200, puis 400, puis 800, à intervalles de temps égaux. Sur une échelle de rapport, il dessine :`,
+      choix: ['une droite croissante', 'une courbe qui se redresse', 'une droite horizontale'], bonne: 0,
+      pourquoi: [r`Il double à chaque période : même rapport, donc même hauteur gagnée à chaque fois. C'est une droite.`, r`C'est ce qu'on verrait sur une échelle linéaire, où les hausses (100, 200, 400) grossissent.`, r`Une droite horizontale voudrait dire que le PIB ne change pas.`] },
+    { id: 'ec9', notion: 'echelles', ouverte: true, enonce: r`Quelle différence entre une échelle linéaire et une échelle de rapport ? Dans quel cas utilise-t-on la seconde ?`,
+      modele: r`Sur une échelle linéaire, une même distance sur l'axe représente une même différence : les graduations sont par exemple 5 000, 10 000, 15 000. Sur une échelle de rapport, aussi appelée échelle logarithmique, une même distance représente un même rapport : les graduations doublent, par exemple 250, 500, 1 000, 2 000. On utilise l'échelle de rapport pour comparer des taux de croissance et pour représenter des données qui augmentent rapidement, comme le PIB par tête sur plusieurs siècles. Une série qui croît à taux constant y apparaît comme une droite, et une droite plus pentue indique un taux de croissance plus élevé.`,
+      attendu: [r`Échelle linéaire : même distance = même différence ; elle sert à comparer des niveaux.`, r`Échelle de rapport : même distance = même rapport (les graduations doublent).`, r`Usage : comparer des taux de croissance, données qui augmentent rapidement.`, r`Une droite sur une échelle de rapport = taux de croissance constant.`] },
+    { id: 'ec10', notion: 'echelles', ouverte: true, enonce: r`Le PIB par tête d'un pays double tous les cent ans. Quelle forme prend sa courbe avec une échelle linéaire, puis avec une échelle de rapport ? Expliquez.`,
+      modele: r`Doubler tous les cent ans, c'est croître à un taux constant. Avec une échelle linéaire, la courbe monte de plus en plus vite : elle est convexe, car le PIB augmente d'un montant de plus en plus grand en valeur absolue. Avec une échelle de rapport, la courbe est une droite croissante : chaque doublement occupe la même hauteur sur l'axe, donc un taux de croissance constant donne une pente constante.`,
+      attendu: [r`Doubler à intervalles réguliers = taux de croissance constant.`, r`Échelle linéaire : courbe qui se redresse (convexe), hausses de plus en plus grandes en valeur.`, r`Échelle de rapport : droite croissante.`] },
+
+    /* ---------- PIB nominal, PIB réel et déflateur ---------- */
+    { id: 'pr1', notion: 'pibreel', gen: genDeflateur },
+    { id: 'pr2', notion: 'pibreel', enonce: r`Le PIB réel d'une année se calcule avec :`,
+      choix: ["les quantités de l'année et les prix de l'année de base", "les quantités de l'année de base et les prix de l'année", "les quantités et les prix de l'année"], bonne: 0,
+      pourquoi: [r`On bloque les prix à ceux de l'année de base pour ne mesurer que l'évolution des quantités.`, r`C'est l'inverse : ce sont les prix qu'on fige, pas les quantités.`, r`Quantités et prix de la même année donnent le PIB <b>nominal</b>.`] },
+    { id: 'pr3', notion: 'pibreel', enonce: r`Que signifie un déflateur du PIB de 120 ?`,
+      choix: ["Les prix sont 20 % plus élevés que l'année de base", 'Le PIB réel a augmenté de 20 %', 'Les prix ont augmenté de 120 %'], bonne: 0,
+      pourquoi: [r`Le déflateur vaut 100 l'année de base. 120 signifie que le niveau des prix est supérieur de 20 %.`, r`Le déflateur mesure le niveau des prix, pas les quantités produites.`, r`Le déflateur est un indice qui part de 100, pas de 0. La hausse est de $120 - 100 = 20\,\%$.`] },
+    { id: 'pr4', notion: 'pibreel', enonce: r`L'année de base, le déflateur du PIB vaut :`, choix: ['100', '0', "le taux d'inflation de l'année"], bonne: 0,
+      pourquoi: [r`L'année de base, PIB nominal et PIB réel sont égaux : $100 \times 1 = 100$.`, r`Un déflateur nul voudrait dire un PIB nominal nul. L'année de base, le rapport nominal sur réel vaut 1, donc le déflateur vaut 100.`, r`Le déflateur est un niveau de prix (un indice), pas un taux de variation.`] },
+    { id: 'pr5', notion: 'pibreel', enonce: r`Une économie ne produit que du pain. Année 1 : 100 pains à 2 euros. Année 2 : 110 pains à 3 euros. L'année de base est l'année 1. Que vaut le PIB réel de l'année 2 ?`, choix: ['220', '330', '300'], bonne: 0,
+      pourquoi: [r`Quantités de l'année 2 aux prix de l'année 1 : $110 \times 2 = 220$.`, r`$110 \times 3 = 330$ est le PIB <b>nominal</b> de l'année 2, calculé avec les prix de l'année 2.`, r`$100 \times 3$ combine les quantités de l'année de base et les prix de l'année 2 : c'est l'inverse de ce qu'il faut faire.`],
+      correction: [[r`PIB réel : quantités de l'année, prix de l'année de base.`, r`110 \times 2 = 220`], [r`Pour comparer : le PIB réel de l'année 1 vaut 200. La production a augmenté de 10 %.`, r`\dfrac{220 - 200}{200} = 10\,\%`]] },
+    { id: 'pr6', notion: 'pibreel', enonce: r`Même économie : année 1, 100 pains à 2 euros ; année 2, 110 pains à 3 euros ; année de base 1. Que vaut le déflateur du PIB de l'année 2 ?`, choix: ['150', '110', '165'], bonne: 0,
+      pourquoi: [r`Nominal : $110 \times 3 = 330$. Réel : $110 \times 2 = 220$. Déflateur : $100 \times \dfrac{330}{220} = 150$. Le prix du pain a bien augmenté de 50 %.`, r`110 traduit la hausse des quantités (de 100 à 110 pains), pas celle des prix.`, r`Tu as divisé le PIB nominal de l'année 2 par celui de l'année 1 ($330 / 200$). Il faut le diviser par le PIB réel de la <b>même</b> année.`],
+      correction: [[r`PIB nominal de l'année 2.`, r`110 \times 3 = 330`], [r`PIB réel de l'année 2 (prix de l'année 1).`, r`110 \times 2 = 220`], [r`Déflateur.`, r`100 \times \dfrac{330}{220} = 100 \times 1{,}5 = 150`]] },
+    { id: 'pr7', notion: 'pibreel', enonce: r`Entre deux années, le PIB nominal augmente de 5 % et le PIB réel reste stable. On en conclut que :`,
+      choix: ['les prix ont augmenté, pas la production', 'la production a augmenté de 5 %', 'les prix ont baissé'], bonne: 0,
+      pourquoi: [r`Le PIB réel mesure les quantités : stables. Toute la hausse du nominal vient donc des prix.`, r`La production se lit sur le PIB réel, qui n'a pas bougé.`, r`Si les prix avaient baissé à quantités constantes, le PIB nominal aurait diminué.`] },
+    { id: 'pr8', notion: 'pibreel', enonce: r`Pour savoir si une économie a produit davantage de biens et de services, on regarde la croissance :`, choix: ['du PIB réel', 'du PIB nominal', 'du déflateur du PIB'], bonne: 0,
+      pourquoi: [r`Le PIB réel est calculé à prix constants : il ne varie qu'avec les quantités produites.`, r`Le PIB nominal peut augmenter simplement parce que les prix montent.`, r`Le déflateur mesure l'évolution des prix, pas celle de la production.`] },
+    { id: 'pr9', notion: 'pibreel', enonce: r`Une année donnée, le PIB nominal est inférieur au PIB réel. Cette année-là :`,
+      choix: ["le déflateur est inférieur à 100 : les prix sont plus bas que l'année de base", "le déflateur est supérieur à 100 : les prix sont plus hauts que l'année de base", 'la production a forcément diminué'], bonne: 0,
+      pourquoi: [r`Nominal plus petit que réel donne un rapport inférieur à 1, donc un déflateur inférieur à 100.`, r`Un déflateur supérieur à 100 correspond au cas inverse : nominal plus grand que réel.`, r`L'écart entre nominal et réel renseigne sur les prix, pas sur la production. La production se lit sur l'évolution du PIB réel.`] },
+    { id: 'pr12', notion: 'pibreel', enonce: r`Ce graphique (exemple inventé) montre le PIB nominal et le PIB réel d'un pays sur vingt ans. Fais glisser le point pour lire les valeurs. Quelle est l'année de base du PIB réel ?`, visuel: visBaseFixe,
+      choix: ["L'année 6", "L'année 0", "L'année 20"], bonne: 0,
+      pourquoi: [r`C'est l'année où les deux courbes se croisent : le PIB réel y est égal au PIB nominal, car les prix utilisés sont les mêmes.`,
+        r`L'année 0, le PIB réel est au-dessus du PIB nominal : les prix de l'année 0 sont plus bas que ceux de l'année de base.`,
+        r`L'année 20, le PIB nominal est nettement au-dessus du PIB réel : les prix ont augmenté depuis l'année de base.`] },
+    { id: 'pr10', notion: 'pibreel', ouverte: true, enonce: r`Quelle différence entre le PIB nominal et le PIB réel ? Pourquoi calcule-t-on le second ?`,
+      modele: r`Le PIB nominal est la valeur de marché des biens et services finaux produits dans l'économie : on multiplie les quantités de l'année par les prix de la même année et on additionne. Le PIB réel est calculé à prix constants : on choisit une année de base et on multiplie les quantités de chaque année par les prix de cette année de base. On calcule le PIB réel parce que les prix évoluent dans le temps : le PIB nominal peut augmenter sans que l'on produise davantage. Seul le PIB réel permet de dire si l'économie est en croissance.`,
+      attendu: [r`PIB nominal : $\sum p_i q_i$, quantités et prix de l'année (prix courants).`, r`PIB réel : quantités de l'année aux prix d'une année de base (prix constants).`, r`La raison : les prix changent, le nominal mélange quantités et prix.`, r`Le PIB réel mesure l'évolution de la production.`] },
+    { id: 'pr11', notion: 'pibreel', ouverte: true, enonce: r`Définissez le déflateur du PIB. Que signifie un déflateur de 120 ? Que vaut-il l'année de base ?`,
+      modele: r`Le déflateur du PIB mesure le changement du niveau des prix de l'ensemble de la production. Il est égal à 100 fois le rapport entre le PIB nominal et le PIB réel. L'année de base, le PIB réel est calculé avec les prix de l'année même : il est égal au PIB nominal, et le déflateur vaut 100. Un déflateur de 120 signifie que le niveau des prix est 20 % plus élevé que l'année de base.`,
+      attendu: [r`La formule : $100 \times \dfrac{\text{PIB nominal}}{\text{PIB réel}}$.`, r`Il mesure le changement du niveau des prix.`, r`Il vaut 100 l'année de base, car nominal = réel.`, r`120 : prix 20 % plus élevés que l'année de base.`] },
+
+    /* ---------- Choisir le bon graphique ---------- */
+    { id: 'gr1', notion: 'graphiques', enonce: r`Pour montrer comment les dépenses des ménages se répartissent entre douze postes (logement, alimentation, transport…), on choisit :`,
+      choix: ['un diagramme en secteurs ou en barres', 'un nuage de points', 'un histogramme'], bonne: 0,
+      pourquoi: [r`Le poste de dépense est une variable catégorielle : barres ou secteurs.`, r`Un nuage de points relie deux variables numériques. Ici il n'y a qu'une variable, et elle est catégorielle.`, r`Un histogramme regroupe en classes les valeurs d'une variable <b>numérique</b>. Des postes de dépense sont des catégories.`] },
+    { id: 'gr2', notion: 'graphiques', enonce: r`Pour représenter la distribution du PIB par habitant de 30 pays européens (combien de pays dans chaque tranche de revenu), on choisit :`,
+      choix: ['un histogramme', 'un diagramme en secteurs', 'une courbe'], bonne: 0,
+      pourquoi: [r`Une seule variable numérique : on regroupe les valeurs en classes et on compte les pays de chaque classe.`, r`Le diagramme en secteurs montre le partage d'un total entre catégories. Ici on veut la répartition des valeurs d'une variable numérique.`, r`Une courbe sert aux séries temporelles. Ici les données portent sur une seule date.`] },
+    { id: 'gr3', notion: 'graphiques', enonce: r`Pour montrer l'évolution du taux de chômage trimestriel de la France depuis 2000, on choisit :`, choix: ['une courbe', 'un diagramme en secteurs', 'un nuage de points'], bonne: 0,
+      pourquoi: [r`C'est une série temporelle : une variable observée au cours du temps, avec beaucoup d'observations.`, r`Un diagramme en secteurs ne montre pas une évolution dans le temps.`, r`Un nuage de points croise deux variables. Ici il n'y en a qu'une, suivie dans le temps.`] },
+    { id: 'gr4', notion: 'graphiques', enonce: r`Dans un histogramme, une classe contient 6 observations sur un total de 20. Sa fréquence relative est :`, choix: ['$0{,}30$', '$6$', '$3{,}3$'], bonne: 0,
+      pourquoi: [r`$\dfrac{6}{20} = 0{,}30$, soit 30 % des observations.`, r`6 est la fréquence, le nombre d'observations de la classe. La fréquence relative la rapporte au total.`, r`Tu as divisé le total par la fréquence. C'est la fréquence qu'on divise par le total.`],
+      correction: [[r`Fréquence relative = fréquence de la classe divisée par le nombre total d'observations.`, r`\dfrac{6}{20} = \dfrac{3}{10} = 0{,}30`]] },
+    { id: 'gr5', notion: 'graphiques', enonce: r`Dans un nuage de points, chaque point représente :`, choix: ['une observation, repérée par ses valeurs pour deux variables', "la moyenne d'une variable", 'une classe de valeurs'], bonne: 0,
+      pourquoi: [r`Un point par observation (un État, un pays) : sa position horizontale donne une variable, sa position verticale l'autre.`, r`Aucune moyenne n'est calculée : on place les observations une à une.`, r`Les classes de valeurs sont le principe de l'histogramme.`] },
+    { id: 'gr6', notion: 'graphiques', enonce: r`La variable « secteur d'activité d'une entreprise » (industrie, services, agriculture) est une variable :`, choix: ['catégorielle', 'numérique', 'temporelle'], bonne: 0,
+      pourquoi: [r`Ses valeurs sont des catégories, pas des nombres.`, r`Une variable numérique prend des valeurs chiffrées, comme un revenu ou un âge.`, r`Rien n'est observé au cours du temps ici.`] },
+    { id: 'gr7', notion: 'graphiques', enonce: r`Qu'appelle-t-on « chart junk » ?`, choix: ['Les décorations inutiles qui encombrent un graphique', 'Les valeurs aberrantes d\'une série', 'Un graphique construit avec trop peu de données'], bonne: 0,
+      pourquoi: [r`Images, effets et ornements qui n'apportent aucune information, comme les billets dessinés pour le salaire minimum.`, r`Les valeurs aberrantes sont des données extrêmes. Le chart junk concerne la présentation, pas les données.`, r`Le problème n'est pas la quantité de données mais ce qu'on ajoute autour d'elles.`] },
+    { id: 'gr8', notion: 'graphiques', enonce: r`Sur un nuage de points, comment ajouter l'information de deux variables supplémentaires ?`, choix: ['Avec la couleur et la taille des points', 'Avec un second axe horizontal', 'En remplaçant les points par des barres'], bonne: 0,
+      pourquoi: [r`C'est l'exemple du TD : la couleur indique le niveau d'éducation, la surface de la bulle la taille de l'industrie.`, r`Ce n'est pas la méthode présentée au TD, et deux axes horizontaux rendraient les positions illisibles.`, r`Des barres servent à comparer des catégories. On perdrait le nuage, donc le lien entre les deux variables.`] },
+    { id: 'gr9', notion: 'graphiques', enonce: r`Des données qui portent sur deux variables à la fois sont dites :`, choix: ['bivariées', 'univariées', 'catégorielles'], bonne: 0,
+      pourquoi: [r`« Bi » pour deux variables. On les représente avec un nuage de points.`, r`Univarié veut dire une seule variable.`, r`Catégoriel décrit la nature d'une variable (des catégories), pas le nombre de variables.`] },
+    { id: 'gr12', notion: 'graphiques', enonce: r`Cet histogramme donne l'âge de 20 étudiants, par classes de dix ans (classe 1 : de 10 à moins de 20 ans). Fais glisser le point pour lire les fréquences. Combien d'étudiants ont moins de 30 ans ?`, visuel: { ...visHisto, choisi: 1 },
+      choix: ['9', '6', '3'], bonne: 0,
+      pourquoi: [r`On additionne les deux premières classes : $3 + 6 = 9$ étudiants.`,
+        r`6 est la fréquence de la seule classe « de 20 à moins de 30 ans ». Les moins de 30 ans comprennent aussi la classe précédente.`,
+        r`3 est la fréquence de la première classe : ce sont les moins de 20 ans.`],
+      correction: [[r`Moins de 30 ans : les classes « 10 à moins de 20 » et « 20 à moins de 30 ».`, r`3 + 6 = 9`]] },
+    { id: 'gr10', notion: 'graphiques', ouverte: true, enonce: r`Quel graphique choisir selon le type de données ? Présentez les quatre cas vus en TD.`,
+      modele: r`Le choix dépend du nombre de variables et de leur nature. Pour une variable catégorielle, on utilise un diagramme en barres ou en secteurs, par exemple la répartition des dépenses des ménages par poste. Pour une variable numérique, on utilise un histogramme, qui regroupe les valeurs en classes et montre la fréquence de chacune. Pour deux variables, on utilise un nuage de points, avec un point par observation. Pour une série temporelle, c'est-à-dire une variable observée au cours du temps, on utilise une courbe.`,
+      attendu: [r`Une variable catégorielle : barres ou secteurs.`, r`Une variable numérique : histogramme (distribution de fréquences).`, r`Deux variables : nuage de points.`, r`Série temporelle : courbe.`] },
+    { id: 'gr11', notion: 'graphiques', ouverte: true, enonce: r`Qu'est-ce qu'un histogramme ? Expliquez comment on le construit et ce que sont la fréquence et la fréquence relative d'une classe.`,
+      modele: r`Un histogramme représente la distribution d'une variable numérique. On regroupe les données en classes, par exemple « de 20 à moins de 30 », puis on compte le nombre d'observations dans chaque classe : c'est la fréquence. La hauteur de chaque barre correspond à cette fréquence. La fréquence relative est la fréquence divisée par le nombre total d'observations ; multipliée par 100, elle donne le pourcentage. Par exemple, 6 observations sur 20 donnent une fréquence relative de 0,30, soit 30 %.`,
+      attendu: [r`Il représente la distribution d'une variable <b>numérique</b>.`, r`Les données sont regroupées en classes.`, r`Fréquence : nombre d'observations dans la classe.`, r`Fréquence relative : fréquence divisée par le total.`] },
+
+    /* ---------- FRED ---------- */
+    { id: 'fd1', notion: 'fred', enonce: r`Sur un graphique, les courbes du PIB réel et du PIB nominal d'un pays se croisent :`,
+      choix: ["l'année de base du PIB réel", 'à chaque récession', "l'année où la croissance est la plus forte"], bonne: 0,
+      pourquoi: [r`L'année de base, le PIB réel est calculé avec les prix de l'année même : il est égal au PIB nominal.`, r`Une récession fait baisser les deux séries. Elle ne les rend pas égales.`, r`Le croisement dépend des prix utilisés pour le calcul, pas du rythme de la croissance.`] },
+    { id: 'fd2', notion: 'fred', enonce: r`Le PIB réel d'un pays est exprimé en euros de 2010, et les prix ont augmenté chaque année depuis. En 2020, le PIB nominal est :`,
+      choix: ['supérieur au PIB réel', 'inférieur au PIB réel', 'égal au PIB réel'], bonne: 0,
+      pourquoi: [r`Le nominal utilise les prix de 2020, plus élevés que ceux de 2010 : pour les mêmes quantités, il est plus grand.`, r`C'est le cas <b>avant</b> l'année de base, quand les prix étaient plus bas qu'en 2010.`, r`Les deux ne sont égaux que l'année de base, 2010.`] },
+    { id: 'fd3', notion: 'fred', enonce: r`Selon la définition utilisée en TD, une récession correspond à :`,
+      choix: ['deux trimestres consécutifs de croissance négative', 'un trimestre où la croissance ralentit', 'une année où le chômage augmente'], bonne: 0,
+      pourquoi: [r`C'est la règle simple retenue pour compter les récessions sur les données de FRED.`, r`Un ralentissement laisse la croissance positive : le PIB augmente encore.`, r`Le chômage a tendance à monter en récession, mais la récession se définit à partir de la croissance du PIB.`] },
+    { id: 'fd4', notion: 'fred', enonce: r`La croissance trimestrielle du PIB réel vaut +0,4 %, −0,1 %, −0,3 %, +0,2 %. Selon la définition du TD, y a-t-il une récession ?`,
+      choix: ['Oui : les deuxième et troisième trimestres', 'Non : la croissance redevient positive ensuite', 'Non : les baisses sont inférieures à 1 %'], bonne: 0,
+      pourquoi: [r`Deux trimestres de suite avec une croissance négative : la condition est remplie.`, r`Le retour à une croissance positive marque la fin de la récession, il ne l'efface pas.`, r`La définition ne fixe aucun seuil : il suffit que la croissance soit négative deux trimestres consécutifs.`] },
+    { id: 'fd5', notion: 'fred', enonce: r`La croissance trimestrielle du PIB réel passe de 0,6 % à 0,2 %, puis à 0,1 %. L'économie est-elle en récession ?`,
+      choix: ['Non : la croissance reste positive, le PIB augmente encore', 'Oui : le taux de croissance baisse deux trimestres de suite', 'Oui : le PIB diminue'], bonne: 0,
+      pourquoi: [r`Une récession demande une croissance <b>négative</b>. Ici elle ralentit sans passer sous zéro.`, r`Tu as confondu baisse du taux et taux négatif. Un taux qui diminue en restant positif est un ralentissement.`, r`Le PIB ne diminue pas : avec une croissance de 0,1 %, il augmente encore un peu.`] },
+    { id: 'fd6', notion: 'fred', enonce: r`Sur FRED, pour afficher le taux de croissance d'une série à la place de son niveau, on utilise :`,
+      choix: ['« Edit graph », puis on change les unités', '« Add line »', '« Download »'], bonne: 0,
+      pourquoi: [r`« Edit graph » permet de changer les unités (par exemple « percent change ») ou la fréquence.`, r`« Add line » ajoute une autre série au graphique.`, r`« Download » sert à exporter le graphique ou les données.`] },
+    { id: 'fd7', notion: 'fred', enonce: r`D'après la loi d'Okun, quand la croissance du PIB est forte, le taux de chômage a tendance à :`, choix: ['diminuer', 'augmenter', 'ne pas réagir'], bonne: 0,
+      pourquoi: [r`La croissance du PIB est négativement corrélée avec les changements du taux de chômage : forte croissance, chômage en baisse.`, r`C'est le sens inverse : le chômage monte quand la croissance est faible ou négative.`, r`La loi d'Okun décrit justement une relation forte et stable entre les deux.`] },
+    { id: 'fd8', notion: 'fred', enonce: r`FRED est :`, choix: ['une base de données économiques de la Réserve fédérale américaine', 'une fonction Excel de régression', "l'institut de statistique de l'Union européenne"], bonne: 0,
+      pourquoi: [r`Le site fred.stlouisfed.org rassemble un grand nombre de séries économiques, qu'on peut tracer en ligne ou télécharger.`, r`La fonction Excel de régression vue en TD s'appelle DROITEREG (LINEST).`, r`FRED est américain. Il contient aussi des séries sur d'autres pays, comme la France ou l'Allemagne.`] },
+    { id: 'fd11', notion: 'fred', enonce: r`Ce graphique (série inventée) donne la croissance trimestrielle du PIB réel d'un pays sur treize trimestres. Selon la définition du TD, combien de récessions compte-t-on ?`, visuel: visRecessionMuette,
+      choix: ['2', '3', '6'], bonne: 0,
+      pourquoi: [r`Deux périodes ont au moins deux trimestres négatifs de suite : les trimestres 3 et 4, puis les trimestres 10 à 12.`,
+        r`Tu as compté le trimestre 7 comme une récession. Il est négatif, mais isolé entre deux trimestres positifs.`,
+        r`6 est le nombre de trimestres négatifs. Une récession est une <b>période</b> d'au moins deux trimestres négatifs consécutifs.`] },
+    { id: 'fd9', notion: 'fred', ouverte: true, enonce: r`Sur un graphique FRED, les séries du PIB réel et du PIB nominal de la France se croisent en un point. Où exactement, et pourquoi ?`,
+      modele: r`Les deux séries se croisent l'année de base du PIB réel. Le PIB réel est calculé à prix constants, c'est-à-dire avec les prix de l'année de base, alors que le PIB nominal utilise les prix de chaque année. L'année de base, les deux calculs utilisent donc les mêmes prix et les mêmes quantités : les deux PIB sont égaux. Avant cette date, les prix étaient plus bas et le PIB nominal est inférieur au PIB réel ; après, les prix sont plus élevés et le nominal dépasse le réel. Sur le graphique du TD, le PIB réel est en euros de 2010 et le croisement a lieu en 2010. (La diapositive pose la question sans donner de corrigé.)`,
+      attendu: [r`Le croisement a lieu l'<b>année de base</b>.`, r`PIB réel : prix constants de l'année de base ; PIB nominal : prix courants.`, r`L'année de base, mêmes prix donc mêmes valeurs.`, r`Avant : nominal inférieur au réel. Après : nominal supérieur (prix en hausse).`] },
+    { id: 'fd10', notion: 'fred', ouverte: true, enonce: r`Comment repère-t-on une récession sur une série de PIB réel, selon la définition du TD ? Comment le chômage réagit-il, et quel nom porte cette régularité ?`,
+      modele: r`On affiche le PIB réel en variation trimestrielle. Une récession est définie comme deux trimestres consécutifs de croissance négative : on cherche donc les périodes où la série passe sous zéro deux trimestres de suite. Un simple ralentissement, où la croissance baisse mais reste positive, n'est pas une récession. Pendant les récessions, le taux de chômage a tendance à augmenter. Cette relation est la loi d'Okun : le taux de croissance du PIB est négativement corrélé avec les changements du taux de chômage. (La diapositive pose ces questions sans donner de corrigé ; la loi d'Okun vient du manuel, unité 13.)`,
+      attendu: [r`Deux trimestres <b>consécutifs</b> de croissance <b>négative</b> du PIB réel.`, r`Un ralentissement (croissance positive plus faible) n'est pas une récession.`, r`Le chômage a tendance à monter pendant les récessions.`, r`La loi d'Okun : corrélation négative entre croissance du PIB et variation du chômage.`] },
+
+    /* ---------- Moyenne, médiane, mode ---------- */
+    { id: 'ce1', notion: 'centre', gen: genMediane },
+    { id: 'ce2', notion: 'centre', enonce: r`Quelle est la moyenne de la série 4, 6, 10, 20 ?`, choix: ['10', '8', '40'], bonne: 0,
+      pourquoi: [r`La somme vaut 40, divisée par 4 valeurs : 10.`, r`8 est la médiane : la moyenne des deux valeurs du milieu, 6 et 10.`, r`40 est la somme. Il reste à la diviser par le nombre de valeurs.`],
+      correction: [[r`On additionne les valeurs.`, r`4 + 6 + 10 + 20 = 40`], [r`On divise par leur nombre.`, r`\mu = \dfrac{40}{4} = 10`]] },
+    { id: 'ce3', notion: 'centre', enonce: r`Quelle est la médiane de la série 2, 4, 6, 100 ?`, choix: ['5', '28', '4'], bonne: 0,
+      pourquoi: [r`Quatre valeurs, nombre pair : la médiane est la moyenne des deux valeurs du milieu, $\dfrac{4 + 6}{2} = 5$.`, r`28 est la moyenne ($112 / 4$), tirée vers le haut par la valeur 100.`, r`Avec un nombre pair de valeurs, on ne prend pas l'une des deux valeurs du milieu : on fait leur moyenne.`],
+      correction: [[r`La série est déjà rangée. Elle compte 4 valeurs : les deux du milieu sont 4 et 6.`, r`\text{médiane} = \dfrac{4 + 6}{2} = 5`]] },
+    { id: 'ce4', notion: 'centre', enonce: r`Dans une série de revenus, on remplace le revenu le plus élevé par un revenu dix fois plus grand. Que deviennent la moyenne et la médiane ?`,
+      choix: ['La moyenne augmente, la médiane ne change pas', 'La moyenne et la médiane augmentent', 'La médiane augmente, la moyenne ne change pas'], bonne: 0,
+      pourquoi: [r`La moyenne utilise toutes les valeurs, donc elle monte. La valeur du milieu de la liste rangée, elle, reste la même.`, r`La médiane ne dépend que de la valeur du milieu : la plus grande valeur peut grandir sans la déplacer.`, r`C'est l'inverse : la moyenne est sensible aux valeurs extrêmes, pas la médiane.`] },
+    { id: 'ce5', notion: 'centre', enonce: r`Quel est le mode de la série 3, 5, 5, 7, 7, 7, 9 ?`, choix: ['7', '5', '9'], bonne: 0,
+      pourquoi: [r`7 apparaît trois fois : c'est la valeur la plus fréquente.`, r`5 n'apparaît que deux fois.`, r`9 est la plus grande valeur, pas la plus fréquente : elle n'apparaît qu'une fois.`] },
+    { id: 'ce6', notion: 'centre', enonce: r`Quelle mesure de tendance centrale peut-on calculer pour la variable « continent d'un pays » ?`, choix: ['Le mode', 'La moyenne', 'La médiane'], bonne: 0,
+      pourquoi: [r`Le mode est valable pour les données catégorielles : c'est le continent qui revient le plus souvent.`, r`On ne peut pas additionner des continents.`, r`La médiane suppose de ranger les valeurs par ordre croissant. Des continents n'ont pas d'ordre.`] },
+    { id: 'ce7', notion: 'centre', enonce: r`Dans une distribution de revenus, la moyenne est nettement supérieure à la médiane. L'explication la plus probable :`,
+      choix: ['quelques revenus très élevés tirent la moyenne vers le haut', 'la plupart des revenus sont supérieurs à la moyenne', 'il y a une erreur : la moyenne et la médiane sont toujours égales'], bonne: 0,
+      pourquoi: [r`La moyenne est sensible aux valeurs extrêmes, la médiane beaucoup moins. C'est le cas des pays européens au TD : moyenne 49 139, médiane 46 210.`, r`C'est le contraire : si la moyenne dépasse la médiane, plus de la moitié des revenus sont <b>inférieurs</b> à la moyenne.`, r`Elles ne coïncident que dans des cas particuliers, par exemple une distribution symétrique.`] },
+    { id: 'ce8', notion: 'centre', enonce: r`Par définition, la médiane d'une série ordonnée est la valeur telle que :`,
+      choix: ['50 % des observations sont au-dessus et 50 % au-dessous', 'la somme des valeurs est la même de chaque côté', 'elle apparaît plus souvent que toutes les autres'], bonne: 0,
+      pourquoi: [r`C'est la valeur du milieu de la liste ordonnée.`, r`La médiane partage le <b>nombre</b> d'observations en deux, pas la somme des valeurs.`, r`La valeur la plus fréquente est le mode.`] },
+    { id: 'ce9', notion: 'centre', enonce: r`Une série compte 9 valeurs rangées par ordre croissant. Sa médiane est la valeur de rang :`, choix: ['5', '4,5', '9'], bonne: 0,
+      pourquoi: [r`$\dfrac{9 + 1}{2} = 5$ : quatre valeurs avant, quatre après.`, r`Tu as divisé 9 par 2. La formule est $\dfrac{N + 1}{2}$, et un rang est un nombre entier quand $N$ est impair.`, r`La neuvième valeur est le maximum, pas le milieu.`] },
+    { id: 'ce10', notion: 'centre', ouverte: true, enonce: r`Définissez la moyenne, la médiane et le mode d'une population.`,
+      modele: r`Ce sont trois mesures de tendance centrale. La moyenne est la somme des valeurs divisée par la taille de la population : $\mu = (X_1 + \dots + X_N) / N$. La médiane est la valeur du milieu de la liste ordonnée : 50 % des observations sont au-dessus et 50 % au-dessous ; si le nombre de valeurs est pair, c'est la moyenne des deux valeurs du milieu. Le mode est la valeur la plus fréquente ; il existe aussi pour des données catégorielles, et il peut y en avoir plusieurs ou aucun.`,
+      attendu: [r`Moyenne : somme des valeurs divisée par $N$.`, r`Médiane : valeur du milieu de la liste <b>ordonnée</b> (50 % de part et d'autre).`, r`Mode : valeur la plus fréquente.`, r`Une précision : cas pair pour la médiane, ou mode valable pour des catégories.`] },
+    { id: 'ce11', notion: 'centre', ouverte: true, enonce: r`Pourquoi préfère-t-on souvent la médiane à la moyenne pour décrire les revenus d'une population ? Illustrez avec un exemple chiffré simple.`,
+      modele: r`La moyenne est sensible aux valeurs extrêmes, alors que la médiane l'est beaucoup moins. Dans une distribution de revenus, quelques revenus très élevés tirent la moyenne vers le haut, si bien qu'elle ne décrit plus la situation de la plupart des gens. Exemple : cinq personnes gagnent 1 000, 1 200, 1 500, 1 800 et 9 500 euros. La moyenne vaut 3 000 euros, alors que quatre personnes sur cinq gagnent moins de 2 000. La médiane vaut 1 500 euros : c'est le revenu de la personne du milieu, et elle ne change pas si le plus haut revenu augmente encore.`,
+      attendu: [r`La moyenne est sensible aux valeurs extrêmes.`, r`La médiane y est moins sensible : elle ne dépend que de la valeur du milieu.`, r`Dans les revenus, quelques valeurs très élevées tirent la moyenne vers le haut.`, r`Un exemple chiffré où la moyenne dépasse nettement la médiane.`] },
+
+    /* ---------- Dispersion ---------- */
+    { id: 'di1', notion: 'dispersion', enonce: r`Quelle est l'étendue de la série 4, 7, 9, 15 ?`, choix: ['11', '8,75', '8'], bonne: 0,
+      pourquoi: [r`Plus grande valeur moins plus petite : $15 - 4 = 11$.`, r`8,75 est la moyenne ($35 / 4$). L'étendue est une différence entre les deux extrêmes.`, r`8 est la médiane, la moyenne de 7 et 9. Ce n'est pas une mesure de dispersion.`],
+      correction: [[r`On repère le maximum et le minimum.`, r`X_{max} = 15 \qquad X_{min} = 4`], [r`On fait la différence.`, r`15 - 4 = 11`]] },
+    { id: 'di2', notion: 'dispersion', enonce: r`La série 4, 6, 6, 8 a pour moyenne 6. Quelle est sa variance (de population) ?`, choix: ['2', '8', '0'], bonne: 0,
+      pourquoi: [r`Écarts à la moyenne : $-2$, $0$, $0$, $2$. Carrés : 4, 0, 0, 4. Moyenne des carrés : $8 / 4 = 2$.`, r`8 est la somme des carrés des écarts. Il reste à la diviser par $N = 4$.`, r`Tu as additionné les écarts sans les mettre au carré : ils s'annulent toujours. C'est pour cela qu'on les élève au carré.`],
+      correction: [[r`Écarts à la moyenne.`, r`-2 \qquad 0 \qquad 0 \qquad 2`], [r`Carrés des écarts.`, r`4 \qquad 0 \qquad 0 \qquad 4`], [r`Moyenne des carrés.`, r`\sigma^2 = \dfrac{4 + 0 + 0 + 4}{4} = 2`]] },
+    { id: 'di3', notion: 'dispersion', enonce: r`La variance d'une série vaut 16. Son écart type vaut :`, choix: ['4', '256', '8'], bonne: 0,
+      pourquoi: [r`L'écart type est la racine carrée de la variance : $\sqrt{16} = 4$.`, r`Tu as élevé au carré. C'est la variance qui est le carré de l'écart type, pas l'inverse.`, r`Tu as divisé par 2. La racine carrée de 16 est 4, car $4 \times 4 = 16$.`] },
+    { id: 'di4', notion: 'dispersion', enonce: r`Pourquoi commente-t-on l'écart type plutôt que la variance ?`,
+      choix: ["Il s'exprime dans la même unité que les données", 'Il ne dépend pas de la moyenne', 'Il n\'est pas sensible aux valeurs extrêmes'], bonne: 0,
+      pourquoi: [r`La variance est dans l'unité au carré. En prenant la racine, on revient à l'unité d'origine.`, r`Les deux sont calculés à partir des écarts à la moyenne.`, r`Les deux utilisent toutes les valeurs, y compris les extrêmes, et les écarts sont même mis au carré.`] },
+    { id: 'di5', notion: 'dispersion', enonce: r`Dans une boîte à moustaches, la boîte s'étend :`, choix: ['du premier au troisième quartile', 'du minimum au maximum', "d'un écart type de chaque côté de la moyenne"], bonne: 0,
+      pourquoi: [r`Elle va de $Q_1$ à $Q_3$ et contient la moitié centrale des observations. Le trait intérieur est la médiane.`, r`Le minimum et le maximum sont aux extrémités des moustaches, pas de la boîte.`, r`La boîte à moustaches est construite avec les quartiles et la médiane, pas avec la moyenne et l'écart type.`] },
+    { id: 'di6', notion: 'dispersion', enonce: r`25 % des observations ont une valeur inférieure :`, choix: ['au premier quartile', 'à la médiane', 'au troisième quartile'], bonne: 0,
+      pourquoi: [r`C'est la définition de $\hat q_{0{,}25}$.`, r`50 % des observations sont sous la médiane.`, r`75 % des observations sont sous le troisième quartile.`] },
+    { id: 'di7', notion: 'dispersion', enonce: r`Sur une boîte à moustaches horizontale, la moustache de droite est beaucoup plus longue que celle de gauche. Cela indique :`,
+      choix: ['une asymétrie : la distribution a une queue plus longue du côté des grandes valeurs', 'une faible dispersion des données', 'que la moyenne est égale à la médiane'], bonne: 0,
+      pourquoi: [r`Une moustache plus longue que l'autre signale qu'une queue de la distribution s'étire davantage.`, r`Des moustaches longues indiquent au contraire plus de dispersion.`, r`La moyenne n'apparaît pas forcément sur la boîte, et une distribution asymétrique a en général une moyenne différente de la médiane.`] },
+    { id: 'di8', notion: 'dispersion', enonce: r`Le PIB par habitant a un écart type de 24 265 dollars parmi les pays européens et de 11 341 dollars parmi les États américains. On en conclut que :`,
+      choix: ['les revenus sont plus dispersés entre pays européens qu\'entre États américains', 'les pays européens sont plus riches en moyenne', 'il y a plus de pays européens que d\'États américains'], bonne: 0,
+      pourquoi: [r`L'écart type mesure la dispersion autour de la moyenne : elle est environ deux fois plus forte en Europe.`, r`L'écart type ne dit rien du niveau moyen. Au TD, la moyenne est d'ailleurs plus élevée aux États-Unis (61 769 contre 49 139).`, r`L'écart type ne dépend pas directement du nombre d'observations : il mesure leur étalement.`] },
+    { id: 'di9', notion: 'dispersion', enonce: r`On ajoute à une série une valeur extrêmement élevée. Quelle mesure de dispersion change le moins ?`, choix: ["L'écart interquartile", "L'étendue", 'La variance'], bonne: 0,
+      pourquoi: [r`Il ne dépend que des quartiles, donc de la moitié centrale des données.`, r`L'étendue est $X_{max} - X_{min}$ : elle suit directement la nouvelle valeur maximale.`, r`La variance met les écarts au carré : une valeur très éloignée de la moyenne pèse énormément.`] },
+    { id: 'di10', notion: 'dispersion', enonce: r`Le premier quartile d'une série vaut 20 et le troisième quartile 50. L'écart interquartile vaut :`, choix: ['30', '70', '35'], bonne: 0,
+      pourquoi: [r`$IQR = \hat q_{0{,}75} - \hat q_{0{,}25} = 50 - 20 = 30$.`, r`Tu as additionné les deux quartiles. Un écart est une différence.`, r`35 est le milieu des deux quartiles, pas leur écart.`] },
+    { id: 'di11', notion: 'dispersion', ouverte: true, enonce: r`Définissez la variance et l'écart type d'une population. Pourquoi commente-t-on plutôt l'écart type ?`,
+      modele: r`La variance d'une population est la moyenne des carrés des écarts à la moyenne : $\sigma^2 = \sum (X_i - \mu)^2 / N$. L'écart type $\sigma$ est la racine carrée de la variance. Tous deux mesurent la dispersion des données autour de leur moyenne : plus ils sont grands, plus les valeurs sont étalées. On commente l'écart type parce qu'il s'exprime dans la même unité que les données d'origine, alors que la variance est exprimée dans cette unité au carré.`,
+      attendu: [r`Variance : moyenne des <b>carrés</b> des écarts à la moyenne.`, r`Écart type : racine carrée de la variance.`, r`Ce sont des mesures de dispersion autour de la moyenne.`, r`L'écart type a la même unité que les données.`] },
+    { id: 'di12', notion: 'dispersion', ouverte: true, enonce: r`Que représente une boîte à moustaches ? Comment y lit-on la dispersion et l'asymétrie d'une distribution ?`,
+      modele: r`Une boîte à moustaches résume une distribution par cinq nombres : le minimum, le premier quartile, la médiane, le troisième quartile et le maximum. La boîte va du premier au troisième quartile, avec un trait pour la médiane, et les moustaches rejoignent le minimum et le maximum. Plus la boîte et les moustaches sont allongées, plus les données sont dispersées. Si les données sont symétriques autour de la médiane, la boîte et le trait sont centrés entre les extrémités. Si une moustache est nettement plus longue que l'autre, la distribution est asymétrique : une de ses queues est plus longue.`,
+      attendu: [r`Les cinq nombres : minimum, $Q_1$, médiane, $Q_3$, maximum.`, r`La boîte va de $Q_1$ à $Q_3$.`, r`Dispersion : boîte et moustaches plus allongées.`, r`Asymétrie : une moustache (queue) plus longue que l'autre.`] },
+    { id: 'di13', notion: 'dispersion', ouverte: true, enonce: r`Le PIB par habitant de 43 pays européens a une moyenne de 49 139 dollars, une médiane de 46 210 et un écart type de 24 265. Celui des 50 États américains a une moyenne de 61 769, une médiane de 60 361 et un écart type de 11 341. Commentez.`,
+      modele: r`Les États américains ont un revenu par habitant plus élevé : leur moyenne et leur médiane dépassent celles des pays européens d'environ 12 000 à 14 000 dollars. La dispersion est en revanche bien plus forte en Europe : l'écart type y est plus de deux fois plus grand, ce qui signifie que les pays européens sont beaucoup plus inégaux entre eux que les États américains. Enfin, en Europe, la moyenne dépasse nettement la médiane : quelques pays très riches tirent la moyenne vers le haut, signe d'une distribution asymétrique.`,
+      attendu: [r`Tendance centrale : les États américains sont plus riches (moyenne et médiane).`, r`Dispersion : écart type plus de deux fois plus grand en Europe.`, r`Moyenne supérieure à la médiane en Europe : valeurs extrêmes élevées, asymétrie.`] },
+
+    /* ---------- Covariance et corrélation ---------- */
+    { id: 'co1', notion: 'correlation', enonce: r`Un coefficient de corrélation est toujours compris entre :`, choix: ['$-1$ et $1$', '$0$ et $1$', '$0$ et $100$'], bonne: 0,
+      pourquoi: [r`$-1$ pour la relation linéaire négative la plus forte, $1$ pour la positive la plus forte.`, r`Il peut être négatif, quand les deux variables varient en sens opposé. C'est $r^2$ qui est compris entre 0 et 1.`, r`Ce n'est pas un pourcentage : il ne dépasse jamais 1 en valeur absolue.`] },
+    { id: 'co2', notion: 'correlation', enonce: r`On a $cov(X, Y) = 12$, $\sigma_X = 3$ et $\sigma_Y = 5$. Que vaut le coefficient de corrélation ?`, choix: ['$0{,}8$', '$1{,}25$', '$1{,}5$'], bonne: 0,
+      pourquoi: [r`$\rho = \dfrac{12}{3 \times 5} = \dfrac{12}{15} = 0{,}8$.`, r`Tu as inversé le rapport. Un coefficient de corrélation ne peut d'ailleurs pas dépasser 1.`, r`Tu as divisé par la somme des écarts types ($3 + 5$) au lieu de leur produit.`],
+      correction: [[r`La formule.`, r`\rho = \dfrac{cov(X, Y)}{\sigma_X\,\sigma_Y}`], [r`Le produit des écarts types.`, r`3 \times 5 = 15`], [r`Le rapport.`, r`\rho = \dfrac{12}{15} = \dfrac{4}{5} = 0{,}8`]] },
+    { id: 'co3', notion: 'correlation', enonce: r`Une covariance négative entre $X$ et $Y$ signifie que :`,
+      choix: ['quand $X$ est au-dessus de sa moyenne, $Y$ tend à être en dessous de la sienne', '$X$ et $Y$ prennent des valeurs négatives', "il n'y a aucun lien entre $X$ et $Y$"], bonne: 0,
+      pourquoi: [r`Les deux variables varient en sens opposé : les produits des écarts aux moyennes sont le plus souvent négatifs.`, r`Le signe de la covariance vient des écarts aux moyennes, pas du signe des valeurs elles-mêmes.`, r`L'absence de lien linéaire correspond à une covariance proche de zéro, pas à une covariance négative.`] },
+    { id: 'co4', notion: 'correlation', enonce: r`Pourquoi utilise-t-on généralement le coefficient de corrélation plutôt que la covariance ?`,
+      choix: ["La taille de la covariance dépend des unités : elle ne dit pas si la relation est forte", 'La covariance est toujours positive', 'La corrélation prouve la causalité'], bonne: 0,
+      pourquoi: [r`En divisant par $\sigma_X\,\sigma_Y$, on obtient un nombre entre $-1$ et $1$, comparable d'un exemple à l'autre.`, r`La covariance peut être négative : c'est justement son signe qui donne le sens de la relation.`, r`Ni la covariance ni la corrélation n'indiquent une causalité.`] },
+    { id: 'co5', notion: 'correlation', enonce: r`Entre la variation du chômage et celle de l'indice de stress des États américains, on trouve $\rho = 0{,}30$. Quelle lecture est correcte ?`,
+      choix: ['La relation est positive mais modeste', 'Le chômage explique 30 % des variations du stress', '30 % des États sont concernés par la relation'], bonne: 0,
+      pourquoi: [r`Le signe est positif et la valeur est loin de 1 : les deux variables tendent à augmenter ensemble, avec un nuage très dispersé.`, r`La part de variation expliquée est donnée par $r^2$, pas par $\rho$. Ici $r^2 = 0{,}30^2 = 0{,}09$.`, r`$\rho$ n'est pas une proportion d'observations. Il résume la relation sur l'ensemble du nuage.`] },
+    { id: 'co6', notion: 'correlation', enonce: r`On observe $\rho = -0{,}78$ entre le nombre d'années de démocratie d'un pays et les heures travaillées. Peut-on conclure que la démocratie fait baisser le temps de travail ?`,
+      choix: ['Non : la corrélation mesure une association, pas une causalité', 'Oui, car la corrélation est forte', 'Oui, car la corrélation est négative'], bonne: 0,
+      pourquoi: [r`Un troisième facteur qui agirait sur les deux variables, ou une causalité inverse, peuvent expliquer la relation.`, r`La force d'une corrélation ne dit rien du sens de la causalité, ni même de son existence.`, r`Le signe indique que les deux variables varient en sens opposé, pas que l'une agit sur l'autre.`] },
+    { id: 'co7', notion: 'correlation', enonce: r`Un coefficient de corrélation égal à 0 signifie :`, choix: ["l'absence de corrélation linéaire entre les deux variables", "l'absence de toute relation, quelle qu'elle soit", 'que les deux variables sont égales'], bonne: 0,
+      pourquoi: [r`$\rho$ ne détecte que les relations linéaires.`, r`Deux variables peuvent être liées par une relation non linéaire (une courbe) et avoir une corrélation nulle.`, r`Deux variables égales auraient une corrélation de 1.`] },
+    { id: 'co8', notion: 'correlation', enonce: r`Dans un nuage de points, tous les points sont parfaitement alignés sur une droite décroissante. Le coefficient de corrélation vaut :`, choix: ['$-1$', '$0$', '$1$'], bonne: 0,
+      pourquoi: [r`Alignement parfait et pente négative : c'est la relation linéaire négative la plus forte.`, r`0 correspond à un nuage sans direction. Ici la relation linéaire est parfaite.`, r`1 correspond à un alignement parfait sur une droite <b>croissante</b>.`] },
+    { id: 'co9', notion: 'correlation', enonce: r`On mesure une durée de travail en minutes plutôt qu'en heures. Que deviennent sa covariance et sa corrélation avec une autre variable ?`,
+      choix: ['La covariance change, la corrélation reste la même', 'Les deux sont multipliées par 60', 'Aucune des deux ne change'], bonne: 0,
+      pourquoi: [r`La covariance dépend des unités, la corrélation non : c'est la raison pour laquelle on préfère la seconde.`, r`La covariance est bien multipliée par 60, mais l'écart type de la durée aussi : dans le rapport, les deux se compensent.`, r`La covariance contient les écarts à la moyenne de la durée, qui sont 60 fois plus grands en minutes.`] },
+    { id: 'co12', notion: 'correlation', enonce: r`Ce nuage de points (inventé) correspond à un coefficient de corrélation proche de :`, visuel: visNuageFixe,
+      choix: [r`$-0{,}8$`, r`$0{,}8$`, r`$0$`], bonne: 0,
+      pourquoi: [r`Le nuage descend vers la droite et reste assez serré autour de la droite : relation linéaire négative forte.`,
+        r`La force est la bonne, pas le signe. Un nuage qui descend vers la droite correspond à une corrélation négative.`,
+        r`Avec une corrélation nulle, le nuage n'aurait aucune direction. Ici il descend nettement.`] },
+    { id: 'co10', notion: 'correlation', ouverte: true, enonce: r`Quelle différence entre la covariance et le coefficient de corrélation ? Pourquoi utilise-t-on généralement le second ?`,
+      modele: r`La covariance est la moyenne des produits des écarts de $X$ et de $Y$ à leurs moyennes. Son signe indique le sens de la relation : positive si les deux variables tendent à varier ensemble, négative si elles varient en sens opposé. Mais sa taille dépend des unités de mesure, si bien qu'elle ne mesure pas efficacement l'ampleur de la relation. Le coefficient de corrélation divise la covariance par le produit des écarts types : $\rho = cov(X, Y) / (\sigma_X \sigma_Y)$. Il est toujours compris entre $-1$ et $1$, ce qui permet de juger la force de la relation linéaire et de comparer des exemples entre eux.`,
+      attendu: [r`Covariance : moyenne des produits des écarts aux moyennes ; son signe donne le sens.`, r`Sa taille dépend des unités : elle mesure mal l'ampleur.`, r`$\rho = cov(X, Y) / (\sigma_X \sigma_Y)$.`, r`$\rho$ est entre $-1$ et $1$ : il mesure la force de la relation linéaire.`] },
+    { id: 'co11', notion: 'correlation', ouverte: true, enonce: r`On observe une corrélation de $-0{,}78$ entre le nombre d'années pendant lesquelles un pays a été très démocratique et le nombre d'heures travaillées par an. Interprétez ce chiffre, et dites ce qu'il ne permet pas de conclure.`,
+      modele: r`Le coefficient est négatif et proche de $-1$ : il existe une relation linéaire négative forte entre les deux variables. Les pays démocratiques depuis longtemps sont ceux où l'on travaille le moins d'heures. En revanche, ce chiffre mesure une association et non une causalité : il ne permet pas de dire que la démocratie fait baisser le temps de travail. La relation peut venir d'un troisième facteur ou d'une causalité inverse. Elle est aussi sensible à la définition des variables, par exemple à la façon de construire l'indice de démocratie.`,
+      attendu: [r`Signe négatif : les deux variables varient en sens opposé.`, r`Valeur proche de $-1$ : relation linéaire forte.`, r`Corrélation n'est pas causalité.`, r`Une limite : troisième facteur, causalité inverse, ou sensibilité à la définition des variables.`] },
+
+    /* ---------- Régression linéaire ---------- */
+    { id: 're1', notion: 'regression', gen: genPrevision },
+    { id: 're2', notion: 'regression', gen: genR2 },
+    { id: 're3', notion: 'regression', enonce: r`Dans l'équation de régression $\hat Y = b_0 + b_1 X$, que représente $b_1$ ?`,
+      choix: ['Le changement estimé de la valeur moyenne de $Y$ quand $X$ augmente d\'une unité', 'La valeur moyenne estimée de $Y$ quand $X$ vaut zéro', 'La part de la variation de $Y$ expliquée par $X$'], bonne: 0,
+      pourquoi: [r`$b_1$ est la pente de la droite de régression.`, r`C'est la définition de $b_0$, l'ordonnée à l'origine.`, r`C'est la définition de $r^2$, le coefficient de détermination.`] },
+    { id: 're4', notion: 'regression', enonce: r`La régression de la consommation sur le revenu disponible donne $C = -176 + 0{,}91\,(Y - T)$. Elle suggère une propension marginale à consommer de :`, choix: ['$0{,}91$', '$-176$', '$0{,}09$'], bonne: 0,
+      pourquoi: [r`La PMC est la pente : la hausse de consommation pour une unité de revenu disponible en plus.`, r`$-176$ est l'ordonnée à l'origine $b_0$, pas la pente.`, r`$0{,}09 = 1 - 0{,}91$ serait la part d'un revenu supplémentaire qui n'est pas consommée.`] },
+    { id: 're5', notion: 'regression', enonce: r`Dans une régression, la variable dépendante est :`, choix: ["celle qu'on souhaite prédire ou expliquer", "celle qu'on utilise pour prédire ou expliquer", "le terme d'erreur"], bonne: 0,
+      pourquoi: [r`C'est $Y$ : elle « dépend » de $X$ dans le modèle.`, r`C'est la définition de la variable <b>indépendante</b> $X$.`, r`Le terme d'erreur $\varepsilon_i$ est la partie de $Y$ que la droite n'explique pas.`] },
+    { id: 're6', notion: 'regression', enonce: r`Une régression donne $SST = 200$ et $SSE = 40$. Que vaut $r^2$ ?`, choix: ['$0{,}8$', '$0{,}2$', '$5$'], bonne: 0,
+      pourquoi: [r`$SSR = SST - SSE = 160$, puis $r^2 = \dfrac{160}{200} = 0{,}8$.`, r`$40 / 200 = 0{,}2$ est la part <b>non</b> expliquée. Le $r^2$ est la part expliquée.`, r`Tu as divisé $SST$ par $SSE$. Un $r^2$ est une part : il ne dépasse jamais 1.`],
+      correction: [[r`La variation totale se partage en part expliquée et part non expliquée.`, r`SSR = SST - SSE = 200 - 40 = 160`], [r`Le coefficient de détermination est la part expliquée.`, r`r^2 = \dfrac{SSR}{SST} = \dfrac{160}{200} = 0{,}8`]] },
+    { id: 're7', notion: 'regression', enonce: r`Dans une régression, un résidu est :`, choix: ['la valeur observée moins la valeur prédite', 'la valeur prédite moins la moyenne de $Y$', 'la pente de la droite de régression'], bonne: 0,
+      pourquoi: [r`$e_i = Y_i - \hat Y_i$ : l'écart vertical entre le point et la droite.`, r`Cet écart-là sert à calculer $SSR$, la part expliquée.`, r`La pente est $b_1$. Le résidu est un écart, calculé pour chaque observation.`] },
+    { id: 're8', notion: 'regression', enonce: r`Tracés dans l'ordre chronologique, les résidus d'une régression montent et descendent par cycles réguliers autour de zéro. Quelle hypothèse est remise en question ?`,
+      choix: ["L'indépendance des erreurs", "L'égalité de variance (homoscédasticité)", 'Aucune, tant que $r^2$ est élevé'], bonne: 0,
+      pourquoi: [r`Un comportement cyclique des résidus signifie que les erreurs se suivent et se ressemblent : elles ne sont pas indépendantes.`, r`L'homoscédasticité concerne l'ampleur des résidus, qui ne doit pas grandir ou rétrécir avec $X$. Ici c'est leur enchaînement qui pose problème.`, r`Un $r^2$ élevé n'est pas synonyme d'une bonne régression : il faut regarder les résidus.`] },
+    { id: 're9', notion: 'regression', enonce: r`Une régression a un $r^2$ de 0,99. Peut-on s'y fier sans autre vérification ?`,
+      choix: ['Non : il faut vérifier les hypothèses du modèle en examinant les résidus', 'Oui : au-dessus de 0,9, la régression est toujours bonne', 'Oui : un $r^2$ élevé prouve que $X$ cause $Y$'], bonne: 0,
+      pourquoi: [r`C'est la leçon de l'exemple de la consommation : $r^2 = 0{,}994$, mais des résidus cycliques qui contredisent l'hypothèse d'indépendance.`, r`Il n'existe pas de seuil qui dispense de vérifier la linéarité et l'indépendance.`, r`Le $r^2$ mesure la qualité de l'ajustement, pas la causalité.`] },
+    { id: 're10', notion: 'regression', enonce: r`Les coefficients $b_0$ et $b_1$ de la droite de régression sont choisis de façon à :`,
+      choix: ['minimiser la somme des carrés des écarts entre valeurs observées et valeurs prédites', 'faire passer la droite par le premier et le dernier point', 'rendre chaque résidu égal à zéro'], bonne: 0,
+      pourquoi: [r`On cherche la droite la plus proche possible de l'ensemble des points, au sens de la somme des carrés des distances.`, r`La droite de régression tient compte de tous les points, pas seulement de deux.`, r`C'est impossible dès que les points ne sont pas parfaitement alignés.`] },
+    { id: 're11', notion: 'regression', enonce: r`Sur un graphique, les résidus s'écartent de plus en plus de zéro à mesure que $X$ augmente, en forme d'entonnoir. Quelle hypothèse est en cause ?`,
+      choix: ["L'égalité de variance (homoscédasticité)", 'La linéarité', "L'indépendance des erreurs"], bonne: 0,
+      pourquoi: [r`La variance des erreurs n'est pas constante : elle augmente avec $X$.`, r`Un défaut de linéarité se voit quand les résidus dessinent une courbe, un arc, au lieu d'une bande plate.`, r`Un défaut d'indépendance se voit à un comportement cyclique des résidus.`] },
+    { id: 're12', notion: 'regression', enonce: r`La régression des heures travaillées sur le nombre d'années de démocratie donne $r^2 = 0{,}61$. Cela signifie que :`,
+      choix: ['61 % de la variation des heures travaillées est expliquée par la variable indépendante', 'le coefficient de corrélation vaut 0,61', '61 % des pays se trouvent sur la droite'], bonne: 0,
+      pourquoi: [r`C'est la définition du coefficient de détermination : la part de la variation de $Y$ expliquée par la droite.`, r`Dans une régression simple, $r^2$ est le <b>carré</b> de la corrélation : ici $\rho = -0{,}78$.`, r`$r^2$ est une part de variation, pas une proportion d'observations.`] },
+    { id: 're13', notion: 'regression', enonce: r`Une régression de la consommation sur le revenu a été estimée avec des revenus compris entre 2 000 et 16 000. Pour quel revenu sa prévision est-elle la plus fiable ?`, choix: ['9 000', '0', '50 000'], bonne: 0,
+      pourquoi: [r`9 000 se trouve dans la plage des valeurs observées : c'est le champ pertinent pour l'interpolation.`, r`Aucun revenu proche de zéro n'a été observé : rien ne garantit que la droite reste valable aussi bas.`, r`50 000 est très au-delà des valeurs observées : rien ne garantit que la relation reste la même.`] },
+    { id: 're17', notion: 'regression', enonce: r`La droite tracée est la droite de régression de ces quatre points : $\hat Y = 1 + X$. Quel est le résidu du point $(4 ; 3)$ ?`, visuel: visResidu,
+      choix: [r`$-2$`, r`$2$`, r`$3$`], bonne: 0,
+      pourquoi: [r`Pour $X = 4$, la droite prédit $\hat Y = 5$. Résidu : observé moins prédit, $3 - 5 = -2$. Le point est sous la droite.`,
+        r`Tu as calculé prédit moins observé. Le résidu est $Y_i - \hat Y_i$ : il est négatif quand le point est sous la droite.`,
+        r`3 est la valeur observée de $Y$. Le résidu est son écart à la valeur prédite.`],
+      correction: [[r`Valeur prédite pour $X = 4$.`, r`\hat Y = 1 + 4 = 5`], [r`Résidu : valeur observée moins valeur prédite.`, r`e = 3 - 5 = -2`]] },
+    { id: 're14', notion: 'regression', ouverte: true, enonce: r`Dans l'équation de régression $\hat Y = b_0 + b_1 X$, comment interprète-t-on $b_0$ et $b_1$ ? Appliquez à $C = -176 + 0{,}91\,(Y - T)$, où $C$ est la consommation et $Y - T$ le revenu disponible.`,
+      modele: r`$b_1$ est la pente : c'est le changement estimé de la valeur moyenne de $Y$ quand $X$ augmente d'une unité. $b_0$ est l'ordonnée à l'origine : la valeur moyenne estimée de $Y$ quand $X$ vaut zéro. Dans l'exemple, $b_1 = 0{,}91$ signifie qu'un dollar de revenu disponible en plus est associé à 0,91 dollar de consommation en plus : c'est une estimation de la propension marginale à consommer. $b_0 = -176$ serait la consommation pour un revenu disponible nul ; cette valeur n'a pas de sens économique car aucun revenu proche de zéro n'a été observé, et une régression ne se lit qu'à l'intérieur de la plage des données. (La diapositive donne l'équation et demande la PMC sans corrigé ; la lecture de $-176$ s'appuie sur le « champ pertinent pour l'interpolation ».)`,
+      attendu: [r`$b_1$ : changement estimé de $Y$ pour une unité de $X$ en plus (pente).`, r`$b_0$ : valeur moyenne estimée de $Y$ quand $X = 0$ (ordonnée à l'origine).`, r`$0{,}91$ : estimation de la propension marginale à consommer.`, r`$-176$ : à ne pas interpréter hors de la plage des données observées.`] },
+    { id: 're15', notion: 'regression', ouverte: true, enonce: r`Qu'est-ce que le coefficient de détermination $r^2$ ? Un $r^2$ élevé garantit-il une bonne régression ? Appuyez-vous sur l'exemple de la fonction de consommation.`,
+      modele: r`Le coefficient de détermination est le rapport entre la somme des carrés de la régression et la somme totale des carrés : $r^2 = SSR / SST$. Il indique quelle part de la variation de $Y$ est expliquée par la droite de régression, c'est-à-dire par la variable indépendante. Un $r^2$ élevé n'est pas synonyme d'une bonne régression. Dans la régression de la consommation américaine sur le revenu disponible, $r^2$ vaut 0,994, mais les résidus montrent un schéma cyclique : l'hypothèse d'indépendance des erreurs est remise en question. Il faut donc toujours examiner les résidus avant de se fier au résultat.`,
+      attendu: [r`$r^2 = SSR / SST$ : part de la variation de $Y$ expliquée par la régression.`, r`Un $r^2$ élevé ne suffit pas.`, r`Exemple : $r^2 = 0{,}994$ mais résidus cycliques.`, r`L'hypothèse d'indépendance des erreurs est remise en question ; il faut examiner les résidus.`] },
+    { id: 're16', notion: 'regression', ouverte: true, enonce: r`Qu'est-ce qu'un résidu ? À quoi sert un graphique des résidus ?`,
+      modele: r`Le résidu d'une observation est la différence entre la valeur observée et la valeur prédite par la droite de régression : $e_i = Y_i - \hat Y_i$. Le graphique des résidus sert à vérifier les hypothèses du modèle linéaire. Si les résidus forment une bande sans forme autour de zéro, la relation est bien linéaire et les erreurs paraissent indépendantes. S'ils dessinent une courbe, la relation n'est pas linéaire. S'ils ont un comportement cyclique, les erreurs ne sont pas indépendantes. S'ils s'écartent de plus en plus, la variance n'est pas constante.`,
+      attendu: [r`$e_i = Y_i - \hat Y_i$ : valeur observée moins valeur prédite.`, r`Le graphique sert à vérifier les hypothèses du modèle.`, r`Linéarité : pas de courbe dans les résidus.`, r`Indépendance : pas de comportement cyclique.`] },
+  ],
+};
