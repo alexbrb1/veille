@@ -145,7 +145,7 @@ function ecranProfils() {
     if (local && (!BASE || codes[local])) return refuser('Ce prénom est déjà sur cet appareil. Ajoute une initiale.');
     let enLigne = null; // la progression déjà enregistrée en ligne sous ce prénom, s'il y en a une
     if (BASE) {
-      if (perso.length < 4) return refuser("Choisis un code personnel d'au moins 4 caractères.");
+      if (perso.length < 6) return refuser("Choisis un code personnel d'au moins 6 caractères.");
       let r;
       try { r = await nuage('veille_lire', { p_nom: nom, p_code: perso }); } catch { return refuser('Connexion impossible. Réessaie dans un instant.'); }
       if (r.etat === 'bloque') return refuser("Trop d'essais sur ce prénom. Réessaie dans un quart d'heure.");

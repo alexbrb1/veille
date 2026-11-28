@@ -48,7 +48,7 @@ language plpgsql security definer set search_path = '' as $$
 declare n text := lower(trim(p_nom)); e text;
 begin
   if n is null or p_code is null or p_donnees is null or length(n) not between 1 and 20
-    or length(p_code) not between 4 and 30 or pg_column_size(p_donnees) > 300000 then return 'refus'; end if;
+    or length(p_code) not between 6 and 30 or pg_column_size(p_donnees) > 300000 then return 'refus'; end if;
   e := public.veille_verifier(n, p_code);
   if e = 'absent' then
     if upper(p_acces) is distinct from '69EM' then return 'acces'; end if;
@@ -64,3 +64,17 @@ end $$;
 revoke all on function public.veille_verifier(text, text), public.veille_lire(text, text),
   public.veille_ecrire(text, text, jsonb, text) from public, anon, authenticated;
 grant execute on function public.veille_lire(text, text), public.veille_ecrire(text, text, jsonb, text) to anon;
+
+-- Garde-fou avant chaque requête de l'API : refuse les en-têtes qui peuvent faire annuler la transaction
+-- après coup (Prefer, réponse « singulière »), pour que le compteur d'échecs ne puisse pas être effacé.
+create or replace function public.veille_garde() returns void
+language plpgsql set search_path = '' as $$
+declare h json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+begin
+  if coalesce(h->>'prefer', '') <> '' or coalesce(h->>'accept', '') ilike '%vnd.pgrst%' then
+    raise exception 'refus' using errcode = '22023';
+  end if;
+end $$;
+grant execute on function public.veille_garde() to anon;
+alter role authenticator set pgrst.db_pre_request = 'public.veille_garde';
+notify pgrst, 'reload config';
