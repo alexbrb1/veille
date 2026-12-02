@@ -198,7 +198,7 @@ function ecranAccueil(arrivee) {
         <button data-touche="e"><kbd>E</kbd>Mes erreurs, ${erreurs}</button>
         <button data-touche="c"><kbd>C</kbd>Cartes à revoir, ${dues}</button>
         <button data-touche="m"><kbd>M</kbd>QCM mélangé</button>
-        ${nbProf ? `<button data-touche="p"><kbd>P</kbd>QCM de la prof, ${nbProf}</button>` : ''}
+        ${nbProf ? `<button data-touche="p"><kbd>P</kbd>QCM ${M.prof || 'de ta prof'}, ${nbProf}</button>` : ''}
       </div>
     </div></section>`);
   if (arrivee) dejaEntre = true;
@@ -273,7 +273,7 @@ function repondreLecon(i) {
 /* ---------- QCM ---------- */
 let S = null; // séance : { titre, mode, chap, liste, i, repondu, resultats }
 function preparer(c, q) {
-  if (q.ouverte) return { c, q, notion: q.notion, ouverte: true, enonce: q.enonce, modele: q.modele, attendu: q.attendu || [] };
+  if (q.ouverte) return { c, q, notion: q.notion, ouverte: true, enonce: q.enonce, modele: q.modele, attendu: q.attendu || [], visuel: q.visuel };
   if (q.trou) return { c, q, notion: q.notion, trou: true, enonce: q.enonce, reponses: q.reponses, pourquoi: q.pourquoi || '' };
   const b = q.gen ? q.gen() : q, ordre = q.fixe ? b.choix.map((_, i) => i) : melanger(b.choix.map((_, i) => i));
   return { c, q, notion: q.notion, enonce: b.enonce, choix: ordre.map(i => b.choix[i]), bonne: ordre.indexOf(b.bonne), pourquoi: ordre.map(i => b.pourquoi?.[i] || ''), correction: b.correction || [], visuel: b.visuel || q.visuel };
@@ -294,7 +294,7 @@ function ecranQCM(mode, chapId) {
     paires = M.chapitres.flatMap(c => (c.questions || []).filter(q => P.erreurs.includes(cleQ(c, q))).map(q => ({ c, q })));
     titre = 'Mes erreurs'; combien = Math.min(15, paires.length);
   }
-  if (mode === 'prof') { paires = M.chapitres.flatMap(c => (c.questions || []).filter(q => q.source === 'prof').map(q => ({ c, q }))).sort((a, b) => a.q.num - b.q.num); titre = 'Le QCM de ta prof'; }
+  if (mode === 'prof') { paires = M.chapitres.flatMap(c => (c.questions || []).filter(q => q.source === 'prof').map(q => ({ c, q }))).sort((a, b) => a.q.num - b.q.num); titre = 'Le QCM ' + (M.prof || 'de ta prof'); }
   if (!paires.length) return bulle(mode === 'erreurs' ? "Ton carnet d'erreurs est vide." : 'Aucune question pour le moment.');
   S = { titre, mode, chap: chapId, liste: mode === 'prof' ? paires.map(({ c, q }) => preparer(c, q)) : composer(paires, combien), i: 0, repondu: false, resultats: [] };
   rendreQuestion();
@@ -306,11 +306,12 @@ function rendreQuestion() {
       <div class="barre"><button data-vers="accueil"><kbd>Esc</kbd>Retour aux chapitres</button>
         <span>${M.ouvertes || 'Question ouverte : réponds par écrit, puis compare.'}</span><button data-touche="f"><kbd>F</kbd>${memo()}</button></div>
       <div class="copie"><h1>${S.titre}, question ${S.i + 1} sur ${S.liste.length}</h1>
-        <p class="enonce">${fmt(q.enonce)}</p>
+        <p class="enonce">${fmt(q.enonce)}</p>${q.visuel ? '<div id="visuel-q"></div>' : ''}
         <textarea id="brouillon" rows="5" placeholder="Écris ta réponse comme le jour du partiel. Elle n'est pas enregistrée."></textarea>
         <div class="suite" id="voir"><button class="bouton plein" id="reveler"><kbd>Entrée</kbd>Voir la réponse attendue</button></div>
         <div id="correction"></div></div></section>`);
     $('#reveler').onclick = revelerOuverte;
+    if (q.visuel) monterVisuel($('#visuel-q'), q.visuel); // question posée sur un document
     return;
   }
   if (q.trou) {
@@ -329,7 +330,7 @@ function rendreQuestion() {
   }
   afficher('qcm', `<section class="ecran qcm">
     <div class="barre"><button data-vers="accueil"><kbd>Esc</kbd>Retour aux chapitres</button>
-      <span>${q.q.source === 'prof' ? 'Question du QCM de ta prof. ' : ''}Une seule réponse est correcte.</span><button data-touche="f"><kbd>F</kbd>${memo()}</button></div>
+      <span>${q.q.source === 'prof' ? `Question du QCM ${M.prof || 'de ta prof'}. ` : ''}Une seule réponse est correcte.</span><button data-touche="f"><kbd>F</kbd>${memo()}</button></div>
     <div class="copie"><h1>${S.titre}, question ${S.i + 1} sur ${S.liste.length}</h1>
       <p class="enonce">${fmt(q.enonce)}</p>${q.visuel ? '<div id="visuel-q"></div>' : ''}${optionsHTML(q.choix)}<div id="correction"></div></div></section>`);
   if (q.visuel) monterVisuel($('#visuel-q'), q.visuel); // question posée sur une courbe (lecture graphique)

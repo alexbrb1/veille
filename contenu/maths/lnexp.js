@@ -529,9 +529,9 @@ export default {
     } },
 
     // Le logarithme
-    { id: 'l1', notion: 'logarithme', enonce: r`La fonction $\ln$ est définie sur :`, choix: [r`$\mathbb{R}$`, r`$]0\,;+\infty[$`, r`$[0\,;+\infty[$`], bonne: 1,
+    { id: 'l1', notion: 'logarithme', source: 'prof', num: 401, enonce: r`La fonction $\ln$ est définie sur :`, choix: [r`$\mathbb{R}$`, r`$]0\,;+\infty[$`, r`$[0\,;+\infty[$`], bonne: 1,
       pourquoi: [r`$\ln(x)$ n'existe pas pour $x \le 0$ : aucune puissance de $e$ ne donne un nombre négatif ou nul.`, r`Il faut $x$ strictement positif.`, r`Zéro est exclu : $\ln(0)$ n'existe pas, car $e^y$ ne vaut jamais 0.`] },
-    { id: 'l2', notion: 'logarithme', enonce: r`$\ln(e^{5})$ est égal à :`, choix: [r`$e^{5}$`, r`$5$`, r`$\ln(5)$`], bonne: 1,
+    { id: 'l2', notion: 'logarithme', source: 'prof', num: 402, enonce: r`$\ln(e^{5})$ est égal à :`, choix: [r`$e^{5}$`, r`$5$`, r`$\ln(5)$`], bonne: 1,
       pourquoi: [r`ln défait l'exponentielle : il ne reste que la puissance, 5.`, r`$\ln(e^{k}) = k$.`, r`$\ln(e^5)$ demande « $e$ puissance combien donne $e^5$ ? ». Réponse : 5.`] },
     { id: 'l3', notion: 'logarithme', enonce: r`$\ln(1)$ est égal à :`, choix: ['$0$', '$1$', '$e$'], bonne: 0,
       pourquoi: [r`$e^0 = 1$, donc $\ln(1) = 0$.`, r`C'est $\ln(e)$ qui vaut 1. Pour obtenir 1, il faut élever $e$ à la puissance 0.`, r`$\ln(1)$ est la puissance qui donne 1 : c'est 0.`] },
@@ -554,13 +554,13 @@ export default {
     } },
 
     // Propriétés
-    { id: 'q1', notion: 'proprietes', enonce: r`Pour $a > 0$ et $b > 0$, $\ln(ab)$ est égal à :`, choix: [r`$\ln(a) + \ln(b)$`, r`$\ln(a)\,\ln(b)$`, r`$\ln(a) - \ln(b)$`], bonne: 0,
-      pourquoi: [r`Le logarithme transforme un produit en somme.`, r`Le produit à l'intérieur ressort en somme, pas en produit.`, r`La différence correspond au quotient $\ln(a/b)$.`] },
+    { id: 'q1', notion: 'proprietes', source: 'prof', num: 403, enonce: r`Pour $a > 0$ et $b > 0$, $\ln(ab)$ est égal à :`, choix: [r`$\ln(a) + \ln(b)$`, r`$\ln(a)\,\ln(b)$`, r`$\ln(a - b)$`], bonne: 0,
+      pourquoi: [r`Le logarithme transforme un produit en somme.`, r`Le produit à l'intérieur ressort en somme, pas en produit.`, r`Aucune formule ne donne $\ln(a - b)$, qui n'existe d'ailleurs que si $a > b$. Le produit $ab$ ressort en <b>somme</b> de logarithmes : $\ln(a) + \ln(b)$.`] },
     { id: 'q2', notion: 'proprietes', enonce: r`Pour $a > 0$ et $b > 0$, $\ln\!\left(\dfrac{a}{b}\right)$ est égal à :`, choix: [r`$\ln(a) - \ln(b)$`, r`$\dfrac{\ln(a)}{\ln(b)}$`, r`$\ln(a - b)$`], bonne: 0,
       pourquoi: [r`Un quotient devient une différence.`, r`$\dfrac{\ln(a)}{\ln(b)}$ est la formule du changement de base, $\log_b(a)$. Le quotient à l'intérieur donne une différence.`, r`C'est l'inverse : la différence est à l'extérieur des logarithmes.`] },
     { id: 'q3', notion: 'proprietes', enonce: r`Pour $x > 0$, $\ln(x^{3})$ est égal à :`, choix: [r`$3\,\ln(x)$`, r`$\big(\ln(x)\big)^{3}$`, r`$\ln(3x)$`], bonne: 0,
       pourquoi: [r`L'exposant descend devant le logarithme.`, r`$(\ln x)^3$ élève le logarithme au cube, ce n'est pas la même chose que le logarithme de $x^3$.`, r`$\ln(3x) = \ln(3) + \ln(x)$. Ici le 3 est un exposant : il descend devant.`] },
-    { id: 'q4', notion: 'proprietes', enonce: r`Pour $a > 0$ et $a \neq 1$, le logarithme en base $a$ est donné par :`, choix: [r`$\log_a(x) = \dfrac{\ln(x)}{\ln(a)}$`, r`$\log_a(x) = \ln(x) - \ln(a)$`, r`$\log_a(x) = a\,\ln(x)$`], bonne: 0,
+    { id: 'q4', notion: 'proprietes', source: 'prof', num: 408, enonce: r`Pour $a > 0$ et $a \neq 1$, le logarithme en base $a$ est donné par :`, choix: [r`$\log_a(x) = \dfrac{\ln(x)}{\ln(a)}$`, r`$\log_a(x) = \ln(x) - \ln(a)$`, r`$\log_a(x) = a\,\ln(x)$`], bonne: 0,
       pourquoi: [r`C'est la formule de changement de base.`, r`$\ln(x) - \ln(a)$ vaut $\ln(x/a)$. Le changement de base est un <b>quotient</b> de logarithmes.`, r`On divise par $\ln(a)$, on ne multiplie pas par $a$.`] },
     { id: 'q5', notion: 'proprietes', enonce: r`Pour $a > 0$ et $b > 0$, $\ln(a + b)$ :`, choix: ['ne se simplifie par aucune formule', r`est égal à $\ln(a) + \ln(b)$`, r`est égal à $\ln(a) \times \ln(b)$`], bonne: 0,
       pourquoi: [r`Le ln transforme les produits, pas les sommes.`, r`$\ln(a) + \ln(b) = \ln(ab)$, pas $\ln(a+b)$. Vérifie : $\ln(2+3) \approx 1{,}61$ mais $\ln(2) + \ln(3) \approx 1{,}79$.`, r`Aucune règle ne donne un produit de logarithmes.`] },
@@ -585,9 +585,9 @@ export default {
     } },
 
     // L'exponentielle
-    { id: 'e1', notion: 'exponentielle', enonce: r`La fonction exponentielle $x \mapsto e^{x}$ est :`, choix: [r`décroissante sur $\mathbb{R}$`, r`constante sur $\mathbb{R}$`, r`croissante sur $\mathbb{R}$`], bonne: 2,
+    { id: 'e1', notion: 'exponentielle', source: 'prof', num: 405, enonce: r`La fonction exponentielle $x \mapsto e^{x}$ est :`, choix: [r`décroissante sur $\mathbb{R}$`, r`constante sur $\mathbb{R}$`, r`croissante sur $\mathbb{R}$`], bonne: 2,
       pourquoi: [r`Elle monte toujours : $e^{x}$ augmente quand $x$ augmente.`, r`Elle varie : $e^0 = 1$ et $e^1 \approx 2{,}718$.`, r`Strictement croissante, et de plus en plus vite.`] },
-    { id: 'e2', notion: 'exponentielle', enonce: r`$e^{\ln(12)}$ est égal à :`, choix: [r`$12$`, r`$\ln(12)$`, r`$e^{12}$`], bonne: 0,
+    { id: 'e2', notion: 'exponentielle', source: 'prof', num: 404, enonce: r`$e^{\ln(12)}$ est égal à :`, choix: [r`$12$`, r`$\ln(12)$`, r`$e^{12}$`], bonne: 0,
       pourquoi: [r`exp et ln sont réciproques.`, r`exp défait entièrement le logarithme : il reste 12.`, r`exp défait le ln : il ne reste que 12.`] },
     { id: 'e3', notion: 'exponentielle', enonce: r`Pour tout réel $x$, le nombre $e^{x}$ est :`, choix: ['strictement positif', 'positif, et nul pour certains $x$', 'de signe quelconque'], bonne: 0,
       pourquoi: [r`L'image de exp est $]0\,;+\infty[$.`, r`$e^{x}$ ne vaut jamais 0 : il s'en approche quand $x \to -\infty$ sans l'atteindre.`, r`Même pour $x$ très négatif, $e^{x}$ reste positif : $e^{-1} \approx 0{,}368$.`] },
@@ -690,9 +690,9 @@ export default {
     } },
 
     // Croissance
-    { id: 'c1', notion: 'croissance', enonce: r`Si une quantité est multipliée chaque année par 1,05, alors elle suit :`, choix: ['une croissance linéaire', 'une croissance exponentielle', 'une croissance constante'], bonne: 1,
+    { id: 'c1', notion: 'croissance', source: 'prof', num: 407, enonce: r`Si une quantité est multipliée chaque année par 1,05, alors elle suit :`, choix: ['une croissance linéaire', 'une croissance exponentielle', 'une croissance constante'], bonne: 1,
       pourquoi: [r`Linéaire, ce serait ajouter la même quantité chaque année.`, r`$Q_0 \times 1{,}05^{\,t}$ : la variable est en exposant.`, r`La quantité change chaque année, et de plus en plus vite.`] },
-    { id: 'c2', notion: 'croissance', enonce: r`À long terme, parmi les trois expressions suivantes, celle qui croît le plus vite est :`, choix: [r`$\ln(x)$`, r`$x^{2}$`, r`$e^{x}$`], bonne: 2,
+    { id: 'c2', notion: 'croissance', source: 'prof', num: 406, enonce: r`À long terme, parmi les trois expressions suivantes, celle qui croît le plus vite est :`, choix: [r`$\ln(x)$`, r`$x^{2}$`, r`$e^{x}$`], bonne: 2,
       pourquoi: [r`C'est la plus lente des trois.`, r`Une puissance dépasse le logarithme, mais l'exponentielle finit toujours par la dépasser.`, r`$\ln(x) \ll x^{r} \ll e^{x}$.`] },
     { id: 'c3', notion: 'croissance', enonce: r`Dans la formule $A(t) = P\,e^{rt}$, la lettre $P$ désigne :`, choix: ['le capital placé au départ', "le taux d'intérêt annuel", 'la valeur du capital après t années'], bonne: 0,
       pourquoi: [r`À $t = 0$, $A(0) = P\,e^0 = P$.`, r`Le taux est $r$.`, r`La valeur après $t$ années est $A(t)$.`] },
@@ -733,5 +733,80 @@ export default {
         pourquoi: [r`$k = \dfrac{\ln(${m})}{${T}}$.`, r`Tu as divisé ${m} par ${T} : il manque le logarithme. $e^{${T}k} = ${m}$ donne $${T}k = \ln(${m})$.`, r`Tu as calculé une hausse moyenne par an, comme si la croissance était linéaire. Avec une exponentielle : $e^{${T}k} = ${m}$, donc $k = \dfrac{\ln(${m})}{${T}}$.`],
         correction: [[r`On écrit l'information.`, r`${fr(V0)}\,e^{${T}k} = ${fr(V0 * m)}`], [r`On isole l'exponentielle.`, r`e^{${T}k} = ${m}`], [r`Logarithme, puis on divise par ${T}.`, r`k = \dfrac{\ln(${m})}{${T}} \approx ${fr(v[0], 3)}`]] };
     } },
+
+    // Questions de cours (ajout du 2 décembre)
+    // Puissances
+    { id: 'kp1', notion: 'puissances', enonce: r`Dans la définition du cours, pour $r = \dfrac{p}{q}$ (fraction irréductible, $q > 0$), la puissance $x^{r}$ est :`, choix: [r`$\big(x^{1/q}\big)^{p}$, où $x^{1/q}$ est la racine $q$-ième de $x$`, r`$\big(x^{1/p}\big)^{q}$, où $x^{1/p}$ est la racine $p$-ième de $x$`, r`$\dfrac{x^{p}}{x^{q}}$`], bonne: 0,
+      pourquoi: [r`C'est la Définition 4.1 : le dénominateur $q$ donne la racine, le numérateur $p$ la puissance.`, r`Les rôles sont inversés : c'est le <b>dénominateur</b> $q$ qui donne la racine. Exemple : $27^{2/3} = \big(27^{1/3}\big)^{2} = 3^2 = 9$.`, r`$\dfrac{x^{p}}{x^{q}}$ vaut $x^{p-q}$ : on y soustrait les exposants, on ne les divise pas.`] },
+    { id: 'kp2', notion: 'puissances', enonce: r`D'après la définition du cours, la fonction $f(x) = x^{p/q}$ (fraction irréductible) n'est pas définie pour les $x$ négatifs lorsque :`, choix: [r`$q$ est pair`, r`$p$ est pair`, r`$q$ est impair`], bonne: 0,
+      pourquoi: [r`Une racine d'indice pair (carrée, quatrième…) n'existe pas pour un nombre négatif : $D_f = [0\,;+\infty[$, ou $]0\,;+\infty[$ si $r < 0$.`, r`Le numérateur ne joue pas sur le domaine : $x^{2/3}$ est définie sur $\mathbb{R}$, parce que son dénominateur 3 est impair.`, r`C'est le contraire : si $q$ est impair, la racine $q$-ième existe pour tout réel et $D_f = \mathbb{R}$. Exemple : $x^{1/3}$.`] },
+    { id: 'kp3', notion: 'puissances', enonce: r`Le cours énonce les règles $x^{r}x^{s} = x^{r+s}$, $(x^{r})^{s} = x^{rs}$ et $(xy)^{r} = x^{r}y^{r}$ (Proposition 4.1) pour :`, choix: [r`$x > 0$ et $y > 0$`, r`tous les réels $x$ et $y$`, r`$x \neq 0$ et $y \neq 0$`], bonne: 0,
+      pourquoi: [r`Avec des nombres strictement positifs, toutes les puissances existent, quel que soit l'exposant.`, r`Avec un nombre négatif, certaines puissances n'existent pas : $(-4)^{1/2}$ n'a pas de sens. Le cours se place donc à $x, y > 0$.`, r`Exclure 0 ne suffit pas : $-4 \neq 0$, et pourtant $(-4)^{1/2}$ n'existe pas. Il faut $x, y > 0$.`] },
+    { id: 'kp4', notion: 'puissances', enonce: r`Pour $x > 0$ et $y > 0$, laquelle de ces égalités n'est <b>pas</b> une règle de calcul du cours (elle est fausse en général) ?`, choix: [r`$(x + y)^{r} = x^{r} + y^{r}$`, r`$(xy)^{r} = x^{r}\,y^{r}$`, r`$x^{0} = 1$`], bonne: 0,
+      pourquoi: [r`Aucune règle ne distribue une puissance sur une <b>somme</b>. Vérifie avec $r = 2$ : $(1+1)^2 = 4$, alors que $1^2 + 1^2 = 2$.`, r`Celle-ci est vraie : c'est la puissance d'un <b>produit</b> (Proposition 4.1).`, r`Celle-ci est vraie : tout nombre strictement positif à la puissance 0 vaut 1.`] },
+
+    // Le logarithme
+    { id: 'kl1', notion: 'logarithme', enonce: r`Pour $b > 0$, $b \neq 1$ et $x > 0$, dire que $\log_b(x) = y$, c'est dire que :`, choix: [r`$b^{\,y} = x$`, r`$y^{\,b} = x$`, r`$x^{\,y} = b$`], bonne: 0,
+      pourquoi: [r`C'est la Définition 4.2 : $y$ est la puissance à laquelle on élève la base $b$ pour obtenir $x$.`, r`C'est la base $b$ qu'on élève à la puissance $y$, pas l'inverse. Exemple : $\log_2(8) = 3$ car $2^3 = 8$ (et non $3^2$).`, r`On élève la base $b$, pas le nombre $x$. Exemple : $\log_2(8) = 3$ car $2^3 = 8$.`] },
+    { id: 'kl2', notion: 'logarithme', enonce: r`Avec les notations du cours, $\ln$ et $\log$ (sans base écrite) désignent les logarithmes :`, choix: [r`en base $e$ pour $\ln$, en base 10 pour $\log$`, r`en base 10 pour $\ln$, en base $e$ pour $\log$`, r`en base $e$ pour les deux`], bonne: 0,
+      pourquoi: [r`Définition 4.3 : $\ln(x) = \log_e(x)$ est le logarithme népérien, $\log(x) = \log_{10}(x)$ le logarithme décimal.`, r`C'est l'inverse : $\ln$ est le logarithme <b>n</b>épérien, en base $e$. La base 10 est celle de $\log$.`, r`Seul $\ln$ est en base $e$. Sans base écrite, $\log$ désigne le logarithme décimal, en base 10.`] },
+    { id: 'kl3', notion: 'logarithme', enonce: r`L'image de la fonction $\log_b$ (l'ensemble des valeurs qu'elle prend) est :`, choix: [r`$\mathbb{R}$`, r`$]0\,;+\infty[$`, r`$[0\,;+\infty[$`], bonne: 0,
+      pourquoi: [r`Un logarithme peut être négatif, nul ou positif : $\ln(0{,}5) < 0$, $\ln(1) = 0$, $\ln(e) = 1$.`, r`$]0\,;+\infty[$ est son <b>domaine</b> (les $x$ autorisés), pas son image.`, r`Un logarithme peut être négatif : $\ln(x) < 0$ dès que $0 < x < 1$.`] },
+    { id: 'kl4', notion: 'logarithme', enonce: r`Pour une base $b > 1$, la fonction $\log_b$ est :`, choix: ['strictement croissante et concave', 'strictement croissante et convexe', 'strictement décroissante et concave'], bonne: 0,
+      pourquoi: [r`Elle monte, mais de moins en moins vite.`, r`Convexe voudrait dire qu'elle monte de plus en plus vite : c'est le cas de l'exponentielle, pas du logarithme.`, r`Pour $b > 1$, plus $x$ est grand, plus il faut une grande puissance de $b$ pour l'atteindre : la fonction est croissante.`] },
+    { id: 'kl5', notion: 'logarithme', enonce: r`Pour $b > 1$, la courbe de la fonction $\log_b$ admet :`, choix: [r`une asymptote verticale d'équation $x = 0$`, r`une asymptote horizontale d'équation $y = 0$`, 'aucune asymptote'], bonne: 0,
+      pourquoi: [r`Quand $x \to 0^+$, $\log_b(x) \to -\infty$ : la courbe plonge le long de l'axe des ordonnées.`, r`L'asymptote horizontale $y = 0$ est celle de l'exponentielle, en $-\infty$. Le logarithme, lui, tend vers $+\infty$ en $+\infty$ (lentement) : il ne se stabilise pas.`, r`Il y en a une : près de 0, le logarithme tend vers $-\infty$, donc la droite $x = 0$ est asymptote verticale.`] },
+
+    // Propriétés
+    { id: 'kq1', notion: 'proprietes', enonce: r`Pour toute base $b > 0$, $b \neq 1$, on a :`, choix: [r`$\log_b(1) = 0$ et $\log_b(b) = 1$`, r`$\log_b(1) = 1$ et $\log_b(b) = 0$`, r`$\log_b(1) = 0$ et $\log_b(b) = b$`], bonne: 0,
+      pourquoi: [r`$b^0 = 1$ et $b^1 = b$ (Proposition 4.2).`, r`Les deux valeurs sont inversées : pour obtenir 1 il faut la puissance 0, et pour obtenir $b$ la puissance 1.`, r`$\log_b(b)$ est la <b>puissance</b> à laquelle élever $b$ pour obtenir $b$ : c'est 1, pas $b$.`] },
+    { id: 'kq2', notion: 'proprietes', enonce: r`Les propriétés $\log_b(xy) = \log_b(x) + \log_b(y)$ et $\log_b\!\left(\dfrac{x}{y}\right) = \log_b(x) - \log_b(y)$ sont valables pour :`, choix: [r`$x > 0$ et $y > 0$`, r`tous les réels $x$ et $y$`, r`$x \ge 0$ et $y \ge 0$`], bonne: 0,
+      pourquoi: [r`Chaque logarithme écrit doit exister, donc $x$ et $y$ doivent être strictement positifs.`, r`Piège : $(-2) \times (-3) = 6$ a bien un logarithme, mais $\ln(-2)$ et $\ln(-3)$ n'existent pas. La formule exige $x, y > 0$.`, r`Zéro est exclu lui aussi : $\log_b(0)$ n'existe pas.`] },
+    { id: 'kq3', notion: 'proprietes', enonce: r`Dans la propriété $\log_b(x^{r}) = r\,\log_b(x)$, avec $x > 0$, l'exposant $r$ peut être :`, choix: ["n'importe quel réel", 'seulement un entier positif', 'seulement un nombre positif'], bonne: 0,
+      pourquoi: [r`La Proposition 4.2 est énoncée pour $r \in \mathbb{R}$. Exemples : $\ln(\sqrt{x}) = \dfrac{1}{2}\ln(x)$ et $\ln(p^{-0{,}8}) = -0{,}8\,\ln(p)$.`, r`Elle marche aussi avec une fraction : $\ln(\sqrt{a}) = \ln(a^{1/2}) = \dfrac{1}{2}\ln(a)$.`, r`Un exposant négatif descend aussi : $\ln\!\left(\dfrac{1}{x}\right) = \ln(x^{-1}) = -\ln(x)$.`] },
+    { id: 'kq4', notion: 'proprietes', enonce: r`D'après le cours, la formule de changement de base $\log_b(x) = \dfrac{\ln(x)}{\ln(b)}$ permet de :`, choix: [r`calculer n'importe quel logarithme à partir de $\ln$, par exemple à la calculatrice`, r`transformer le logarithme d'un produit en somme`, r`résoudre l'équation $e^{x} = b$`], bonne: 0,
+      pourquoi: [r`La calculatrice ne connaît que $\ln$ et $\log$ : pour $\log_2(10)$, on calcule $\dfrac{\ln(10)}{\ln(2)}$.`, r`Ça, c'est la propriété $\log_b(xy) = \log_b(x) + \log_b(y)$. Le changement de base est un <b>quotient</b> de deux logarithmes.`, r`$e^{x} = b$ se résout directement par $x = \ln(b)$, sans changement de base.`] },
+
+    // L'exponentielle
+    { id: 'ke1', notion: 'exponentielle', enonce: r`Une fonction exponentielle de base $b$ (avec $b > 0$, $b \neq 1$) est de la forme :`, choix: [r`$f(x) = b^{\,x}$`, r`$f(x) = x^{\,b}$`, r`$f(x) = b\,x$`], bonne: 0,
+      pourquoi: [r`Définition 4.4 : la variable est en <b>exposant</b>.`, r`$x^{b}$ est une fonction <b>puissance</b> : la variable est en bas. Ne confonds pas $x^2$ et $2^x$.`, r`$b\,x$ est une fonction linéaire : on multiplie par $b$, on n'élève pas à une puissance.`] },
+    { id: 'ke2', notion: 'exponentielle', enonce: r`Le nombre d'Euler $e$ vaut environ :`, choix: ['2,718', '3,142', '1,414'], bonne: 0,
+      pourquoi: [r`$e \approx 2{,}71828$ : c'est une constante irrationnelle (Définition 4.5).`, r`3,142 est une valeur approchée de $\pi$.`, r`1,414 est une valeur approchée de $\sqrt{2}$.`] },
+    { id: 'ke3', notion: 'exponentielle', enonce: r`Laquelle de ces deux formules n'est valable que pour $x > 0$ ?`, choix: [r`$e^{\ln(x)} = x$`, r`$\ln(e^{x}) = x$`, r`aucune : les deux sont valables pour tout réel $x$`], bonne: 0,
+      pourquoi: [r`Pour écrire $\ln(x)$, il faut $x > 0$ (Proposition 4.5).`, r`$e^{x}$ existe et est strictement positif pour tout réel $x$ : $\ln(e^{x})$ a toujours un sens.`, r`$e^{\ln(x)}$ contient $\ln(x)$, qui n'existe que pour $x > 0$.`] },
+    { id: 'ke4', notion: 'exponentielle', enonce: r`Pour $b > 1$, la courbe de $x \mapsto b^{\,x}$ admet :`, choix: [r`une asymptote horizontale $y = 0$ quand $x \to -\infty$`, r`une asymptote horizontale $y = 0$ quand $x \to +\infty$`, r`une asymptote verticale $x = 0$`], bonne: 0,
+      pourquoi: [r`Très loin à gauche, $b^{x}$ devient minuscule sans jamais s'annuler : la courbe se colle à l'axe des abscisses.`, r`Du côté de $+\infty$, $b^{x}$ explose vers $+\infty$ : c'est en $-\infty$ que la courbe se colle à l'axe.`, r`L'asymptote verticale $x = 0$ est celle du logarithme. L'exponentielle est définie en 0 : $b^0 = 1$.`] },
+    { id: 'ke5', notion: 'exponentielle', enonce: r`Pour $b > 1$, la fonction $x \mapsto b^{\,x}$ est :`, choix: ['strictement croissante et convexe', 'strictement croissante et concave', 'strictement décroissante et convexe'], bonne: 0,
+      pourquoi: [r`Elle monte, et de plus en plus vite.`, r`Concave voudrait dire qu'elle monte de moins en moins vite : c'est le cas du logarithme, pas de l'exponentielle.`, r`Avec une base $b > 1$, augmenter l'exposant augmente le résultat : la fonction est croissante.`] },
+
+    // Équations
+    { id: 'keq1', notion: 'equations', enonce: r`L'équation $e^{x} = k$ admet une solution :`, choix: [r`seulement si $k > 0$`, r`pour tout réel $k$`, r`seulement si $k \ge 0$`], bonne: 0,
+      pourquoi: [r`L'exponentielle ne prend que des valeurs strictement positives. Dans ce cas, la solution est $x = \ln(k)$.`, r`$e^{x}$ n'est jamais négatif ni nul : pour $k \le 0$, il n'y a aucune solution.`, r`$k = 0$ est exclu aussi : $e^{x}$ s'approche de 0 sans jamais l'atteindre.`] },
+    { id: 'keq2', notion: 'equations', enonce: r`L'équation $\ln(x) = k$ admet une solution :`, choix: [r`pour tout réel $k$`, r`seulement si $k > 0$`, r`seulement si $k \ge 0$`], bonne: 0,
+      pourquoi: [r`L'image de $\ln$ est $\mathbb{R}$ : la solution est $x = e^{k}$, qui est toujours strictement positif.`, r`Tu confonds avec la condition sur $x$. C'est $x$ qui doit être strictement positif ; $k$ peut être négatif : $\ln(x) = -2$ donne $x = e^{-2}$.`, r`Un logarithme prend aussi des valeurs négatives (pour $0 < x < 1$) : $\ln(x) = -2$ a pour solution $x = e^{-2}$.`] },
+    { id: 'keq3', notion: 'equations', enonce: r`On peut appliquer $\ln$ ou $\exp$ aux deux membres d'une inégalité sans en changer le sens parce que ces deux fonctions sont :`, choix: ['strictement croissantes', 'toujours positives', "réciproques l'une de l'autre"], bonne: 0,
+      pourquoi: [r`Une fonction croissante conserve l'ordre : si $a < b$, alors $\ln(a) < \ln(b)$ et $e^{a} < e^{b}$.`, r`$\ln$ n'est pas toujours positive ($\ln(0{,}5) < 0$), et ce n'est pas le signe qui compte : c'est le sens de variation.`, r`C'est vrai, mais ce n'est pas la raison : c'est parce qu'elles sont <b>croissantes</b> que le sens de l'inégalité est conservé.`] },
+    { id: 'keq4', notion: 'equations', enonce: r`Dans une équation qui contient $\ln\big(u(x)\big)$, les valeurs de $x$ autorisées (le domaine) sont celles qui vérifient :`, choix: [r`$u(x) > 0$`, r`$u(x) \ge 0$`, r`$x > 0$`], bonne: 0,
+      pourquoi: [r`Un logarithme n'est défini que pour un nombre strictement positif (Définition 4.2). Dans l'exercice du cours $\log_3(x) + \log_3(x-2) = \log_3(15)$, il faut $x > 0$ et $x - 2 > 0$, donc $x > 2$ : la valeur $-3$ trouvée par le calcul est rejetée, il reste $x = 5$.`, r`Zéro est exclu lui aussi : $\ln(0)$ n'existe pas. L'inégalité est stricte.`, r`C'est le <b>contenu</b> du logarithme qui doit être strictement positif, pas forcément $x$. Exemple : $\ln(x + 5)$ existe pour $x = -4$, et $\ln(x - 2)$ n'existe pas pour $x = 1$.`] },
+
+    // Dérivées
+    { id: 'kd1', notion: 'derivees', enonce: r`Si $u$ est une fonction dérivable, la dérivée de $e^{u(x)}$ est :`, choix: [r`$u'(x)\,e^{u(x)}$`, r`$e^{u(x)}$`, r`$u(x)\,e^{u(x)-1}$`], bonne: 0,
+      pourquoi: [r`L'exponentielle se recopie, multipliée par la dérivée de son exposant.`, r`Il manque la dérivée de l'exposant : $e^{u}$ n'est sa propre dérivée que si $u(x) = x$.`, r`C'est la règle des puissances $x^{n}$, qui ne s'applique pas quand la variable est en exposant.`] },
+    { id: 'kd2', notion: 'derivees', enonce: r`La formule $\big(\ln(u)\big)' = \dfrac{u'}{u}$ est valable lorsque $u$ est dérivable et :`, choix: [r`$u(x) > 0$`, r`$u(x) \neq 0$`, r`$u'(x) > 0$`], bonne: 0,
+      pourquoi: [r`$\ln(u)$ n'existe que si $u$ est strictement positive.`, r`Non nul ne suffit pas : si $u(x) < 0$, $\ln\big(u(x)\big)$ n'existe pas.`, r`C'est $u$ qui doit être positive, pas sa dérivée : $\ln(3 - x)$ se dérive très bien pour $x < 3$, alors que $u'(x) = -1$.`] },
+    { id: 'kd3', notion: 'derivees', enonce: r`Les formules $\big(e^{u}\big)' = u'\,e^{u}$ et $\big(\ln(u)\big)' = \dfrac{u'}{u}$ se déduisent de $\big(e^{x}\big)' = e^{x}$ et $\big(\ln(x)\big)' = \dfrac{1}{x}$ grâce à :`, choix: ['la règle de la chaîne', 'la règle du produit', 'la règle du quotient'], bonne: 0,
+      pourquoi: [r`$e^{u(x)}$ et $\ln\big(u(x)\big)$ sont des fonctions composées : on dérive « l'extérieur », puis on multiplie par la dérivée de « l'intérieur ».`, r`La règle du produit sert pour $u \times v$. Ici une fonction est <b>dans</b> l'autre : c'est une composée.`, r`Le quotient $\dfrac{u'}{u}$ est le résultat obtenu, pas la règle utilisée : il vient de $\dfrac{1}{u} \times u'$.`] },
+    { id: 'kd4', notion: 'derivees', enonce: r`D'après la fiche du cours, la « signature » d'une croissance exponentielle est la relation :`, choix: [r`$N'(t) = k\,N(t)$`, r`$N'(t) = k$`, r`$N'(t) = k\,t$`], bonne: 0,
+      pourquoi: [r`La vitesse de croissance est proportionnelle à la taille actuelle : c'est le cas de $N(t) = N_0\,e^{kt}$.`, r`Une dérivée constante correspond à une croissance <b>linéaire</b> : $N(t) = N_0 + kt$.`, r`Une dérivée proportionnelle au temps donne $N(t) = N_0 + \dfrac{k}{2}t^2$ : une croissance en $t^2$, pas une exponentielle.`] },
+
+    // Croissance
+    { id: 'kc1', notion: 'croissance', enonce: r`Dans la formule $A(t) = P\,e^{rt}$, un taux annuel de 4 % s'écrit :`, choix: [r`$r = 0{,}04$`, r`$r = 4$`, r`$r = 1{,}04$`], bonne: 0,
+      pourquoi: [r`Le taux s'écrit en décimal : $4\,\% = \dfrac{4}{100} = 0{,}04$.`, r`Avec $r = 4$, le capital serait multiplié par $e^{4} \approx 55$ chaque année. Il faut convertir le pourcentage en décimal.`, r`1,04 est le facteur de la capitalisation <b>annuelle</b> $P \times 1{,}04^{\,t}$. Dans $P\,e^{rt}$, on écrit le taux lui-même : 0,04.`] },
+    { id: 'kc2', notion: 'croissance', enonce: r`La formule $A(t) = P\,e^{rt}$ donne la valeur, après $t$ années, d'un capital $P$ placé au taux annuel $r$ :`, choix: ['en capitalisation continue', "en capitalisation annuelle (intérêts ajoutés une fois par an)", 'à intérêts simples'], bonne: 0,
+      pourquoi: [r`Les intérêts s'ajoutent en permanence et produisent eux-mêmes des intérêts.`, r`La capitalisation annuelle donne $P(1+r)^{t}$. L'exponentielle $e^{rt}$ correspond à la capitalisation <b>continue</b>.`, r`Les intérêts simples donnent $P(1 + rt)$ : les intérêts ne se cumulent pas.`] },
+    { id: 'kc3', notion: 'croissance', enonce: r`La définition $x^{r} := e^{\,r\ln(x)}$ d'une puissance à exposant réel exige :`, choix: [r`$x > 0$`, r`$r > 0$`, r`que $r$ soit rationnel`], bonne: 0,
+      pourquoi: [r`Il faut que $\ln(x)$ existe, donc $x$ strictement positif (Définition 4.6).`, r`L'exposant $r$ est un réel quelconque, négatif compris : $p^{-0{,}8} = e^{-0{,}8\ln(p)}$.`, r`Cette définition sert justement aux exposants qui ne sont pas des fractions, comme dans $2^{\pi} = e^{\pi\ln(2)}$.`] },
+    { id: 'kc4', notion: 'croissance', enonce: r`À long terme (quand $x \to +\infty$), entre $\ln(x)$ et $x^{0{,}1}$, la fonction qui croît le plus vite est :`, choix: [r`$x^{0{,}1}$`, r`$\ln(x)$`, r`aucune : elles croissent à la même vitesse`], bonne: 0,
+      pourquoi: [r`Le cours donne $\ln(x) \ll x^{r}$ pour <b>tout</b> $r > 0$, même très petit.`, r`Le logarithme est le plus lent des trois types de croissance : toute puissance $x^{r}$ avec $r > 0$ finit par le dépasser, même avec $r = 0{,}1$ (il faut aller très loin).`, r`Non : $\ln(x) \ll x^{r}$ dès que $r > 0$. La puissance finit toujours par l'emporter.`] },
   ],
 };

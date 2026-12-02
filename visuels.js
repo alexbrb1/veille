@@ -60,12 +60,13 @@ function repere(spec) {
   const ax = borne(0, x0, x1), ay = borne(0, y0, y1);
   let fond = `<defs><clipPath id="zone"><rect x="${G}" y="${T}" width="${W - G - D}" height="${H - B - T}"/></clipPath>
     <linearGradient id="voile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2459F5" stop-opacity=".34"/><stop offset="1" stop-color="#2459F5" stop-opacity="0"/></linearGradient></defs>`;
-  for (const v of graduations(x0, x1)) fond += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.06)"/><text x="${X(v)}" y="${H - B + 17}" text-anchor="middle">${fr(v, 2).replace('{,}', ',').replace('\\,', ' ')}</text>`;
+  const enX = spec.etiX; // série temporelle : etiX(x) écrit la date à la place du nombre (2 024 -> 2024, mois -> « janv. 26 »)
+  for (const v of graduations(x0, x1)) fond += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.06)"/><text x="${X(v)}" y="${H - B + 17}" text-anchor="middle">${enX ? enX(v) : fr(v, 2).replace('{,}', ',').replace('\\,', ' ')}</text>`;
   for (const v of graduations(y0, y1)) fond += `<line x1="${G}" x2="${W - D}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${G - 8}" y="${Y(v) + 4}" text-anchor="end">${fr(v, 2).replace('{,}', ',').replace('\\,', ' ')}</text>`;
   fond += `<line x1="${G}" x2="${W - D}" y1="${Y(ay)}" y2="${Y(ay)}" stroke="rgba(255,255,255,.34)"/><line x1="${X(ax)}" x2="${X(ax)}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.34)"/>`;
   if (spec.axes) fond += `<text x="${W - D}" y="${Y(ay) - 7}" text-anchor="end">${spec.axes[0]}</text><text x="${X(ax) + 7}" y="${T + 10}">${spec.axes[1]}</text>`;
   const etiquettes = (x, y, dx = dec(x)) => {
-    const tx = fr(x, dx, true).replace('{,}', ',').replace('\\,', ' '), ty = fr(y, dec(y), true).replace('{,}', ',').replace('\\,', ' ');
+    const tx = enX ? enX(x) : fr(x, dx, true).replace('{,}', ',').replace('\\,', ' '), ty = fr(y, dec(y), true).replace('{,}', ',').replace('\\,', ' ');
     const lx = tx.length * 7 + 12, ly = ty.length * 7 + 12, cx = borne(X(x), G + lx / 2, W - D - lx / 2), cy = borne(Y(y), T + 9, H - B - 9);
     return `<g class="valeur"><rect x="${cx - lx / 2}" y="${H - B + 4}" width="${lx}" height="18" rx="6"/><text x="${cx}" y="${H - B + 17}" text-anchor="middle">${tx}</text>
       <rect x="${G - ly - 3}" y="${cy - 9}" width="${ly}" height="18" rx="6"/><text x="${G - 3 - ly / 2}" y="${cy + 4}" text-anchor="middle">${ty}</text></g>`;

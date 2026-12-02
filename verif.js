@@ -55,6 +55,7 @@ export async function verifier(katex, seul) {
       if (!Array.isArray(v.y) || v.y.length !== 2) erreurs.push(`${ou} : fenêtre y manquante`);
       if (v.type === 'courbe') {
         if (!Array.isArray(v.x)) erreurs.push(`${ou} : fenêtre x manquante`);
+        if (v.etiX) texte(v.etiX(v.x[0]), ou + ' graduation');
         const finis = v.courbes.map(c => [0, .25, .5, .75, 1].map(t => c.f(v.x[0] + (v.x[1] - v.x[0]) * t, p)).filter(Number.isFinite).length);
         if (finis.some(n => !n)) erreurs.push(`${ou} : une courbe n'a aucune valeur dans la fenêtre`);
         if (v.point) { const x = v.point.x, f = v.courbes[v.point.courbe || 0].f, y = f(x, p); if (!Number.isFinite(y)) erreurs.push(`${ou} : le point de départ est hors de la courbe`); if (v.lecture) texte(v.lecture({ x, y, pente: 1, p }), ou + ' lecture'); }
@@ -99,6 +100,7 @@ export async function verifier(katex, seul) {
         texte(q.enonce, oq + ' énoncé'); texte(q.modele, oq + ' réponse modèle');
         if (!Array.isArray(q.attendu) || q.attendu.length < 2) erreurs.push(`${oq} : une question ouverte a besoin d'au moins 2 éléments attendus`);
         else q.attendu.forEach((a, i) => texte(a, `${oq} attendu ${i}`));
+        if (q.visuel) visuel(q.visuel, oq + ' visuel');
         continue;
       }
       if (q.trou) { // texte à trous : un champ par « ___ », une liste de réponses acceptées par champ
@@ -109,8 +111,8 @@ export async function verifier(katex, seul) {
         if (q.pourquoi !== undefined) texte(q.pourquoi, oq + ' pourquoi');
         continue;
       }
-      if (q.source === 'prof') { // question reprise telle quelle du QCM du prof : 2 à 5 choix, ordre conservé
-        if (!q.fixe || !(q.choix?.length >= 2 && q.choix.length <= 5)) erreurs.push(`${oq} : une question du prof garde son ordre (fixe: true) et a 2 à 5 choix`);
+      if (q.source === 'prof') { // question reprise telle quelle du QCM du prof : 2 à 5 choix, ordre conservé (sauf à 3 choix, où il peut être mélangé)
+        if ((!q.fixe && q.choix?.length !== 3) || !(q.choix?.length >= 2 && q.choix.length <= 5)) erreurs.push(`${oq} : une question du prof garde son ordre (fixe: true) et a 2 à 5 choix`);
         qcm(q, oq, 0);
         continue;
       }
