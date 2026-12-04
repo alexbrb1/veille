@@ -41,3 +41,14 @@ export function fmt(s) {
     .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => rendre(t, true))
     .replace(/\$([^$]+?)\$/g, (_, t) => rendre(t, false));
 }
+
+// Graphiques de données (éco) : série relevée point par point [[x, y], ...], droite entre deux points,
+// ou palier jusqu'au point suivant si marches (taux directeur). annuelle(2000, [v0, v1, ...]) : une valeur par an.
+export const serie = (pts, marches) => x => {
+  const k = pts.findLastIndex(p => p[0] <= x + 1e-9);
+  if (k < 0) return pts[0][1];
+  if (marches || k === pts.length - 1) return pts[k][1];
+  const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
+  return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+};
+export const annuelle = (debut, valeurs) => serie(valeurs.map((v, k) => [debut + k, v]));

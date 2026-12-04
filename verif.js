@@ -56,7 +56,9 @@ export async function verifier(katex, seul) {
       if (v.type === 'courbe') {
         if (!Array.isArray(v.x)) erreurs.push(`${ou} : fenêtre x manquante`);
         if (v.etiX) texte(v.etiX(v.x[0]), ou + ' graduation');
-        const finis = v.courbes.map(c => [0, .25, .5, .75, 1].map(t => c.f(v.x[0] + (v.x[1] - v.x[0]) * t, p)).filter(Number.isFinite).length);
+        if (!(v.courbes?.length || v.nuages?.length)) erreurs.push(`${ou} : ni courbe ni nuage de points`);
+        (v.nuages || []).forEach((n, k) => { if (!Array.isArray(n.pts) || !n.pts.length || n.pts.some(q => !Number.isFinite(q[0]) || !Number.isFinite(q[1]))) erreurs.push(`${ou} : nuage ${k} invalide ([[x, y], ...])`); });
+        const finis = (v.courbes || []).map(c => [0, .25, .5, .75, 1].map(t => c.f(v.x[0] + (v.x[1] - v.x[0]) * t, p)).filter(Number.isFinite).length);
         if (finis.some(n => !n)) erreurs.push(`${ou} : une courbe n'a aucune valeur dans la fenêtre`);
         if (v.point) { const x = v.point.x, f = v.courbes[v.point.courbe || 0].f, y = f(x, p); if (!Number.isFinite(y)) erreurs.push(`${ou} : le point de départ est hors de la courbe`); if (v.lecture) texte(v.lecture({ x, y, pente: 1, p }), ou + ' lecture'); }
         else if (v.lecture) texte(v.lecture({ p }), ou + ' lecture');

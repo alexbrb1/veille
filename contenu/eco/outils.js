@@ -1,6 +1,6 @@
 // Outils quantitatifs : les quatre travaux dirigés du cours (séances 3, 6, 9 et 12).
 // Sources : diapositives TD 1 à TD 4 (notations du prof conservées) ; définitions complétées par le manuel CORE (unités 1, 13, 14).
-import { fr, nb, tirer, entier } from '../../outils.js';
+import { fr, nb, tirer, entier, serie, annuelle } from '../../outils.js';
 const r = String.raw;
 
 // Petites aides d'affichage : nombre négatif entre parenthèses, signe explicite.
@@ -196,6 +196,192 @@ const visResidu = {
   lecture: ({ x, y }) => r`Pour $X = ${fr(x, 0)}$, la droite prédit $\hat Y = ${fr(y, 0)}$`,
 };
 
+/* ---------- Graphiques redessinés des TD ---------- */
+// Données des fichiers Excel des TD (arrondies), ou relevées à l'œil sur les figures des diapositives (la source le dit).
+// Le visuel « courbe » n'affiche pas de titre : le titre et la source vont dans la légende (lecture), comme dans sujets.js.
+const an = x => String(Math.round(x));
+const HORS = 1e8; // valeur que le tracé ignore (|y| > 1e7) : coupe une courbe sans la faire échouer au contrôle
+const sg = (v, d = 1) => `${v > .04 ? '+' : v < -.04 ? '−' : ''}${nb(Math.abs(v), d)}`;
+// Un document : valeurs(d) dit ce qu'on lit au point mobile (leçons) ; sans point, la légende ne donne que le titre et la source.
+const doc = (titre, source, spec, valeurs) => ({
+  type: 'courbe', titre, source, etiX: an, ...spec,
+  lecture: d => (valeurs && spec.point ? `${valeurs(d)}<small>${titre}. ${source}</small>` : `${titre}<small>${source}</small>`),
+});
+// Version pour une question : pas de point mobile, aucune valeur affichée.
+const muet = v => { const { point, ...reste } = v; return { ...reste, lecture: () => `${v.titre}<small>${v.source}</small>` }; };
+
+// TD 1, fichier Excel, 2e feuille : PIB réel annuel de la France et sa croissance (%). Valeurs du fichier divisées par 1 000.
+// Le fichier écrit « dollars 2010 chaînés », la diapositive « USD 2015 constants » ; les valeurs sont celles de la série FRED du TD 2
+// (millions d'euros chaînés de 2010 par trimestre, moyenne de l'année) : 563 en 2019, 503 en 2008, comme sur le graphique FRED.
+const SRC_FR = r`TD 1, données : fichier Excel du TD, 2e feuille. Unité : milliards d'euros chaînés de 2010 par trimestre (moyenne de l'année), comme la série FRED du TD 2 ; le fichier écrit « dollars 2010 chaînés » et la diapositive « USD 2015 constants », mais les valeurs sont celles de FRED. Seules les évolutions comptent ici`;
+const PIB_FR = [274.8, 278, 284.7, 288.3, 293.1, 298, 304.9, 312.8, 327.4, 342.4, 351.9, 356.5, 361.5, 360, 368.6, 377.7, 382.8, 392.4, 406, 419.2, 437.6, 445.6, 450.6,
+  455.1, 466.5, 475.8, 489.8, 501.9, 503.2, 489.5, 498.5, 510.9, 512, 516.8, 522, 527.2, 531.1, 543.1, 551.7, 563.3, 520.5, 555.8, 571.4, 581.7, 590, 595.3];
+const CROIS_FR = [1.2, 2.4, 1.3, 1.7, 1.7, 2.3, 2.6, 4.7, 4.6, 2.8, 1.3, 1.4, -.4, 2.4, 2.5, 1.3, 2.5, 3.5, 3.3, 4.4, 1.8, 1.1, 1, 2.5, 2, 2.9, 2.5, .3, -2.7,
+  1.8, 2.5, .2, .9, 1, 1, .7, 2.3, 1.6, 2.1, -7.6, 6.8, 2.8, 1.8, 1.4, .9];
+const pibFr = annuelle(1980, PIB_FR), croisFr = annuelle(1981, CROIS_FR), indFr = t => 100 * pibFr(t) / PIB_FR[0];
+const lirePib = ({ x }) => `${an(x)} : PIB réel ≈ ${nb(pibFr(x), 1)} milliards d’euros${x > 1980.5 ? ` ; croissance sur un an : ${sg(croisFr(x))} %` : ''}`;
+const visPibFr = doc('PIB réel de la France, 1980-2025', SRC_FR, { x: [1980, 2025], y: [250, 620], axes: ['', 'PIB réel (milliards d’euros)'], courbes: [{ f: pibFr }], point: { x: 2009, pas: 1 } }, lirePib);
+const visPibFrZero = { ...visPibFr, y: [0, 650], point: { x: 2025, pas: 1 } };
+const visCroisFr = {
+  type: 'suite', titre: 'Taux de croissance annuel du PIB réel de la France', n: [1981, 2025], y: [-8, 8], etiX: an, axes: ['', 'croissance (%)'], choisi: 2009,
+  u: n => CROIS_FR[n - 1981],
+  lecture: ({ n, u }) => `${n} : ${sg(u)} % ; PIB réel ${nb(PIB_FR[n - 1981], 1)} → ${nb(PIB_FR[n - 1980], 1)} milliards d’euros<small>${u < 0 ? 'Barre sous zéro : le PIB réel baisse cette année-là.' : 'Barre au-dessus de zéro : le PIB réel augmente, même si la barre est plus courte que la précédente.'} Taux de croissance annuel du PIB réel de la France. ${SRC_FR} ; taux calculés.</small>`,
+};
+const visCroisFrQ = doc('Taux de croissance annuel du PIB réel de la France, 1981-2025', SRC_FR + ' ; taux calculés', { x: [1981, 2025], y: [-8, 8], axes: ['', 'croissance (%)'], courbes: [{ f: croisFr }], nuages: [{ pts: CROIS_FR.map((g, k) => [1981 + k, g]) }] });
+const visIndiceFr = doc('PIB réel de la France en indice, base 100 en 1980', SRC_FR + ' ; indice calculé', { x: [1980, 2025], y: [80, 230], axes: ['', 'indice (1980 = 100)'], courbes: [{ f: indFr }], reperes: [{ x: 1980, y: 100, nom: 'base 100', dessus: true }], point: { x: 2000, pas: 1 } },
+  ({ x, y }) => `${an(x)} : indice ≈ ${nb(y, 0)}, soit ${sg(y - 100, 0)} % depuis 1980`);
+const visDeuxAxes = doc('Deux axes : PIB réel (axe de gauche) et taux de croissance (axe de droite)', SRC_FR + ' ; le taux de croissance est tracé sur un second axe, dont les graduations sont les repères « +8 % », « 0 % », « −8 % »',
+  { x: [1981, 2025], y: [250, 650], axes: ['', 'PIB réel (milliards d’euros)'],
+    courbes: [{ f: pibFr, nom: 'PIB réel (axe de gauche)', nomEn: .97, nomDessous: true }, { f: t => 450 + 20 * croisFr(t), nom: 'croissance (axe de droite)', nomEn: .33 }, { f: () => 450, pointille: true }],
+    reperes: [{ x: 1999, y: 610, nom: '+8 %', dessus: true }, { x: 1999, y: 450, nom: '0 %', dessus: true }, { x: 1999, y: 290, nom: '−8 %', dessus: true }], point: { x: 2009, pas: 1 } },
+  ({ x }) => `${an(x)} : PIB réel ≈ ${nb(pibFr(x), 1)} milliards d’euros (axe de gauche) ; croissance ${sg(croisFr(x))} % (axe de droite)`);
+// Logarithme du PIB français et tendance linéaire de 1980-2007 (moindres carrés sur ln PIB), prolongée.
+const tendFr = t => -32.63562 + .02280093 * t;
+const visLnFr = doc('Logarithme du PIB réel de la France et tendance 1980-2007 prolongée', SRC_FR + ' ; logarithme et tendance calculés',
+  { x: [1980, 2025], y: [12.4, 13.6], axes: ['', 'ln(PIB réel)'], courbes: [{ f: t => Math.log(pibFr(t) * 1000), nom: 'ln(PIB réel)', nomEn: .55, nomDessous: true }, { f: tendFr, nom: 'tendance 1980-2007', nomEn: .97, pointille: true }], point: { x: 2025, pas: 1 } },
+  ({ x, y }) => `${an(x)} : ln(PIB) ≈ ${nb(y, 2)}${x >= 2008 ? ` ; le PIB est environ ${nb(100 * (1 - Math.exp(y - tendFr(x))), 0)} % sous la tendance d'avant 2008` : ''}`);
+
+// TD 1, « Exemple : croissance du PIB » (CORE, figure 1.1). Relevé à l'œil, arrondi ; valeurs en dollars de 1990 (PPA).
+const SRC_CROSSE = r`TD 1, d'après CORE, figure 1.1 (1000-2018 ; données Maddison, PIB par tête en dollars de 1990, en parité de pouvoir d'achat). Les séries s'arrêtent en 2018, comme dans le manuel : sur la diapositive, les dates de l'axe horizontal de la figure de droite sont décalées. Valeurs relevées à l'œil sur la figure et arrondies : seules les formes et les ordres de grandeur comptent`;
+const CROSSE = [
+  ['Grande-Bretagne', [[1000, 800], [1500, 1100], [1700, 1600], [1785, 2000], [1900, 4000], [1966, 8000], [1984, 16000], [2018, 25600]]],
+  ['Japon', [[1000, 500], [1600, 550], [1850, 700], [1898, 1000], [1929, 2000], [1940, 2700], [1945, 1300], [1959, 4000], [1969, 8000], [1984, 16000], [2018, 22800]]],
+  ['Italie', [[1000, 1450], [1400, 1700], [1600, 1350], [1800, 1400], [1909, 2000], [1940, 3000], [1945, 1600], [1957, 4000], [1967, 8000], [1992, 16000], [2018, 17500]]],
+  ['Chine', [[1000, 1450], [1100, 1050], [1500, 1100], [1700, 800], [1850, 600], [1950, 450], [1976, 1000], [1989, 2000], [2000, 4000], [2018, 11400]]],
+  ['Inde', [[1600, 650], [1700, 600], [1850, 530], [1900, 650], [1950, 620], [1981, 1000], [2007, 2000], [2018, 4300]]],
+];
+const L2 = CROSSE.map(([, pts]) => { const f = serie(pts.map(([a, v]) => [a, Math.log2(v / 250)])); return t => (t < pts[0][0] - 1e-9 ? HORS : f(t)); });
+const autres = i => [0, 1, 2, 3, 4].filter(j => j !== i);
+const crosse = (log, titre) => ({
+  type: 'courbe', titre, source: SRC_CROSSE, x: [1000, 2020], etiX: an,
+  y: log ? [0, 7.4] : [0, 30000], axes: ['', log ? 'doublements depuis 250 dollars' : 'PIB par tête (dollars de 1990)'],
+  params: [{ id: 'p', nom: 'pays en bleu', min: 0, max: 4, pas: 1, val: 0 }],
+  courbes: [0, 1, 2, 3, 4].map(k => ({ f: (t, p) => { const l = L2[k ? autres(p.p)[k - 1] : p.p](t); return log || l === HORS ? l : 250 * 2 ** l; } })),
+  reperes: log ? ['500', '1 000', '2 000', '4 000', '8 000', '16 000', '32 000'].map((nom, k) => ({ x: 1015, y: k + 1, nom, dessus: true })) : [],
+  lecture: ({ p }) => `En bleu : ${CROSSE[p.p][0]}. Les quatre autres pays sont en gris (curseur : 0 Grande-Bretagne, 1 Japon, 2 Italie, 3 Chine, 4 Inde).<small>${titre}. ${SRC_CROSSE}.</small>`,
+});
+const visCrosseLin = crosse(false, 'PIB par tête depuis l’an 1000, échelle linéaire');
+const visCrosseLog = crosse(true, 'PIB par tête depuis l’an 1000, échelle logarithmique : une graduation = ×2');
+
+// TD 1, exercice 1 du fichier Excel : croissants et vin rouge (année de base 1).
+const N_CV = [200, 600, 1200], R_CV = [200, 350, 500];
+const visCroissants = doc('PIB nominal et PIB réel de l’économie « croissants et vin »', r`TD 1, exercice 1 du fichier Excel (adapté de Mankiw) ; PIB recalculés à partir des prix et des quantités du fichier`,
+  { x: [.8, 3.2], y: [0, 1300], etiX: x => (Math.abs(x - Math.round(x)) < 1e-6 ? `année ${Math.round(x)}` : ''), axes: ['', 'PIB'],
+    courbes: [N_CV, R_CV].map((t, k) => { const s = serie(t.map((v, j) => [j + 1, v])); return { f: x => (x < 1 - 1e-9 || x > 3 + 1e-9 ? HORS : s(x)), nom: k ? 'PIB réel (base année 1)' : 'PIB nominal', nomEn: k ? .9 : .7, nomDessous: !!k, pointille: !!k }; }),
+    nuages: [{ pts: N_CV.map((v, k) => [k + 1, v]) }, { pts: R_CV.slice(1).map((v, k) => [k + 2, v]) }], point: { x: 2, pas: 1 } },
+  ({ x }) => { const k = Math.round(x) - 1; return `Année ${k + 1} : nominal ${N_CV[k]}, réel ${R_CV[k]}, déflateur ≈ ${nb(100 * N_CV[k] / R_CV[k], 0)}`; });
+
+// TD 2 : dépenses des ménages de l'UE en 2019 (diagramme en secteurs de la diapositive, redessiné en barres, du plus gros poste au plus petit).
+const BUDGET = [['Logement, eau, énergie', 24], ['Alimentation et boissons non alcoolisées', 13], ['Transports', 13], ['Biens et services divers', 11], ['Loisirs et culture', 9],
+  ['Restaurants et hôtels', 9], ['Ameublement et équipement du logement', 7], ['Habillement et chaussures', 5], ['Alcool et tabac', 4], ['Santé', 4], ['Communications', 2], ['Éducation', 1]];
+const visBudget = {
+  type: 'suite', titre: 'Dépenses des ménages de l’UE par poste, 2019', n: [1, 12], y: [0, 28], etiX: () => '', axes: ['postes, du plus gros au plus petit', 'part (%)'], choisi: 1,
+  u: n => BUDGET[n - 1][1],
+  lecture: ({ n, u }) => `${BUDGET[n - 1][0]} : ${u} % des dépenses<small>Dépenses de consommation des ménages de l'UE en 2019, par poste. TD 2, données : Eurostat (diagramme en secteurs de la diapositive, redessiné en barres). Les parts arrondies totalisent 102 %.</small>`,
+};
+// TD 2, fichier Excel : PIB par habitant 2025 de 27 pays européens, regroupé en classes de 10 000 dollars.
+const UE = [['Autriche', 62930], ['Belgique', 60750], ['Bulgarie', 20328], ['Croatie', 27104], ['Chypre', 41783], ['Tchéquie', 35917], ['Danemark', 76970], ['Estonie', 34418],
+  ['Finlande', 56149], ['France', 48986], ['Allemagne', 60496], ['Grèce', 26948], ['Hongrie', 25907], ['Irlande', 131593], ['Italie', 43309], ['Lettonie', 26312], ['Lituanie', 32959],
+  ['Luxembourg', 147252], ['Malte', 47907], ['Pays-Bas', 73684], ['Pologne', 28420], ['Portugal', 32082], ['Roumanie', 22538], ['Slovaquie', 28544], ['Slovénie', 37376], ['Espagne', 38627], ['Suède', 63133]];
+const classeUE = k => UE.filter(([, v]) => Math.floor(v / 10000) === k);
+const SRC_UE = r`TD 2, données : fichier Excel du TD (PIB par tête 2025, en dollars, de 27 pays de l'UE), classes de 10 000 dollars comme dans l'exemple NB.SI.ENS de la diapositive`;
+const visHistoUE = {
+  type: 'suite', titre: 'Histogramme du PIB par habitant de 27 pays européens, 2025', n: [2, 14], y: [0, 9], etiX: v => nb(v * 10000), axes: ['PIB par habitant (dollars)', 'nombre de pays'], choisi: 2,
+  u: k => classeUE(k).length,
+  lecture: ({ n, u }) => `De ${nb(n * 10000)} à moins de ${nb((n + 1) * 10000)} dollars : ${u} pays${u ? ` (${classeUE(n).map(c => c[0]).join(', ')})` : ''}<small>${SRC_UE}.</small>`,
+};
+const visHistoUEQ = { ...visHistoUE, choisi: 8, lecture: () => `Histogramme du PIB par habitant de 27 pays européens, 2025<small>${SRC_UE}.</small>` };
+// TD 2 : CORE, figure 13.1 (diapositive « Scatterplot »), points relevés à l'œil. Abscisse : stress ; ordonnée : chômage, comme sur la diapositive.
+const STRESS = [[1.2, 9.1, 'Nevada'], [-.4, 7, 'Californie'], [1.1, 7.3], [.4, 6.7], [1.9, 6.5], [.9, 6], [.9, 5.6], [1.3, 5.6], [1.1, 5.3], [1.2, 5.3], [.7, 5.2], [1.9, 5.5], [2, 5.5],
+  [2.3, 5.6], [3.3, 5.9], [3.1, 5.5], [3.5, 5.7, 'Idaho'], [-.3, 5], [1.3, 4.7], [1.9, 4.6], [-.5, 4.5], [-.4, 4.5], [.6, 4.4], [.2, 4.3], [.3, 4.2], [.5, 4.1], [1.5, 4.4], [1.6, 4.4],
+  [1.4, 4], [1.7, 4], [1.7, 3.8], [1.2, 3.8], [-2.2, 4, 'Virginie'], [0, 3.7], [3, 3.6], [-.1, 2.7], [-.5, 2.6], [2.5, 2.8], [2.5, 2.5], [1.7, 2.6], [3.2, 3], [1.5, 1.7],
+  [-4.1, 2.2, 'Dakota du Sud'], [-3.6, .7, 'Dakota du Nord']];
+const visStress = doc('Chômage et stress dans les États américains, 2007-2010', r`TD 2, d'après CORE, figure 13.1 : variation de l'indice de stress (recherches Google) en abscisse, variation du taux de chômage en points en ordonnée, comme sur la diapositive du TD 2 ; points relevés à l'œil`,
+  { x: [-5, 5], y: [0, 10], axes: ['stress', 'chômage'], courbes: [{ f: x => 4.25 + .3 * x, nom: 'droite d’ajustement', nomEn: .3, nomDessous: true, pointille: true }], nuages: [{ pts: STRESS }] });
+// TD 2 : salaire minimum américain (diapositive « chart junk », la bonne présentation).
+const SMIC_US = [[1960, 1], [1970, 1.6], [1980, 3.1], [1990, 3.8]];
+const visSmic = doc('Salaire minimum américain, 1960-1990', r`TD 2, diapositive « chart junk » (bonne présentation), d'après Anderson et al., Statistics for Managers ; montants en dollars courants`,
+  { x: [1960, 1990], y: [0, 4.5], axes: ['', 'dollars'], courbes: [{ f: serie(SMIC_US) }], nuages: [{ pts: SMIC_US }], point: { x: 1980, pas: 10 } }, ({ x, y }) => `${an(x)} : ${nb(y, 2)} dollars`);
+// TD 2, FRED : PIB nominal et réel de la France (milliards d'euros par trimestre), croissance trimestrielle et chômage. Relevés à l'œil.
+const NOM_FRQ = serie([[2000, 358], [2002, 393], [2004, 417], [2006, 446], [2008, 499], [2008.75, 497], [2009.25, 480], [2010, 491], [2011, 512], [2012, 518], [2016, 555], [2018, 580],
+  [2019.75, 611], [2020.25, 528], [2020.5, 595], [2021.5, 637], [2022, 655], [2024, 729], [2026, 758]]);
+const REEL_FRQ = serie([[2000, 431], [2002, 445], [2004, 460], [2006, 485], [2008, 507], [2008.75, 502], [2009.25, 487], [2010, 496], [2011, 507], [2012, 511], [2016, 529], [2018, 548],
+  [2019.75, 565], [2020.25, 464], [2020.5, 538], [2021.5, 563], [2022, 568], [2024, 586], [2026, 598]]);
+const visFredPib = doc('PIB nominal et PIB réel de la France (FRED)', r`TD 2, graphique FRED de la diapositive (Eurostat, FMI) ; valeurs relevées à l'œil et arrondies, en milliards d'euros par trimestre (PIB réel en euros chaînés de 2010)`,
+  { x: [2000, 2026], y: [300, 800], axes: ['', "milliards d'euros"], courbes: [{ f: NOM_FRQ, nom: 'PIB nominal', nomEn: .9 }, { f: REEL_FRQ, nom: 'PIB réel', nomEn: .9, nomDessous: true, pointille: true }], point: { x: 2010, pas: 1 } },
+  ({ x }) => `${an(x)} : PIB nominal ≈ ${nb(NOM_FRQ(x), 0)}, PIB réel ≈ ${nb(REEL_FRQ(x), 0)}`);
+const CR_FRQ = serie([[2003, .4], [2008, .4], [2008.25, -.5], [2008.5, -.2], [2008.75, -1.5], [2009, -1.9], [2009.25, 0], [2009.5, .3], [2011, .5], [2012.5, -.2], [2014, .2], [2017, .6], [2019.75, -.1],
+  [2020, -5], [2020.25, -12], [2020.47, 15], [2020.53, 15], [2020.75, 0], [2021.5, 3], [2022, .3], [2026, .2]]);
+const CHO_FRQ = serie([[2003, 8.3], [2006, 9], [2008, 7.2], [2010, 9.5], [2013.2, 10.4], [2015, 10.5], [2017, 9.8], [2019.75, 8.1], [2020.25, 7.2], [2020.5, 8.9], [2021, 8.1], [2022.5, 7.3], [2024, 7.5], [2026, 8.3]]);
+const trim = t => `${['1er', '2e', '3e', '4e'][Math.round((t - Math.floor(t + 1e-9)) * 4) % 4]} trimestre ${Math.floor(t + 1e-9)}`;
+const visFredChomage = doc('Croissance trimestrielle du PIB réel et taux de chômage, France (FRED)', r`TD 2, graphique FRED de la diapositive (Eurostat, OCDE) ; valeurs relevées à l'œil et arrondies, en %`,
+  { x: [2003, 2026], y: [-14, 16], axes: ['', '%'], courbes: [{ f: CR_FRQ, nom: 'croissance du PIB réel', nomEn: .3, nomDessous: true }, { f: CHO_FRQ, nom: 'taux de chômage', nomEn: .3 }], point: { x: 2009, pas: .25 } },
+  ({ x }) => `${trim(x)} : croissance ≈ ${sg(CR_FRQ(x))} %, chômage ≈ ${nb(CHO_FRQ(x), 1)} %`);
+
+// TD 3 : boîtes à moustaches de la diapositive (PIB par habitant). Quartiles et moustaches relevés à l'œil, le reste lu dans le tableau de la diapositive.
+const boite = (q1, q3, l) => x => (x < q1 - 1e-9 || x > q3 + 1e-9 ? HORS : Math.min(l + .3, l - .3 + 1.2 * Math.min(x - q1, q3 - x)));
+const seg = (a, b, y) => x => (x >= a - 1e-9 && x <= b + 1e-9 ? y : HORS);
+const trait = (a, l) => x => (x >= a - 1e-9 && x <= a + .5 + 1e-9 ? l - .3 + 1.2 * (x - a) : HORS);
+const moustaches = (w0, q1, q3, w1, l) => x => ((x >= w0 - 1e-9 && x <= q1 + 1e-9) || (x >= q3 - 1e-9 && x <= w1 + 1e-9) ? l : HORS);
+const boiteEntiere = ([w0, q1, med, q3, w1], l) => [boite(q1, q3, l), seg(q1, q3, l - .3), trait(med, l), moustaches(w0, q1, q3, w1, l)].map(f => ({ f }));
+const SRC_BOITES = r`TD 3, diapositive « Distributions de revenu US et UE » : N, minimum, maximum, moyenne, médiane et écart type lus dans le tableau ; quartiles et moustaches relevés à l'œil sur les boîtes`;
+const visBoitesQ = {
+  type: 'courbe', titre: 'PIB par habitant : pays européens et États américains', source: SRC_BOITES, x: [0, 160], y: [0, 3], etiX: an, axes: ['milliers de dollars', ''],
+  courbes: [{ f: () => HORS }, ...boiteEntiere([13.5, 34.5, 46, 62, 90.5], 2), ...boiteEntiere([39, 54, 60.5, 68.5, 88], 1)],
+  nuages: [{ pts: [[49.1, 2], [61.8, 1]], nom: 'moyenne' }, { pts: [[115.7, 2], [132.4, 2], [90.7, 1]], nom: 'valeurs isolées' }],
+  reperes: [{ x: 3, y: 2.5, nom: 'pays européens (N = 43)', dessus: true }, { x: 3, y: 1.5, nom: 'États américains (N = 50)', dessus: true }],
+  lecture: () => `PIB par habitant : pays européens (en haut) et États américains (en bas)<small>${SRC_BOITES}.</small>`,
+};
+const visBoites = { ...visBoitesQ, lecture: () => `Europe : médiane 46 210, moyenne 49 139, écart type 24 265. États-Unis : médiane 60 361, moyenne 61 769, écart type 11 341.<small>Boîte : du premier au troisième quartile ; trait dans la boîte : médiane ; point plein : moyenne ; cercles : valeurs isolées. ${SRC_BOITES}.</small>` };
+// TD 2, fichier Excel, 2e feuille : revenu disponible par tête 2024 des régions (milliers de dollars PPA). Léger décalage vertical pour éviter que les points se cachent.
+const REG_FR = [['Île-de-France', 35.6], ['Centre-Val de Loire', 30.8], ['Bourgogne-Franche-Comté', 30.8], ['Normandie', 29.8], ['Hauts-de-France', 27.6], ['Grand Est', 30.1], ['Pays de la Loire', 29.4],
+  ['Bretagne', 30.2], ['Nouvelle-Aquitaine', 30.3], ['Occitanie', 28.9], ['Auvergne-Rhône-Alpes', 30.6], ["Provence-Alpes-Côte d'Azur", 30.4], ['Corse', 30.5], ['Guadeloupe', 24.2],
+  ['Martinique', 26.8], ['Guyane', 16.3], ['La Réunion', 26.2], ['Mayotte', 10.5]];
+const REG_IT = [['Piémont', 35.2], ["Val d'Aoste", 34.4], ['Ligurie', 34.9], ['Lombardie', 38.8], ['Abruzzes', 28.8], ['Molise', 26.8], ['Campanie', 23.2], ['Pouilles', 24.8], ['Basilicate', 25.3],
+  ['Calabre', 23.7], ['Sicile', 24.5], ['Sardaigne', 27.3], ['Bolzano', 43.6], ['Trente', 34.3], ['Vénétie', 34.6], ['Frioul-Vénétie julienne', 33.9], ['Émilie-Romagne', 37.4],
+  ['Toscane', 33.2], ['Ombrie', 31.7], ['Marches', 32], ['Latium', 32.7]];
+const montres = ['Mayotte', 'Guyane', 'Île-de-France', 'Campanie', 'Bolzano', 'Lombardie'];
+const bande = (t, l) => t.map(([nom, v], k) => [v, l + (k % 3 - 1) * .12, montres.includes(nom) ? nom : '']);
+const visRegions = doc('Revenu disponible par habitant des régions françaises et italiennes, 2024', r`TD 2, données : fichier Excel du TD, 2e feuille (revenu disponible par tête en 2024, dollars en parité de pouvoir d'achat). France : moyenne 27 700, médiane 30 000, écart type 5 700 ; Italie : moyenne 31 500, médiane 32 700, écart type 5 400 (calculés, arrondis)`,
+  { x: [5, 45], y: [0, 3], axes: ['milliers de dollars PPA', ''], nuages: [{ pts: bande(REG_FR, 2), nom: 'régions françaises (en haut)' }, { pts: bande(REG_IT, 1), nom: 'régions italiennes (en bas)' }],
+    reperes: [{ x: 27.7, y: 2.45, nom: 'moyenne', dessus: true }, { x: 31.5, y: 1.45, nom: 'moyenne', dessus: true }] });
+
+// TD 4, fichier Excel : heures travaillées (2014) et années de démocratie (jusqu'en 2015), 19 pays. Droite de régression recalculée : Ĥ = 2 162,7 − 6,868 A.
+const DEMO = [['Australie', 1803, 61], ['Danemark', 1438, 97], ['Allemagne', 1371, 82], ['Pays-Bas', 1420, 93], ['États-Unis', 1765, 46], ['Suède', 1609, 96], ['Royaume-Uni', 1675, 89],
+  ['France', 1474, 73], ['Italie', 1734, 71], ['Belgique', 1575, 69], ['Canada', 1688, 86], ['Suisse', 1568, 46], ['Finlande', 1643, 111], ['Norvège', 1427, 99], ['Autriche', 1629, 78],
+  ['Corée du Sud', 2124, 29], ['Japon', 1729, 65], ['Pologne', 2039, 35], ['Mexique', 2137, 20]];
+const visDemo = doc('Années de démocratie et heures travaillées, 19 pays', r`TD 4, données : fichier Excel du TD (heures moyennes travaillées par an en 2014, nombre d'années de démocratie jusqu'en 2015) ; droite de régression recalculée`,
+  { x: [0, 120], y: [1200, 2300], axes: ['années de démocratie', 'heures par an'], courbes: [{ f: x => 2162.7 - 6.868 * x, nom: 'droite de régression', nomEn: .97, pointille: true }],
+    nuages: [{ pts: DEMO.map(([p, h, a]) => [a, h, ['Mexique', 'Corée du Sud', 'Allemagne', 'Finlande', 'France'].includes(p) ? p : '']) }], point: { x: 70, pas: 5 } },
+  ({ x, y }) => `Pour ${an(x)} années de démocratie, la droite prédit ≈ ${nb(y, 0)} heures travaillées par an`);
+// TD 4, fichier Excel (FRED) : consommation (PCECC96) et revenu disponible (DSPIC96) réels des États-Unis, milliards de dollars de 2017, moyennes annuelles 1959-2025.
+const C_US = [2074, 2131, 2175, 2282, 2376, 2518, 2677, 2829, 2914, 3082, 3197, 3272, 3397, 3605, 3783, 3752, 3837, 4051, 4222, 4407, 4511, 4497, 4560, 4626, 4888, 5145, 5412, 5635, 5826,
+  6069, 6246, 6372, 6384, 6619, 6849, 7115, 7324, 7579, 7864, 8282, 8727, 9167, 9394, 9633, 9938, 10312, 10677, 10987, 11254, 11271, 11124, 11336, 11528, 11686, 11890, 12226, 12639,
+  12949, 13291, 13655, 13948, 13597, 14798, 15228, 15578, 16030, 16451];
+const Y_US = [2358, 2420, 2505, 2627, 2726, 2919, 3101, 3266, 3409, 3564, 3685, 3855, 4033, 4227, 4490, 4440, 4549, 4694, 4842, 5063, 5162, 5201, 5321, 5439, 5632, 6009, 6195, 6430, 6548,
+  6879, 7079, 7225, 7286, 7576, 7699, 7909, 8169, 8423, 8724, 9238, 9537, 10004, 10297, 10615, 10884, 11233, 11365, 11778, 12054, 12244, 12273, 12505, 12775, 13125, 12937, 13384, 13909,
+  14172, 14614, 15144, 15617, 16613, 17285, 16300, 17267, 17828, 18119];
+const visConsoUS = doc('Consommation et revenu disponible réels, États-Unis, 1959-2025', r`TD 4, données : fichier Excel du TD (FRED, séries PCECC96 et DSPIC96, milliards de dollars de 2017 ; un point par année, moyenne des trimestres) ; droite recalculée sur les données trimestrielles du fichier`,
+  { x: [0, 20000], y: [0, 18000], etiX: v => nb(v), axes: ['revenu disponible', 'consommation'], courbes: [{ f: y => -164.8 + .9132 * y, nom: 'droite de régression', nomEn: .62, nomDessous: true, pointille: true }],
+    nuages: [{ pts: Y_US.map((y, k) => [y, C_US[k]]) }], point: { x: 10000, pas: 1000 } },
+  ({ x, y }) => `Revenu disponible ${nb(x, 0)} : la droite prédit une consommation ≈ ${nb(y, 0)}`);
+// Résidus trimestriels e = C − Ĉ de la régression C = −164,8 + 0,9132 (Y − T) estimée sur le fichier (1er trimestre 1959 → 3e trimestre 2026).
+const RESIDUS = [78, 76, 100, 87, 82, 95, 82, 86, 64, 62, 42, 41, 41, 43, 49, 60, 55, 54, 59, 39, 36, 10, 22, -2, 23, 21, -10, 8, 20, 20, 15, -8, -37, -22, -37, -42, -24, -30, 17, 5, 32, 20, -32,
+  -33, -49, -77, -104, -104, -112, -134, -127, -113, -85, -57, -76, -146, -108, -144, -149, -206, -171, -119, -107, -156, -119, -244, -128, -119, -92, -79, -70, -45, -6, -24, -45, -66, -78,
+  -34, -51, -46, -79, -39, -17, -16, -40, -101, -103, -106, -83, -86, -168, -203, -181, -198, -192, -130, -133, -73, -61, -95, -154, -170, -203, -182, -80, -142, -24, -75, -104, -117, -51,
+  -17, -55, 85, 45, -29, -25, -51, -61, -52, -92, -42, -25, -53, -52, -81, -57, -53, -97, -94, -87, -143, -153, -172, -132, -83, -84, -45, 25, 37, 70, 54, 66, 39, -5, 38, 37, 46, 44, 56, 42,
+  63, 73, 40, 80, 56, -36, -9, 14, 71, 67, 192, 228, 244, 224, 203, 170, 189, 149, 175, -6, 304, 100, 71, 126, 121, 166, 167, 138, 180, 228, 180, 235, 232, 440, 463, 513, 440, 363, 379, 434,
+  408, 394, 369, 425, 456, 394, 197, 327, 99, 79, -51, 161, 132, 130, 43, 62, 88, 16, 51, 24, 18, -79, -138, -20, -304, 256, 201, 208, 297, 201, 166, 172, 138, 62, 110, 129, 108, 100, 190,
+  207, 190, 155, 77, 73, 136, 91, 42, -40, -130, -281, -153, -91, -68, -390, -3032, -1357, -857, -2379, -581, -314, -9, 476, 678, 503, 376, 107, -45, -62, -100, -186, -149, -53, 45, 25, -1,
+  98, 156, 85, 247, 308];
+const visResidus = doc('Résidus de la régression de la consommation sur le revenu disponible, États-Unis', r`TD 4, données : fichier Excel du TD (FRED) ; résidus recalculés trimestre par trimestre, $e = C - \hat C$, en milliards de dollars de 2017. La diapositive montre le pic de 2020 vers le haut : son graphique est tracé avec le signe inverse`,
+  { x: [1959, 2027], y: [-3200, 800], axes: ['', 'résidu'], nuages: [{ pts: RESIDUS.map((e, k) => [1959 + k / 4, e]) }] });
+// Version pour les questions : la légende ne dit pas dans quel sens va le pic de 2020.
+const visResidusQ = { ...visResidus, lecture: () => `${visResidus.titre}<small>TD 4, données : fichier Excel du TD (FRED) ; résidus recalculés trimestre par trimestre, $e = C - \hat C$, en milliards de dollars de 2017.</small>` };
+// Versions muettes pour les questions : aucune valeur lue à la place de l'étudiant.
+const [visPibFrQ, visIndiceFrQ, visDeuxAxesQ, visLnFrQ, visCroissantsQ, visSmicQ, visFredPibQ, visFredChomageQ, visDemoQ, visConsoUSQ] =
+  [visPibFr, visIndiceFr, visDeuxAxes, visLnFr, visCroissants, visSmic, visFredPib, visFredChomage, visDemo, visConsoUS].map(muet);
+
 /* ---------- Questions générées (calculs faisables de tête) ---------- */
 const genValeur = () => {
   const a = tirer([2, 3, 4, 5]), b = entier(1, 9), x = tirer([3, 4, 5]);
@@ -266,7 +452,7 @@ const genR2 = () => {
 export default {
   id: 'outils',
   nom: 'Outils quantitatifs',
-  quoi: "Les outils des TD : fonctions, taux de croissance, graphiques, statistiques, régression.",
+  quoi: "Les outils des TD : fonctions, taux de croissance, lecture de graphiques, statistiques, régression.",
   figure: 'barres',
   notions: [
     /* ================= TD 1 ================= */
@@ -390,6 +576,21 @@ export default {
             [r`C'est pour cela qu'on compare les pays avec des taux de croissance : un pays pauvre et un pays riche n'ont pas le même point de départ.`, ''],
             [r`<b>Piège.</b> Diviser par la valeur d'arrivée. De 200 à 210, ce n'est pas $10 / 210$ : on divise par 200, la valeur de départ.`, ''],
           ] },
+        { titre: 'Lire une vraie série : le PIB réel de la France',
+          texte: r`<p class="idee">Au TD 1, tu traces le PIB réel annuel de la France de 1980 à 2025 (deuxième feuille du fichier Excel). Pour lire un graphique, on suit toujours le même ordre.</p>
+            <ul><li><b>Ce qu'il mesure.</b> La production à prix constants, une valeur par année. Attention : l'axe vertical commence à 250, pas à zéro.</li>
+            <li><b>La tendance.</b> Le PIB réel passe d'environ 275 à 595 milliards d’euros : il est multiplié par 2,2 en 45 ans.</li>
+            <li><b>Les ruptures.</b> Deux creux nets : 2009 (crise financière, −2,7 %) et 2020 (crise du Covid, −7,6 %), suivi d'un fort rebond en 2021. Un tout petit creux en 1993 (−0,4 %).</li>
+            <li><b>Ce que ça signifie.</b> Après 2009, la pente est plus faible qu'avant : la croissance a ralenti. Le PIB ne baisse pas pour autant, il monte moins vite.</li></ul>
+            <p class="note">Fais glisser le point d'une année à l'autre : la légende donne le niveau et la croissance sur un an.</p>`,
+          visuel: visPibFr },
+        { titre: 'La même série en taux de croissance',
+          texte: r`<p class="idee">Chaque barre donne le taux de croissance du PIB réel par rapport à l'année précédente. C'est la même information que l'écran précédent, vue autrement.</p>
+            <ul><li>Une barre au-dessus de zéro : le PIB <b>augmente</b>. Une barre plus courte que la précédente : il augmente <b>moins vite</b>, il ne baisse pas.</li>
+            <li>Une barre sous zéro : le PIB baisse. Il n'y en a que trois en 45 ans : 1993, 2009 et 2020.</li>
+            <li>Les pics : 1988-1989 et 2000 (plus de 4 %), puis 2021 (+6,8 %). Ce dernier est un rebond : en 2021, le PIB (555,8 milliards d’euros) reste encore sous son niveau de 2019 (563,3).</li></ul>
+            <div class="piege"><b>Piège.</b> Un taux de croissance élevé après une chute ne veut pas dire que l'économie est plus riche qu'avant : on repart d'un niveau bas. Reviens toujours au niveau.</div>`,
+          visuel: visCroisFr },
         { titre: 'À toi',
           question: { enonce: r`Un PIB passe de 400 à 440. Son taux de croissance est de :`, choix: ['10 %', '40 %', '9,1 %'], bonne: 0,
             pourquoi: [r`La variation est de 40. Rapportée au départ : $\dfrac{40}{400} = 0{,}10$, soit 10 %.`,
@@ -447,7 +648,25 @@ export default {
           texte: r`<div class="regle">Sur une échelle de rapport, une série qui croît à taux constant est une <b>droite</b>. Plus la droite est pentue, plus le taux de croissance est élevé.</div>
             <p>L'exemple du cours est la « crosse de hockey » : le PIB par tête de la Grande-Bretagne, du Japon, de l'Italie, de la Chine et de l'Inde depuis l'an 1000.</p>
             <ul><li><b>Avec une échelle linéaire</b>, les courbes restent écrasées en bas pendant des siècles, puis montent presque à la verticale. On voit bien les écarts de niveau, mal les rythmes de croissance.</li>
-            <li><b>Avec une échelle de rapport</b>, les courbes se déplient. On compare les pentes, donc les taux de croissance. On voit par exemple que la croissance récente du Japon et de la Chine a été plus rapide qu'ailleurs.</li></ul>` },
+            <li><b>Avec une échelle de rapport</b>, les courbes se déplient. On compare les pentes, donc les taux de croissance. On voit par exemple que la croissance récente du Japon et de la Chine a été plus rapide qu'ailleurs.</li></ul>
+            <p class="note">Ci-dessous, la figure du TD en échelle linéaire, redessinée avec des valeurs relevées à l'œil. Le curseur met un pays en bleu. Jusqu'en 1800, toutes les courbes sont écrasées près de zéro ; ensuite elles montent presque à la verticale. On lit bien qui est le plus riche à la fin (la Grande-Bretagne, environ 25 600 dollars ; l'Inde, environ 4 300), mal qui croît le plus vite.</p>`,
+          visuel: visCrosseLin },
+        { titre: 'La même figure en échelle logarithmique',
+          texte: r`<p class="idee">Sur l'axe vertical, chaque graduation correspond maintenant à un <b>doublement</b> : 250, 500, 1 000, 2 000… jusqu'à 32 000 dollars. Les rythmes de croissance deviennent visibles.</p>
+            <ul><li><b>Une droite = un taux de croissance constant.</b> Une courbe plate = pas de croissance.</li>
+            <li><b>La pente compare les taux.</b> Monter d'une graduation en 20 ans, c'est doubler en 20 ans. La monter en 10 ans, c'est croître deux fois plus vite.</li>
+            <li><b>La rupture.</b> Pendant des siècles, les courbes sont presque plates. Puis elles se redressent : dès le XVIIIe siècle pour la Grande-Bretagne, vers 1900 pour le Japon et l'Italie, après 1950 pour la Chine et l'Inde. C'est la « crosse de hockey ».</li>
+            <li><b>Comparer.</b> De 1950 à 1975, la pente du Japon est la plus forte ; après 1980, c'est celle de la Chine. Ces pays croissent plus vite que la Grande-Bretagne, déjà riche.</li></ul>
+            <div class="piege"><b>Piège.</b> Le niveau se lit toujours à la hauteur, même en échelle logarithmique : une courbe plus haute est un pays plus riche. Ce qui change, c'est qu'une même hauteur gagnée correspond à un même <b>pourcentage</b>, pas à un même montant.</div>
+            <p class="note">Le site n'a pas d'axe logarithmique : l'axe vertical compte les doublements depuis 250 dollars (0 = 250, 1 = 500, 2 = 1 000…) et les repères à gauche rappellent les montants.</p>`,
+          visuel: visCrosseLog },
+        { titre: 'Application du TD : le logarithme du PIB français',
+          texte: r`<p class="idee">Le TD 1 fait calculer le logarithme du PIB réel de la France, puis ajouter une tendance linéaire. Sur ce graphique, la pente se lit comme un taux de croissance.</p>
+            <ul><li>De 1980 à 2007, les points suivent presque une droite de pente 0,023 : une croissance d'environ <b>2,3 % par an</b>, à peu près constante.</li>
+            <li>Après 2008, la courbe passe sous la droite prolongée (en pointillé) et ne la rejoint plus. La pente est plus faible : environ 1,4 % par an de 2010 à 2019. En 2025, le PIB est environ 21 % sous la tendance d'avant la crise.</li>
+            <li>La tendance qu'Excel trace sur toute la période a une pente d'environ 0,017, soit 1,7 % par an : une moyenne qui mélange les deux rythmes.</li></ul>
+            <p class="note">Rappel du prof : $\ln$ et $e^x$ ne sont pas à l'examen. Retiens la lecture : une droite veut dire un taux constant, une pente plus faible une croissance plus lente.</p>`,
+          visuel: visLnFr },
         { titre: 'Quatre lectures à ne pas mélanger',
           texte: r`<p>La même forme ne veut pas dire la même chose selon l'échelle. Clique sur chaque case.</p>
             <div class="piege"><b>Piège.</b> Une droite ne signifie pas « taux constant » sur n'importe quel graphique. Regarde d'abord les graduations de l'axe vertical.</div>`,
@@ -507,7 +726,9 @@ export default {
             [r`PIB réel de l'année 2 : quantités de l'année 2, prix de l'année 1.`, r`1 \times 150 + 2 \times 100 = 350`],
             [r`PIB réel de l'année 3 : quantités de l'année 3, prix de l'année 1.`, r`1 \times 200 + 2 \times 150 = 500`],
             [r`L'année 1, le PIB réel est égal au PIB nominal : c'est l'année de base.`, r`\text{PIB réel}_1 = 200`],
-          ] },
+            [r`Sur le graphique, les deux courbes partent du même point l'année de base, puis s'écartent : l'écart est l'effet des prix. La production, elle, se lit sur la seule courbe du PIB réel.`, ''],
+          ],
+          visuel: visCroissants },
         { titre: 'Le déflateur du PIB',
           texte: r`<p class="idee">Le déflateur compare les deux PIB. Il mesure le changement du niveau des prix de toute la production depuis l'année de base.</p>
             <div class="regle">$$\text{déflateur} = 100 \times \dfrac{\text{PIB nominal}}{\text{PIB réel}}$$</div>
@@ -575,6 +796,13 @@ export default {
             { nom: 'Secteurs', points: ['Les parts d\'un total', 'Chaque secteur est proportionnel à la part de la catégorie', 'Lisible avec peu de catégories'] },
             { nom: 'Barres', points: ['Une barre par catégorie', 'La longueur de la barre donne la valeur', 'Permet de comparer plusieurs groupes côte à côte'] },
           ] } },
+        { titre: 'Le diagramme du TD, redessiné en barres',
+          texte: r`<p class="idee">Le diagramme en secteurs du TD montre les dépenses des ménages de l'UE en 2019. Redessiné en barres rangées de la plus grande à la plus petite, il se lit plus facilement : on compare des longueurs plutôt que des angles.</p>
+            <ul><li><b>Ce qu'il mesure.</b> La part de chaque poste dans les dépenses de consommation, en %. Le total fait 100 % (102 % ici, à cause des arrondis).</li>
+            <li><b>La lecture.</b> Le logement, l'eau et l'énergie pèsent presque un quart des dépenses (24 %), soit autant que l'alimentation et les transports réunis (13 + 13 = 26 %). L'éducation ne pèse que 1 %.</li>
+            <li><b>La limite.</b> Une part n'est pas un montant : 13 % des dépenses d'un pays riche peut représenter plus d'euros que 24 % de celles d'un pays pauvre.</li></ul>
+            <p class="note">Fais glisser le point d'une barre à l'autre pour lire le poste.</p>`,
+          visuel: visBudget },
         { titre: "Des nombres : l'histogramme",
           texte: r`<p class="idee">Un histogramme résume une distribution de fréquences en regroupant les données en classes (« bins » en anglais).</p>
             <p>Exemple du TD : l'âge de 20 étudiants, réparti en cinq classes de dix ans.</p>
@@ -582,16 +810,33 @@ export default {
             <p>Chaque classe va « de 20 à moins de 30 » : une borne est incluse, l'autre exclue, pour qu'aucune valeur ne soit comptée deux fois.</p>
             <p class="note">Dans Excel, on compte les valeurs d'une classe avec NB.SI.ENS (COUNTIFS). Au TD, tu l'as fait pour le PIB par habitant des pays européens.</p>`,
           visuel: visHisto },
+        { titre: "Application du TD : l'histogramme des revenus européens",
+          texte: r`<p class="idee">Le fichier du TD 2 donne le PIB par habitant de 27 pays de l'UE en 2025. Avec des classes de 10 000 dollars, comme dans l'exemple NB.SI.ENS de la diapositive, on obtient cet histogramme.</p>
+            <ul><li><b>La classe la plus fournie</b> (le mode) : de 20 000 à 30 000 dollars, avec 8 pays, surtout d'Europe centrale et orientale.</li>
+            <li><b>La forme.</b> La distribution est étirée vers la droite : beaucoup de pays entre 20 000 et 40 000 dollars, de moins en moins au-delà, puis un grand vide entre 80 000 et 130 000.</li>
+            <li><b>Deux valeurs isolées</b> : l'Irlande (131 593) et le Luxembourg (147 252). Elles tirent la moyenne (environ 49 300 dollars) bien au-dessus de la médiane (38 627, l'Espagne).</li></ul>
+            <div class="piege"><b>Piège.</b> Un histogramme compte des pays, il ne les pèse pas : l'Allemagne et Malte comptent chacune pour un.</div>`,
+          visuel: visHistoUE },
         { titre: 'Deux variables : le nuage de points',
           texte: r`<p class="idee">Chaque point est une observation. Sa position horizontale donne la première variable, sa position verticale la seconde.</p>
-            <p>Exemple du TD (figure 13.1 du manuel) : chaque point est un État américain. En abscisse, la variation du taux de chômage entre 2007 et 2010. En ordonnée, la variation d'un indice de stress mesuré par les recherches Google. Le nuage monte vers la droite : les États où le chômage a le plus augmenté sont aussi ceux où le stress a le plus augmenté.</p>
+            <p>Exemple du TD (figure 13.1 du manuel) : chaque point est un État américain. Sur la diapositive du TD 2, la variation d'un indice de stress mesuré par les recherches Google (2007-2010) est en abscisse, la variation du taux de chômage en ordonnée. Le nuage monte vers la droite : les États où le stress a le plus augmenté sont, en moyenne, ceux où le chômage a le plus augmenté.</p>
             <p>La droite tracée au milieu du nuage est la <b>droite de meilleur ajustement</b>. Tu la retrouves dans la leçon sur la régression.</p>
-            <p class="note">Attention aux libellés des axes. La diapositive du TD 2 montre la version anglaise de la figure, où les deux libellés sont inversés : « Change in unemployment rate » sur l'axe vertical, « Change in Google Stress Index » sur l'axe horizontal. Le manuel et la diapositive du TD 4 (version française) placent le chômage en abscisse et le stress en ordonnée, comme ici. Le nuage et la conclusion sont les mêmes.</p>
+            <p class="note">Attention aux libellés des axes. La version française de la figure (manuel, diapositive du TD 4) intervertit les deux libellés : chômage en abscisse, stress en ordonnée, pour le même nuage. C'est la version anglaise du TD 2 qui est juste : le Nevada (+9 points) a bien connu la plus forte hausse du chômage, et le chômage du Dakota du Sud n'a pas baissé de 4 points pendant la crise. Au partiel, lis toujours les libellés de la figure qu'on te donne. La corrélation (0,30) et la conclusion ne changent pas.</p>
             <p><b>Plus de dimensions.</b> On peut ajouter de l'information avec la couleur et la taille des points. Dans un autre exemple du TD (Acemoglu et Restrepo, 2022), l'automatisation est en abscisse, la variation du salaire réel en ordonnée, la couleur indique le niveau d'éducation et la surface de la bulle la taille de l'industrie.</p>` },
+        { titre: 'Le nuage de la diapositive du TD 2',
+          texte: r`<p class="idee">Voici le nuage du TD 2 redessiné comme sur la diapositive : la variation de l'indice de stress en abscisse, la variation du taux de chômage (en points) en ordonnée. Un point = un État américain.</p>
+            <ul><li><b>Ce qu'il mesure.</b> Des <b>variations</b> entre 2007 et 2010, pas des niveaux. Le Nevada, tout en haut, est l'État où le chômage a le plus augmenté (environ +9 points), pas forcément celui où il est le plus élevé.</li>
+            <li><b>La tendance.</b> La droite d'ajustement monte : les États où le stress a le plus augmenté sont, en moyenne, ceux où le chômage a le plus augmenté.</li>
+            <li><b>La force.</b> Les points sont très dispersés autour de la droite : la relation est positive mais faible. Le TD 4 donne $\rho = 0{,}30$.</li></ul>
+            <p class="note">Points relevés à l'œil sur la figure : ils sont approximatifs. Tu retrouves ce nuage dans la leçon sur la corrélation.</p>`,
+          visuel: visStress },
         { titre: 'Une variable dans le temps : la courbe',
           texte: r`<p class="idee">Une série temporelle, c'est-à-dire une seule variable observée au cours du temps, se représente le plus souvent par une courbe, s'il y a assez d'observations.</p>
             <p>Le temps est en abscisse, la variable en ordonnée, et on relie les points. Exemple du TD : l'écart de température de l'hémisphère Nord par rapport à la période préindustrielle, de 1850 à 2026.</p>
-            <p>Tu as déjà croisé des courbes de ce type : le PIB par tête sur mille ans, ou le PIB réel et le PIB nominal d'un pays.</p>` },
+            <p>Tu as déjà croisé des courbes de ce type : le PIB par tête sur mille ans, ou le PIB réel et le PIB nominal d'un pays.</p>
+            <p>La « bonne présentation » de la diapositive sur le chart junk est aussi une courbe : le salaire minimum américain, de 1 dollar en 1960 à 3,80 dollars en 1990. On y lit la tendance (une hausse continue) et la rupture : la hausse la plus forte a lieu entre 1970 et 1980, où le salaire minimum passe de 1,60 à 3,10 dollars et presque double.</p>
+            <div class="piege"><b>Piège.</b> Ces montants sont en dollars courants : ce sont des valeurs <b>nominales</b>. Pour parler de pouvoir d'achat, il faudrait les corriger de la hausse des prix, comme on passe du PIB nominal au PIB réel.</div>`,
+          visuel: visSmic },
         { titre: 'Éviter le « chart junk »',
           texte: r`<p class="idee">Le « chart junk », ce sont les décorations qui encombrent un graphique sans rien apporter.</p>
             <p>Exemple du TD : le salaire minimum américain. Les données sont les mêmes des deux côtés : 1,00 dollar en 1960, 1,60 en 1970, 3,10 en 1980, 3,80 en 1990.</p>`,
@@ -651,6 +896,14 @@ export default {
             <ul><li>Avant l'année de base, les prix étaient plus bas : le PIB nominal est sous le PIB réel.</li><li>Après, les prix sont plus hauts : le PIB nominal passe au-dessus.</li></ul>
             <p class="note">Déplace l'année de base : le point de croisement la suit. L'exemple est inventé : les quantités augmentent de 1,5 % par an et les prix de 2 %.</p>`,
           visuel: visAnneeBase },
+        { titre: 'Le graphique FRED du TD : la France depuis 2000',
+          texte: r`<p class="idee">Voici le graphique de la diapositive, redessiné : le PIB nominal et le PIB réel de la France, en milliards d'euros par trimestre.</p>
+            <ul><li><b>Le croisement.</b> Les courbes se croisent vers 2010, l'année de base du PIB réel (euros chaînés de 2010). Avant, le nominal est sous le réel : les prix étaient plus bas qu'en 2010.</li>
+            <li><b>La tendance.</b> Le PIB réel monte lentement : d'environ 430 à 600 milliards par trimestre de 2000 à 2026. Le nominal monte plus vite, car il suit aussi les prix.</li>
+            <li><b>Les ruptures.</b> Un creux en 2008-2009, puis une chute brutale au 2e trimestre 2020 (environ −18 % pour le réel par rapport à la fin 2019), suivie d'un rebond.</li>
+            <li><b>Après 2021.</b> L'écart entre les deux courbes se creuse vite : le nominal gagne environ 16 % de 2022 à 2026, le réel environ 5 %. C'est la poussée d'inflation.</li></ul>
+            <p class="note">Valeurs relevées à l'œil sur la diapositive : elles sont arrondies.</p>`,
+          visuel: visFredPib },
         { titre: 'Repérer une récession',
           texte: r`<div class="regle">Dans ce TD, une <b>récession</b> est définie par deux trimestres consécutifs de croissance négative du PIB réel.</div>
             <p>Pour les compter, on affiche le PIB réel en variation trimestrielle et on cherche les endroits où la série passe sous zéro deux trimestres de suite.</p>
@@ -664,7 +917,9 @@ export default {
             <li>Sur le graphique de la France, le taux de chômage passe d'environ 7 % à plus de 9 % après la récession de 2008-2009.</li>
             <li>La diapositive demande aussi si une série bouge avant l'autre. Elle ne donne pas de corrigé. Sur le graphique, la croissance chute d'abord et le chômage monte ensuite, avec un peu de retard.</li></ul>
             <p class="note">Ce lien porte un nom dans le cours : la <b>loi d'Okun</b>, la régularité empirique selon laquelle le taux de croissance du PIB est négativement corrélé avec les changements du taux de chômage (unité 13).</p>
-            <div class="piege"><b>Piège.</b> La loi d'Okun relie la croissance du PIB aux <b>variations</b> du taux de chômage, pas à son niveau. Une forte croissance fait baisser le chômage ; elle ne dit pas que le chômage est bas.</div>` },
+            <div class="piege"><b>Piège.</b> La loi d'Okun relie la croissance du PIB aux <b>variations</b> du taux de chômage, pas à son niveau. Une forte croissance fait baisser le chômage ; elle ne dit pas que le chômage est bas.</div>
+            <p class="note">Le graphique redessine la diapositive (valeurs relevées à l'œil). Les deux séries sont en %, sur le même axe, mais ce ne sont pas les mêmes grandeurs : un taux de croissance d'un trimestre à l'autre et un niveau de chômage. Ne compare pas leurs hauteurs, compare leurs mouvements.</p>`,
+          visuel: visFredChomage },
         { titre: 'À toi',
           question: { enonce: r`La croissance trimestrielle du PIB réel d'un pays vaut successivement +0,3 %, −0,2 %, +0,1 %, −0,4 %, +0,2 %. Selon la définition du TD, combien de récessions ce pays a-t-il connues ?`,
             choix: ['Aucune', 'Une', 'Deux'], bonne: 0,
@@ -685,6 +940,81 @@ export default {
         { recto: r`La croissance passe de 0,5 % à 0,1 %. Est-ce une récession ?`, verso: r`Non. La croissance ralentit mais reste positive : le PIB augmente encore.` },
         { recto: r`Que dit la loi d'Okun ?`, verso: r`Le taux de croissance du PIB est négativement corrélé avec les changements du taux de chômage.` },
         { recto: r`Sur FRED, comment passer du niveau d'une série à son taux de croissance ?`, verso: r`Avec « Edit graph », en changeant les unités (percent change).` },
+      ],
+    },
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'lecture', nom: 'Lire et interpréter un graphique',
+      etapes: [
+        { titre: 'La méthode en quatre temps',
+          texte: r`<p class="idee">La partie rédigée du partiel part d'un ou deux graphiques : « Décrivez… », « Expliquez… », « Concluez… ». La lecture suit toujours les mêmes étapes. Clique sur chacune.</p>
+            <p>Les écrans suivants passent en revue les pièges classiques, avec les graphiques des TD.</p>`,
+          visuel: { type: 'schema', forme: 'etapes', titre: 'Lire un graphique', items: [
+            { nom: 'Identifier', detail: "Titre, source, unité, ce que mesure chaque axe. Un niveau (des euros), un taux (des %), un indice (base 100) ? Un total ou un montant par habitant ? Du nominal ou du réel ? Où commence l'axe vertical ? Échelle linéaire ou logarithmique ?" },
+            { nom: 'Décrire la tendance', detail: "Le sens général (hausse, baisse, stabilité), avec deux ou trois chiffres lus sur le graphique : la valeur de départ, la valeur d'arrivée, l'ordre de grandeur de la variation (« multiplié par 2 », « +20 % »)." },
+            { nom: 'Repérer les ruptures', detail: 'Pics, creux, changements de pente, écarts qui se creusent entre deux courbes. Donne chaque fois la date et la valeur.' },
+            { nom: 'Expliquer et conclure', detail: "Relie ce que tu vois aux mécanismes du cours (crise, inflation, politique monétaire…). Reste prudent : une corrélation n'est pas une causalité, et un graphique ne montre pas tout." },
+          ] } },
+        { titre: 'Un axe qui ne part pas de zéro',
+          texte: r`<p class="idee">Le premier graphique du PIB français (leçon sur les taux de croissance) avait un axe vertical qui commençait à 250. Le voici avec un axe qui part de zéro.</p>
+            <ul><li>Avec l'axe tronqué, la courbe semblait s'envoler : en 2025, elle était environ quatorze fois plus haut au-dessus du bas du cadre qu'en 1980.</li>
+            <li>En réalité, le PIB réel passe d'environ 275 à 595 milliards d’euros : il est multiplié par 2,2. C'est ce que montre l'axe complet.</li></ul>
+            <div class="regle">Avant de comparer des hauteurs, regarde où commence l'axe vertical. Les variations se calculent avec les valeurs lues sur l'axe, jamais avec les hauteurs du dessin.</div>
+            <p>Un axe tronqué n'est pas une faute : il rend visibles les fluctuations (les creux de 2009 et 2020 se voient mieux). Il interdit seulement de lire les hauteurs comme des proportions.</p>`,
+          visuel: visPibFrZero },
+        { titre: 'Un indice base 100',
+          texte: r`<p class="idee">Un indice base 100 divise chaque valeur par celle de l'année de base, puis multiplie par 100. Il garde les évolutions et efface l'unité.</p>
+            <div class="regle">$$\text{indice}_t = 100 \times \dfrac{y_t}{y_{\text{base}}}$$</div>
+            <ul><li><b>Depuis la base</b>, la lecture est directe : l'indice du PIB français vaut environ 128 en 1990, soit +28 % depuis 1980.</li>
+            <li><b>Entre deux autres dates</b>, il faut recalculer un taux : de 128 (1990) à 159 (2000), l'indice gagne 31 points, mais le PIB augmente de $31 / 128 \approx 24\,\%$.</li>
+            <li><b>Un indice ne dit rien du niveau</b> : deux pays à 100 la même année n'ont pas le même PIB. Il sert à comparer des évolutions.</li></ul>
+            <div class="piege"><b>Piège.</b> Les points d'indice ne sont des pourcentages qu'à partir de la base. De 100 à 130, c'est +30 % ; de 130 à 160, c'est $30 / 130$, environ +23 %.</div>
+            <p class="note">Le déflateur du PIB est lui aussi un indice base 100 : celui des prix.</p>`,
+          visuel: visIndiceFr },
+        { titre: 'Deux axes verticaux',
+          texte: r`<p class="idee">Pour mettre sur un même graphique deux séries d'unités différentes, on donne à chacune son axe vertical : l'un à gauche, l'autre à droite.</p>
+            <ul><li>Chaque courbe se lit sur <b>son</b> axe : ici le PIB réel en milliards d’euros à gauche, le taux de croissance en % sur les repères de droite.</li>
+            <li>Le croisement des deux courbes ne veut rien dire : il dépend du choix des deux échelles. Change l'une, et le croisement change de date.</li>
+            <li>Ce qui se lit : le sens de chaque série et leur synchronisation. Les deux creux du PIB (2009 et 2020) tombent les années où la croissance passe sous 0 %.</li></ul>
+            <div class="piege"><b>Piège.</b> Ne compare jamais les hauteurs de deux courbes tracées sur des axes différents.</div>
+            <p class="note">Les graphiques du site n'ont qu'un axe gradué : la croissance est tracée à l'échelle de droite, que donnent les repères « +8 % », « 0 % » et « −8 % ».</p>`,
+          visuel: visDeuxAxes },
+        { titre: 'Total ou par habitant',
+          texte: r`<p class="idee">Un PIB total mesure la taille d'une économie. Un PIB par habitant divise ce total par la population : il mesure un niveau de vie moyen.</p>`,
+          lignes: [
+            [r`Dans le fichier du TD 2, le Luxembourg a le PIB par habitant le plus élevé (147 252 dollars), l'Allemagne 60 496 : environ 2,4 fois moins.`, r`147\,252 / 60\,496 \approx 2{,}4`],
+            [r`Pourtant l'économie allemande est bien plus grosse : le Luxembourg compte à peine plus d'un demi-million d'habitants, l'Allemagne plus de 80 millions.`, ''],
+            [r`Même chose sur la figure du TD 1 : le PIB par tête de la Chine reste loin sous celui du Japon, mais sa population est plus de dix fois plus nombreuse.`, ''],
+            [r`<b>Règle.</b> Pour comparer des niveaux de vie, prends le PIB par habitant. Pour comparer des poids économiques, prends le total. Et un total peut croître seulement parce que la population augmente.`, ''],
+          ] },
+        { titre: 'Une date de pic ou de creux',
+          texte: r`<p class="idee">Une date de pic ou de creux se lit sur l'axe horizontal, à l'aplomb du point le plus haut ou le plus bas d'un épisode. Donne toujours la date et la valeur.</p>
+            <ul><li><b>Creux de la croissance ou creux du niveau ?</b> Quand la croissance trimestrielle passe de −12 % à +15 % en 2020, le PIB rebondit, mais il ne retrouve pas tout de suite son niveau d'avant la crise.</li>
+            <li><b>Un creux, c'est une baisse suivie d'une remontée.</b> Le point le plus bas d'une série qui monte est souvent… son point de départ, ce n'est pas un creux.</li>
+            <li><b>Les ruptures peuvent être décalées.</b> Ici, la croissance chute dès 2008, mais le chômage n'atteint son maximum (environ 10,5 %) que vers 2013-2015.</li></ul>
+            <div class="piege"><b>Piège.</b> En 2020, le chômage mesuré baisse un instant pendant la chute du PIB, puis remonte. Ne conclus pas d'un seul trimestre : regarde tout l'épisode.</div>`,
+          visuel: visFredChomage },
+        { titre: 'À toi',
+          question: { enonce: r`L'indice du PIB réel d'un pays passe de 100 à 120, puis de 120 à 150. Sur la seconde période, le PIB réel a augmenté de :`,
+            choix: ['25 %', '30 %', '50 %'], bonne: 0,
+            pourquoi: [r`On rapporte la hausse à la valeur de départ de la période : $30 / 120 = 0{,}25$, soit 25 %.`,
+              r`30, ce sont des points d'indice. Ce n'est un pourcentage que si l'on part de 100 ; ici on part de 120.`,
+              r`50 % est la hausse depuis la base (de 100 à 150), pas sur la seconde période.`] } },
+      ],
+      formules: [
+        { tex: r`\text{indice}_t = 100 \times \dfrac{y_t}{y_{\text{base}}}`, quand: "Indice base 100 : 100 l'année de base. Depuis la base, indice − 100 = variation en %. Entre deux autres dates, recalculer un taux.", mots: 'indice base 100 évolution' },
+        { titre: 'Axe qui ne part pas de zéro', quand: 'Les hauteurs du dessin ne sont plus proportionnelles aux valeurs : on calcule avec les valeurs lues sur l\'axe.', mots: 'axe tronqué zéro hauteur' },
+        { titre: 'Deux axes', quand: 'Chaque courbe se lit sur son axe. Le croisement des courbes ne veut rien dire ; on compare les mouvements, pas les hauteurs.', mots: 'deux axes double échelle croisement' },
+        { titre: 'Total et par habitant', quand: 'Le total mesure la taille de l\'économie, le par habitant le niveau de vie moyen.', mots: 'total par habitant par tête population' },
+        { titre: 'Méthode de lecture', quand: 'Identifier (unités, axes) → décrire la tendance (chiffres) → repérer les ruptures (dates, valeurs) → expliquer et conclure.', mots: 'méthode décrire expliquer conclure graphique' },
+      ],
+      cartes: [
+        { recto: r`Un indice passe de 130 à 160. De combien la variable a-t-elle augmenté ?`, verso: r`$30 / 130 \approx 23\,\%$. Les points d'indice ne sont des % qu'à partir de 100.` },
+        { recto: r`Un indice base 100 vaut 128. Que signifie-t-il ?`, verso: r`La variable est 28 % au-dessus de sa valeur de l'année de base.` },
+        { recto: r`L'axe vertical commence à 250. Peut-on comparer les hauteurs des points ?`, verso: r`Non : il faut calculer avec les valeurs lues sur l'axe.` },
+        { recto: r`Deux courbes sur deux axes se croisent. Qu'est-ce que cela signifie ?`, verso: r`Rien : le croisement dépend du choix des échelles.` },
+        { recto: r`PIB total ou PIB par habitant : lequel pour comparer des niveaux de vie ?`, verso: r`Le PIB par habitant. Le total mesure la taille de l'économie.` },
+        { recto: r`Les quatre temps de la lecture d'un graphique ?`, verso: r`Identifier, décrire la tendance, repérer les ruptures, expliquer et conclure.` },
       ],
     },
     /* ================= TD 3 ================= */
@@ -807,6 +1137,20 @@ export default {
             { nom: 'Pays européens (N = 43)', points: ['Moyenne : 49 139', 'Médiane : 46 210', 'Minimum : 13 547 ; maximum : 132 414', 'Étendue : 118 867', 'Écart type : 24 265'] },
             { nom: 'États américains (N = 50)', points: ['Moyenne : 61 769', 'Médiane : 60 361', 'Minimum : 39 103 ; maximum : 90 731', 'Étendue : 51 628', 'Écart type : 11 341'] },
           ] } },
+        { titre: 'Lire les deux boîtes à moustaches du TD',
+          texte: r`<p class="idee">La diapositive du TD 3 trace une boîte à moustaches par groupe. Ici, elles sont couchées et mises sur le même axe, ce qui permet de les comparer d'un coup d'œil.</p>
+            <ul><li><b>Le centre.</b> La médiane américaine (le trait dans la boîte du bas, environ 60 000) est à droite de la médiane européenne (environ 46 000) : les États américains sont plus riches.</li>
+            <li><b>La dispersion.</b> La boîte européenne (environ 35 000 à 62 000) et ses moustaches sont bien plus longues que la boîte américaine (environ 54 000 à 68 500) : les pays européens sont beaucoup plus inégaux entre eux.</li>
+            <li><b>L'asymétrie.</b> En Europe, la moustache de droite est plus longue que celle de gauche, et deux pays apparaissent comme des points isolés vers 116 000 et 132 000 : la distribution est étirée vers le haut, ce qui place la moyenne au-dessus de la médiane.</li></ul>
+            <p class="note">Les quartiles sont relevés à l'œil sur la diapositive ; les autres nombres viennent de son tableau.</p>`,
+          visuel: visBoites },
+        { titre: 'Application : les régions françaises et italiennes',
+          texte: r`<p class="idee">La seconde feuille du fichier du TD 2 donne le revenu disponible par habitant de 18 régions françaises et de 21 régions italiennes en 2024. Chaque point est une région.</p>
+            <ul><li><b>France.</b> Les régions de métropole sont très resserrées, entre 27 600 et 35 600 dollars. Deux régions d'outre-mer sont très en dessous : Mayotte (10 500) et la Guyane (16 300). Elles tirent la moyenne (27 700) sous la médiane (30 000).</li>
+            <li><b>Italie.</b> Pas de valeur extrême, mais un étalement régulier, du sud (Campanie, 23 200) au nord (province de Bolzano, 43 600).</li>
+            <li><b>Même écart type, formes différentes.</b> Les écarts types sont proches (5 700 et 5 400 dollars). En France, la dispersion vient de deux valeurs isolées ; en Italie, de tout l'éventail des régions.</li></ul>
+            <div class="piege"><b>Piège.</b> Deux distributions qui ont le même écart type ne se ressemblent pas forcément. Regarde le graphique avant de conclure.</div>`,
+          visuel: visRegions },
         { titre: 'À toi',
           question: { enonce: r`Deux classes ont la même moyenne, 10. L'écart type des notes vaut 1 dans la classe A et 4 dans la classe B. Que peut-on dire ?`,
             choix: ['Les notes de la classe B sont plus étalées autour de 10', 'La classe B a de meilleures notes', 'La médiane de la classe A est plus faible'], bonne: 0,
@@ -868,6 +1212,14 @@ export default {
             { nom: 'Chômage et stress (États américains, 2007-2010)', points: [r`$cov(X, Y) = 0{,}73$`, r`$\rho = 0{,}30$`, 'Relation positive mais modeste : le nuage est très dispersé autour de la droite'] },
             { nom: 'Années de démocratie et heures travaillées', points: [r`$cov(X, Y) \approx -4\,317$`, r`$\rho \approx -0{,}78$`, 'Relation linéaire négative forte : plus un pays est démocratique depuis longtemps, moins on y travaille d\'heures'] },
           ] } },
+        { titre: 'Le nuage du TD : démocratie et heures travaillées',
+          texte: r`<p class="idee">Le TD 4 demande de tracer ce nuage à partir du fichier Excel : 19 pays, avec en abscisse le nombre d'années pendant lesquelles le pays a été très démocratique (jusqu'en 2015) et en ordonnée les heures travaillées par an (2014).</p>
+            <ul><li><b>La tendance.</b> Le nuage descend : le Mexique (20 ans, 2 137 heures) et la Corée du Sud (29 ans, 2 124 heures) en haut à gauche, l'Allemagne (82 ans, 1 371 heures) tout en bas, la Finlande (111 ans, 1 643 heures) tout à droite.</li>
+            <li><b>La force.</b> Les points restent proches de la droite : $\rho \approx -0{,}78$, une relation linéaire négative forte. La droite de régression explique 61 % de la variation des heures ($r^2 = 0{,}61$).</li>
+            <li><b>La pente.</b> Environ $-6{,}9$ : une année de démocratie de plus va de pair, en moyenne, avec 6,9 heures travaillées de moins par an.</li></ul>
+            <div class="piege"><b>Piège.</b> L'axe vertical commence à 1 200 heures : les écarts de hauteur exagèrent les écarts d'heures. Et le nuage montre une association, pas une causalité.</div>
+            <p class="note">Fais glisser le point le long de la droite pour lire la prévision. Recalculés sur le fichier : covariance $-4\,317$, corrélation $-0{,}78$, comme sur la diapositive.</p>`,
+          visuel: visDemo },
         { titre: "Corrélation n'est pas causalité",
           texte: r`<div class="regle">La covariance et la corrélation mesurent une <b>association</b> entre deux variables. Elles n'indiquent pas de <b>causalité</b>.</div>
             <p>Deux variables peuvent être corrélées sans que la première cause la seconde :</p>
@@ -922,7 +1274,9 @@ export default {
             <ul><li>$b_1 = 0{,}91$ : quand le revenu disponible augmente de 1 dollar, la consommation augmente en moyenne de 0,91 dollar. C'est une estimation de la <b>propension marginale à consommer</b> (PMC), la pente $c_1$ de la fonction de consommation keynésienne.</li>
             <li>$b_0 = -176$ : la consommation estimée pour un revenu disponible nul.</li></ul>
             <div class="piege"><b>Piège.</b> Une régression sert à prévoir à l'intérieur de la plage des $X$ observés : c'est le champ pertinent pour l'<b>interpolation</b>. Aucun revenu proche de zéro n'a été observé, donc $-176$ ne se lit pas comme une vraie consommation : une consommation ne peut pas être négative.</div>
-            <p class="note">Autre droite de régression du cours : la loi d'Okun (unité 13). Son coefficient est une pente $b_1$ : le manuel donne $-0{,}37$ pour les États-Unis, soit 0,37 point de chômage en plus quand la croissance baisse de 1 %.</p>` },
+            <p class="note">Autre droite de régression du cours : la loi d'Okun (unité 13). Son coefficient est une pente $b_1$ : le manuel donne $-0{,}37$ pour les États-Unis, soit 0,37 point de chômage en plus quand la croissance baisse de 1 %.</p>
+            <p><b>Le graphique.</b> Les données du fichier, une année par point de 1959 à 2025 : le revenu disponible en abscisse, la consommation en ordonnée (milliards de dollars de 2017). Les points montent presque en ligne droite. Recalculée sur le fichier, qui va jusqu'en 2026, la droite donne $-165 + 0{,}91\,(Y - T)$ ; la diapositive, calculée sur des données qui s'arrêtent vers 2024, donne $-176 + 0{,}91\,(Y - T)$. La pente est la même. Au partiel, retiens l'équation de la diapositive : $C = -176 + 0{,}91\,(Y - T)$. Pente : quand le revenu disponible augmente de 10 000, la consommation augmente d'environ 9 100.</p>`,
+          visuel: visConsoUS },
         { titre: 'Le coefficient de détermination',
           texte: r`<p class="idee">La droite colle-t-elle bien aux points ? On découpe la variation de $Y$ en deux parts : ce que la droite explique, et ce qui reste.</p>
             <div class="regle">$$SST = SSR + SSE \qquad r^2 = \dfrac{SSR}{SST}$$ Le <b>coefficient de détermination</b> $r^2$ indique quelle part de la variation de $Y$ est expliquée par la droite de régression, c'est-à-dire par la variable indépendante.</div>
@@ -949,7 +1303,9 @@ export default {
             <div class="regle">Un $r^2$ élevé n'est pas synonyme d'une bonne régression.</div>
             <ul><li>Tracés dans l'ordre du temps, les résidus montrent un <b>schéma cyclique</b> (jusqu'au COVID) : ils restent longtemps du même côté de zéro au lieu de se répartir au hasard. L'hypothèse d'<b>indépendance</b> est remise en question.</li>
             <li>Les économistes préfèrent régresser la consommation actuelle sur le revenu disponible de la période précédente : $C_{t+1} = \beta_0 + \beta_1 (Y - T)_t + \varepsilon_{t+1}$.</li>
-            <li>Même alors, il est préférable de disposer d'une variation indépendante du revenu pour estimer la PMC. C'est le problème de causalité inverse que tu retrouves avec l'estimation du multiplicateur (unité 14).</li></ul>` },
+            <li>Même alors, il est préférable de disposer d'une variation indépendante du revenu pour estimer la PMC. C'est le problème de causalité inverse que tu retrouves avec l'estimation du multiplicateur (unité 14).</li></ul>
+            <p><b>Le graphique des résidus</b>, recalculé trimestre par trimestre sur le fichier ($e = C - \hat C$) : de 1959 au milieu des années 1960 ils sont positifs, de la fin des années 1960 au début des années 1990 presque tous négatifs, puis positifs jusque vers 2011. Des vagues longues, pas un nuage au hasard autour de zéro. En 2020, la consommation s'effondre alors que le revenu disponible monte, soutenu par les aides publiques : le résidu plonge vers $-3\,000$.</p>`,
+          visuel: visResidus },
         { titre: 'À toi',
           question: { enonce: r`Une régression donne $\hat Y = 20 + 0{,}5\,X$. Comment interpréter le coefficient $0{,}5$ ?`,
             choix: ['Quand $X$ augmente de 1, $Y$ augmente en moyenne de 0,5', '$Y$ vaut en moyenne 0,5 quand $X$ est nul', 'La droite explique 50 % de la variation de $Y$'], bonne: 0,
@@ -1329,5 +1685,237 @@ export default {
     { id: 're16', notion: 'regression', ouverte: true, enonce: r`Qu'est-ce qu'un résidu ? À quoi sert un graphique des résidus ?`,
       modele: r`Le résidu d'une observation est la différence entre la valeur observée et la valeur prédite par la droite de régression : $e_i = Y_i - \hat Y_i$. Le graphique des résidus sert à vérifier les hypothèses du modèle linéaire. Si les résidus forment une bande sans forme autour de zéro, la relation est bien linéaire et les erreurs paraissent indépendantes. S'ils dessinent une courbe, la relation n'est pas linéaire. S'ils ont un comportement cyclique, les erreurs ne sont pas indépendantes. S'ils s'écartent de plus en plus, la variance n'est pas constante.`,
       attendu: [r`$e_i = Y_i - \hat Y_i$ : valeur observée moins valeur prédite.`, r`Le graphique sert à vérifier les hypothèses du modèle.`, r`Linéarité : pas de courbe dans les résidus.`, r`Indépendance : pas de comportement cyclique.`] },
+
+    /* ---------- Interprétation des graphiques des TD ---------- */
+    // Niveau et taux de croissance
+    { id: 'lg1', notion: 'croissance', visuel: visCroisFrQ, enonce: r`Sur ce graphique, le taux de croissance du PIB réel français passe de 2,3 % en 2017 à 1,6 % en 2018. Qu'est-il arrivé au PIB réel en 2018 ?`,
+      choix: ["Il a augmenté, mais moins vite qu'en 2017", 'Il a baissé', 'Il est resté au même niveau'], bonne: 0,
+      pourquoi: [r`Le taux reste positif : le PIB augmente encore (de 543,1 à 551,7 milliards d’euros). La courbe descend parce que la hausse ralentit.`,
+        r`Le PIB ne baisse que si le taux est négatif. Ici la courbe descend mais reste au-dessus de zéro.`,
+        r`Un niveau stable correspondrait à un taux de 0 %. Avec +1,6 %, le PIB a augmenté.`] },
+    { id: 'lg2', notion: 'croissance', visuel: visCroisFrQ, enonce: r`D'après ce graphique, en quelle année le PIB réel de la France a-t-il le plus baissé ?`,
+      choix: ['2020', '2009', '2021'], bonne: 0,
+      pourquoi: [r`C'est le point le plus bas, vers −7,6 % : la crise du Covid.`,
+        r`En 2009, le PIB baisse aussi, d'environ 2,7 %, mais beaucoup moins qu'en 2020.`,
+        r`2021 est le point le plus haut (+6,8 %) : un rebond, pas une baisse. Ne confonds pas le pic et le creux.`] },
+    { id: 'lg3', notion: 'croissance', visuel: visCroisFrQ, enonce: r`D'après ce graphique, combien d'années de baisse du PIB réel la France a-t-elle connues de 1981 à 2025 ?`,
+      choix: ['3', '5', '2'], bonne: 0,
+      pourquoi: [r`Trois points sous zéro : 1993 (−0,4 %), 2009 (−2,7 %) et 2020 (−7,6 %).`,
+        r`Tu as compté aussi des années de croissance très faible mais positive, comme 2008 (+0,3 %) ou 2012 (+0,2 %). Un point au-dessus de zéro, même de peu, est une hausse.`,
+        r`Tu as oublié 1993 : le point est juste sous zéro (−0,4 %), mais c'est bien une baisse.`] },
+    { id: 'lg4', notion: 'lecture', visuel: visPibFrQ, enonce: r`Sur ce graphique du PIB réel de la France, la courbe monte moins vite de 2010 à 2019 que de 1997 à 2007. Qu'en conclure ?`,
+      choix: ["Le PIB réel a continué d'augmenter, mais à un rythme plus lent", 'Le PIB réel a baissé de 2010 à 2019', 'La France était en récession de 2010 à 2019'], bonne: 0,
+      pourquoi: [r`Une pente plus faible veut dire une hausse plus lente : environ 1,4 % par an de 2010 à 2019, contre environ 2,5 % de 1997 à 2007. Le niveau monte toujours.`,
+        r`La courbe monte sur toute la période 2010-2019 : le niveau augmente. Seule sa pente diminue.`,
+        r`Une récession est une baisse du PIB réel. Ici, le PIB augmente chaque année de 2010 à 2019.`] },
+    // Nominal et réel
+    { id: 'lg6', notion: 'pibreel', visuel: visCroissantsQ, enonce: r`Ce graphique reprend l'exercice « croissants et vin » du TD 1 (année de base : l'année 1). De l'année 1 à l'année 2, le PIB nominal passe de 200 à 600 et le PIB réel de 200 à 350. De combien la production a-t-elle augmenté ?`,
+      choix: ['De 75 %', 'De 200 %', 'De 71 %'], bonne: 0,
+      pourquoi: [r`La production se lit sur le PIB réel : de 200 à 350, soit $150 / 200 = 75\,\%$.`,
+        r`C'est la hausse du PIB nominal (de 200 à 600). Elle mélange les quantités et les prix.`,
+        r`Environ 71 %, c'est la hausse du déflateur (de 100 à 171), donc des prix, pas de la production.`] },
+    { id: 'lg7', notion: 'fred', visuel: visFredPibQ, enonce: r`Ce graphique (TD 2) montre le PIB nominal et le PIB réel de la France depuis 2000. Vers quelle date les deux courbes se croisent-elles, et pourquoi ?`,
+      choix: ["Vers 2010 : c'est l'année de base du PIB réel", 'Vers 2020 : la crise sanitaire fait chuter les deux PIB', 'Vers 2008 : la crise financière'], bonne: 0,
+      pourquoi: [r`Le PIB réel est en euros de 2010 : cette année-là, il est calculé avec les prix de l'année même, donc égal au PIB nominal.`,
+        r`En 2020, les deux courbes plongent ensemble, mais le PIB nominal reste au-dessus du PIB réel : elles ne se croisent pas.`,
+        r`En 2008, le PIB nominal est encore sous le PIB réel ; le croisement vient vers 2010. Une crise ne crée pas de croisement : seule l'année de base le fait.`] },
+    { id: 'lg8', notion: 'fred', visuel: visFredPibQ, enonce: r`Sur ce graphique, de 2022 à 2026, le PIB nominal passe d'environ 655 à 758 milliards d'euros par trimestre, le PIB réel d'environ 568 à 598. Que traduit l'écart qui se creuse ?`,
+      choix: ["Une hausse des prix : l'essentiel de la hausse du PIB nominal vient de l'inflation", 'Une production qui augmente plus vite que les prix', 'Une erreur de mesure : le PIB réel devrait suivre le PIB nominal'], bonne: 0,
+      pourquoi: [r`Le PIB réel, à prix constants, gagne environ 5 % (30 / 568) ; le nominal environ 16 % (103 / 655). La différence vient des prix.`,
+        r`C'est l'inverse : la production (le réel) progresse beaucoup moins que la valeur en euros courants.`,
+        r`Les deux PIB n'ont aucune raison d'évoluer ensemble : le nominal suit aussi les prix, que le réel neutralise.`] },
+    { id: 'lg27', notion: 'graphiques', visuel: visSmicQ, enonce: r`Ce graphique du TD 2 donne le salaire minimum américain en dollars courants. Peut-on dire que son pouvoir d'achat a presque doublé entre 1970 et 1980 ?`,
+      choix: ['Non : ce sont des montants nominaux, il faudrait les corriger de la hausse des prix', 'Oui : le salaire minimum passe de 1,60 à 3,10 dollars', 'Oui, car le graphique est présenté sans « chart junk »'], bonne: 0,
+      pourquoi: [r`Le graphique donne des valeurs nominales. Le pouvoir d'achat est une grandeur réelle : il faut tenir compte des prix, comme pour passer du PIB nominal au PIB réel.`,
+        r`Ce sont des dollars de chaque année. Si les prix ont augmenté entre-temps, le salaire achète moins que ce que suggère la courbe.`,
+        r`Une présentation claire ne change pas la nature des données : elles restent en dollars courants.`] },
+    { id: 'lg26', notion: 'graphiques', visuel: visSmicQ, enonce: r`Sur ce graphique, le salaire minimum américain passe de 1,60 dollar en 1970 à 3,10 dollars en 1980. De combien a-t-il augmenté ?`,
+      choix: ["D'environ 94 % : il a presque doublé", 'De 1,50 %', 'De 50 %'], bonne: 0,
+      pourquoi: [r`Une hausse de 1,50 dollar rapportée à la valeur de départ : $1{,}5 / 1{,}6 \approx 0{,}94$.`,
+        r`1,50 est la variation absolue, en dollars, pas un pourcentage.`,
+        r`Pour +50 %, il aurait fallu passer de 1,60 à 2,40 dollars.`] },
+    // Total et par habitant
+    { id: 'lg11', notion: 'lecture', visuel: visHistoUEQ, enonce: r`Cet histogramme répartit 27 pays européens selon leur PIB par habitant en 2025. Les deux pays au-delà de 130 000 dollars sont l'Irlande et le Luxembourg. Sont-ils les deux plus grandes économies du groupe ?`,
+      choix: ['On ne peut pas le dire : le PIB par habitant ne mesure pas la taille de l’économie, qui dépend aussi de la population', 'Oui, puisque leur PIB par habitant est le plus élevé', "Oui, car un histogramme range les pays selon leur PIB total"], bonne: 0,
+      pourquoi: [r`Le PIB par habitant divise le total par la population. Un petit pays très riche par habitant peut avoir une économie bien plus petite qu'un grand pays (le Luxembourg compte à peine plus d'un demi-million d'habitants).`,
+        r`Un PIB par habitant élevé dit qu'on y produit beaucoup par personne, pas que l'économie est grande.`,
+        r`L'histogramme compte des pays par classe de PIB par habitant : chaque pays pèse un, quelle que soit sa taille.`] },
+    { id: 'lg12', notion: 'echelles', visuel: visCrosseLog, enonce: r`Cette figure du TD 1 donne le PIB par tête. À la fin de la période, la courbe de la Chine est nettement sous celle du Japon. Peut-on en conclure que la Chine produit moins que le Japon ?`,
+      choix: ['Non : le PIB par tête divise la production par la population, très nombreuse en Chine', 'Oui : le PIB par tête mesure la production totale', "Oui, car l'échelle logarithmique compare des totaux"], bonne: 0,
+      pourquoi: [r`Le PIB par tête mesure un niveau de vie moyen. La Chine a un PIB par tête environ deux fois plus faible que le Japon, mais une population plus de dix fois plus nombreuse.`,
+        r`C'est le PIB total qui mesure la production totale. Le PIB par tête est ce total divisé par la population.`,
+        r`L'échelle (linéaire ou logarithmique) change la façon de lire les écarts, pas la nature de la variable : ici, du PIB par tête.`] },
+    { id: 'lg13', notion: 'dispersion', visuel: visBoitesQ, enonce: r`Sur ces boîtes à moustaches du TD 3, deux pays apparaissent comme des points isolés au-dessus de la boîte européenne. Que signifient-ils ?`,
+      choix: ['Leur PIB par habitant est exceptionnellement élevé par rapport aux autres pays européens', 'Ce sont les deux plus grandes économies européennes', 'Ce sont des erreurs de mesure, à retirer des calculs'], bonne: 0,
+      pourquoi: [r`Une valeur isolée est très éloignée du reste de la distribution, ici vers le haut : environ 116 000 et 132 000 dollars par habitant.`,
+        r`Le graphique porte sur le PIB par habitant : un pays peut être très riche par habitant et petit en taille totale.`,
+        r`Rien ne dit qu'elles sont fausses. Excel les isole pour ne pas allonger la moustache ; elles comptent dans la moyenne, qu'elles tirent vers le haut.`] },
+    // Indice base 100
+    { id: 'lg14', notion: 'lecture', visuel: visIndiceFrQ, enonce: r`Sur ce graphique, l'indice du PIB réel français (base 100 en 1980) vaut environ 128 en 1990. De combien le PIB réel a-t-il augmenté de 1980 à 1990 ?`,
+      choix: ["D'environ 28 %", 'De 128 %', "D'environ 1,28 %"], bonne: 0,
+      pourquoi: [r`Depuis la base 100, l'écart se lit directement en pourcentage : $128 - 100 = 28$, soit +28 %.`,
+        r`+128 % voudrait dire que le PIB a plus que doublé. Un indice de 128 veut dire 1,28 fois la valeur de 1980.`,
+        r`1,28 est le coefficient multiplicateur, pas un pourcentage : la hausse est de 28 %.`] },
+    { id: 'lg15', notion: 'lecture', visuel: visIndiceFrQ, enonce: r`Sur ce graphique, l'indice passe d'environ 128 en 1990 à 159 en 2000. De combien le PIB réel a-t-il augmenté de 1990 à 2000 ?`,
+      choix: ["D'environ 24 %", 'De 31 %', 'De 59 %'], bonne: 0,
+      pourquoi: [r`On rapporte la hausse à la valeur de départ : $31 / 128 \approx 0{,}24$, un peu moins d'un quart.`,
+        r`31, ce sont des points d'indice. Ce n'est un pourcentage que si l'on part de 100.`,
+        r`59 % est la hausse depuis 1980 (de 100 à 159), pas depuis 1990.`] },
+    { id: 'lg16', notion: 'lecture', visuel: visIndiceFrQ, enonce: r`L'indice du PIB réel français vaut 100 en 1980 et environ 217 en 2025. Qu'en déduire ?`,
+      choix: ['Le PIB réel a été multiplié par environ 2,2 en 45 ans', 'Le PIB réel de 2025 vaut 217 milliards d’euros', 'Le PIB réel a augmenté de 217 %'], bonne: 0,
+      pourquoi: [r`$217 / 100 \approx 2{,}2$ : le PIB réel a un peu plus que doublé, soit environ +117 %.`,
+        r`Un indice n'a pas d'unité : il ne donne pas le niveau du PIB, seulement son évolution depuis la base.`,
+        r`La hausse est de $217 - 100 = 117\,\%$. Dire 217 % confond l'indice et la variation.`] },
+    { id: 'lg17', notion: 'lecture', visuel: visIndiceFrQ, enonce: r`Sur ce graphique, l'indice tombe d'environ 205 en 2019 à 189 en 2020. De combien le PIB réel a-t-il baissé en 2020 ?`,
+      choix: ["D'environ 8 %", 'De 16 %', "D'environ 89 %"], bonne: 0,
+      pourquoi: [r`$16 / 205 \approx 0{,}08$ : une baisse d'environ 8 % (le fichier donne −7,6 %).`,
+        r`16 points d'indice ne sont pas 16 % : on part de 205, pas de 100.`,
+        r`$189 - 100 = 89$ mesure la hausse depuis 1980, pas la variation de 2020.`] },
+    // Échelle logarithmique
+    { id: 'lg18', notion: 'echelles', visuel: visCrosseLin, enonce: r`Sur cette figure du TD 1 à échelle linéaire, les cinq courbes sont presque plates et collées en bas jusqu'en 1800. Que peut-on en conclure ?`,
+      choix: ["Les niveaux étaient faibles : l'échelle linéaire écrase leurs différences et leurs variations", 'Le PIB par tête était nul avant 1800', 'Tous les pays avaient le même PIB par tête avant 1800'], bonne: 0,
+      pourquoi: [r`À côté des 25 000 dollars de la fin, des niveaux de quelques centaines ou de 1 000 à 2 000 dollars sont écrasés près de zéro : on ne voit plus leurs écarts ni leurs variations. D'où l'échelle logarithmique.`,
+        r`Les niveaux sont faibles, pas nuls : de 500 à 2 000 dollars environ selon les pays.`,
+        r`Les niveaux différaient : l'Italie autour de 1 500 dollars, le Japon autour de 500. L'échelle linéaire les fait paraître confondus.`] },
+    { id: 'lg19', notion: 'echelles', visuel: visCrosseLog, enonce: r`Sur cette échelle logarithmique, la courbe de la Grande-Bretagne monte d'une graduation du milieu des années 1960 au milieu des années 1980. Qu'a fait son PIB par tête ?`,
+      choix: ['Il a doublé', 'Il a augmenté de 1 000 dollars', 'Il a augmenté de 1 %'], bonne: 0,
+      pourquoi: [r`Une graduation = ×2 : de 8 000 à 16 000 dollars environ.`,
+        r`Sur une échelle logarithmique, une graduation n'est pas un montant fixe : en haut du graphique elle représente des milliers de dollars, en bas quelques centaines.`,
+        r`Une graduation est un doublement, soit +100 %, pas +1 %.`] },
+    { id: 'lg20', notion: 'echelles', visuel: visCrosseLog, enonce: r`Sur cette échelle logarithmique, de 1950 à 1975 environ, quelle courbe est la plus pentue, et qu'est-ce que cela signifie ?`,
+      choix: ['Celle du Japon : son PIB par tête a crû au taux le plus élevé', 'Celle de la Grande-Bretagne : c’est le pays le plus riche', "Celle de l'Inde : c'est le pays le plus pauvre"], bonne: 0,
+      pourquoi: [r`Sur une échelle logarithmique, la pente mesure le taux de croissance. Le Japon gagne plus de deux graduations en 25 ans : son PIB par tête est multiplié par plus de 4.`,
+        r`Être le plus haut, c'est être le plus riche, pas croître le plus vite. La courbe britannique est la plus haute, mais l'une des moins pentues.`,
+        r`Être le plus bas, c'est avoir le niveau le plus faible. La courbe de l'Inde est presque plate sur cette période.`] },
+    { id: 'lg21', notion: 'echelles', visuel: visLnFrQ, enonce: r`Ce graphique trace le logarithme du PIB réel de la France et, en pointillé, la tendance de 1980-2007 prolongée. Que montre l'écart qui s'ouvre après 2008 ?`,
+      choix: ['La croissance est restée plus lente qu’avant 2008 : le PIB ne rattrape pas son ancienne tendance', 'Le PIB baisse chaque année depuis 2008', 'Le taux de croissance est plus élevé après 2008, puisque l’écart grandit'], bonne: 0,
+      pourquoi: [r`La courbe monte toujours, mais avec une pente plus faible que la droite : sur un graphique du logarithme, la pente est le taux de croissance.`,
+        r`La courbe continue de monter (sauf en 2009 et 2020) : le PIB augmente. Elle monte seulement moins vite que la tendance.`,
+        r`L'écart grandit parce que la courbe monte moins vite que la droite : le taux de croissance est plus faible, pas plus élevé.`] },
+    { id: 'lg23', notion: 'echelles', visuel: visCrosseLog, enonce: r`Sur cette échelle logarithmique, la courbe de l'Italie est au-dessus de celle de la Grande-Bretagne de l'an 1000 à 1500 environ. Que peut-on dire ?`,
+      choix: ["L'Italie avait un PIB par tête plus élevé que la Grande-Bretagne", "L'Italie croissait plus vite que la Grande-Bretagne", 'On ne peut pas comparer des niveaux sur une échelle logarithmique'], bonne: 0,
+      pourquoi: [r`L'échelle logarithmique garde l'ordre des valeurs : plus haut veut dire plus riche, ici environ 1 500 dollars contre 800 à 1 100.`,
+        r`Le rythme de croissance se lit sur la pente, pas sur la hauteur. Sur cette période, les deux courbes sont presque plates.`,
+        r`On le peut : l'ordre des courbes reste celui des niveaux. Ce sont les écarts de hauteur qui changent de sens : ils mesurent des rapports, pas des différences.`] },
+    // Axe qui ne part pas de zéro
+    { id: 'lg24', notion: 'lecture', visuel: visPibFrQ, enonce: r`Sur ce graphique, la courbe de 2025 est environ quatorze fois plus haut au-dessus du bas du cadre que celle de 1980. Le PIB réel a-t-il été multiplié par 14 ?`,
+      choix: ["Non, par un peu plus de 2 : l'axe vertical commence à 250, pas à 0", 'Oui : la hauteur de la courbe est proportionnelle au PIB', 'Non, par environ 3 : il faut lire la pente'], bonne: 0,
+      pourquoi: [r`On lit les valeurs sur l'axe : environ 275 en 1980 et 595 en 2025, soit ×2,2. L'axe tronqué grossit les écarts de hauteur.`,
+        r`Ce serait vrai seulement si l'axe partait de zéro. Ici, le bas du cadre vaut 250.`,
+        r`La pente donne un rythme, pas un rapport entre deux niveaux. Pour le rapport, on divise les deux valeurs lues sur l'axe : $595 / 275 \approx 2{,}2$.`] },
+    { id: 'lg25', notion: 'lecture', visuel: visDemoQ, enonce: r`Sur ce nuage du TD 4, le point de la Corée du Sud est plus de cinq fois plus haut au-dessus du bas du cadre que celui de l'Allemagne. Les Sud-Coréens travaillent-ils cinq fois plus ?`,
+      choix: ['Non : environ 2 100 heures contre 1 400, à peu près une fois et demie plus', 'Oui : la hauteur des points est proportionnelle aux heures', 'Non : ils travaillent deux fois moins'], bonne: 0,
+      pourquoi: [r`L'axe vertical commence à 1 200 heures : on lit les valeurs sur l'axe (2 124 et 1 371 heures), on ne compare pas les hauteurs du dessin.`,
+        r`Ce serait vrai seulement si l'axe partait de zéro. Ici, le bas du cadre vaut 1 200 heures.`,
+        r`Le point de la Corée du Sud est au-dessus de celui de l'Allemagne : on y travaille davantage.`] },
+    // Deux axes
+    { id: 'lg28', notion: 'lecture', visuel: visDeuxAxesQ, enonce: r`Sur ce graphique à deux axes (PIB réel à gauche, taux de croissance à droite), les deux courbes se croisent plusieurs fois. Que signifie un croisement ?`,
+      choix: ["Rien : les deux courbes n'ont pas la même unité, leur croisement dépend du choix des échelles", 'Le taux de croissance est égal au niveau du PIB', 'Le PIB atteint un maximum'], bonne: 0,
+      pourquoi: [r`Le PIB se lit en milliards d’euros sur l'axe de gauche, la croissance en % sur l'axe de droite. Change une des deux échelles, et le croisement change de date.`,
+        r`Un niveau en milliards d’euros et un taux en % ne sont pas des grandeurs comparables : ils ne peuvent pas être « égaux ».`,
+        r`Un maximum du PIB se lit sur sa seule courbe. Le croisement avec une autre série ne dit rien de son niveau.`] },
+    { id: 'lg29', notion: 'lecture', visuel: visDeuxAxesQ, enonce: r`Sur ce graphique à deux axes, en 2020, la courbe de la croissance passe nettement sous le repère « 0 % » de l'axe de droite. Que s'est-il passé ?`,
+      choix: ['Le PIB réel a baissé en 2020', 'Le PIB réel est devenu négatif', "Le PIB réel a continué d'augmenter, moins vite"], bonne: 0,
+      pourquoi: [r`Sous 0 %, le taux de croissance est négatif : le PIB baisse (−7,6 % selon le fichier). La courbe du PIB, sur l'axe de gauche, plonge la même année.`,
+        r`C'est le taux de croissance qui devient négatif, pas le PIB : sur l'axe de gauche, il reste au-dessus de 500 milliards d’euros.`,
+        r`Une croissance plus faible mais positive resterait au-dessus du repère 0 %.`] },
+    // Moyenne et dispersion
+    { id: 'lg31', notion: 'dispersion', visuel: visBoitesQ, enonce: r`Sur ces boîtes à moustaches du TD 3, quelle distribution est la plus dispersée ?`,
+      choix: ['Celle des pays européens : la boîte et les moustaches sont bien plus longues', 'Celle des États américains, dont la médiane est plus haute', 'Elles ont la même dispersion, puisque chacune a des points isolés'], bonne: 0,
+      pourquoi: [r`La boîte (l'écart interquartile) et les moustaches sont bien plus longues en Europe ; l'écart type le confirme : 24 265 contre 11 341.`,
+        r`La médiane indique le centre, pas la dispersion. Une distribution peut être plus haute et plus resserrée : c'est le cas des États américains.`,
+        r`Les points isolés ne mesurent pas la dispersion d'ensemble. Il faut comparer la longueur des boîtes et des moustaches.`] },
+    { id: 'lg32', notion: 'dispersion', visuel: visBoitesQ, enonce: r`Pour les pays européens, la moyenne (49 139 dollars) dépasse la médiane (46 210). Que montre le graphique pour l'expliquer ?`,
+      choix: ['Quelques valeurs très élevées, isolées en haut, tirent la moyenne vers le haut', 'La plupart des pays européens sont au-dessus de la moyenne', 'La distribution est parfaitement symétrique'], bonne: 0,
+      pourquoi: [r`La moustache de droite est longue et deux pays sont isolés vers 116 000 et 132 000 dollars : la distribution est étirée vers le haut. La moyenne y est sensible, la médiane beaucoup moins.`,
+        r`La médiane, sous la moyenne, partage les pays en deux moitiés : plus de la moitié des pays sont donc sous la moyenne.`,
+        r`Une distribution symétrique aurait une moyenne proche de la médiane et des moustaches de même longueur. Ici, le côté droit est bien plus long.`] },
+    { id: 'lg33', notion: 'dispersion', visuel: visRegions, enonce: r`Le revenu disponible par habitant des régions françaises a un écart type proche de celui des régions italiennes (environ 5 700 dollars contre 5 400). Que montre pourtant le graphique ?`,
+      choix: ["En France, la dispersion vient surtout de deux régions d'outre-mer très en dessous ; les autres régions sont resserrées", 'Les régions italiennes sont toutes plus riches que les régions françaises', 'Les deux distributions ont exactement la même forme'], bonne: 0,
+      pourquoi: [r`Mayotte (10 500) et la Guyane (16 300) sont isolées à gauche ; la métropole tient entre 27 600 et 35 600. En Italie, les régions s'étalent régulièrement de 23 200 à 43 600.`,
+        r`Faux : la Campanie (23 200) ou la Calabre (23 700) sont sous la plupart des régions françaises, l'Île-de-France (35 600) au-dessus de la plupart des régions italiennes.`,
+        r`Un même écart type peut cacher des formes très différentes : deux valeurs extrêmes d'un côté, ou un étalement régulier de l'autre.`] },
+    { id: 'lg34', notion: 'centre', visuel: visRegions, enonce: r`Pour les régions françaises, la moyenne (environ 27 700 dollars) est inférieure à la médiane (environ 30 000). Pourquoi, d'après le graphique ?`,
+      choix: ['Deux valeurs très basses, Mayotte et la Guyane, tirent la moyenne vers le bas', 'La plupart des régions sont sous la moyenne', 'La médiane est toujours supérieure à la moyenne'], bonne: 0,
+      pourquoi: [r`La moyenne utilise toutes les valeurs : deux régions très en dessous suffisent à la faire baisser. La médiane, valeur du milieu, ne bouge presque pas.`,
+        r`C'est l'inverse : 12 régions sur 18 sont au-dessus de 27 700 dollars.`,
+        r`Non : avec quelques valeurs très élevées, comme pour les pays européens, la moyenne passe au-dessus de la médiane. Tout dépend du côté des valeurs extrêmes.`] },
+    { id: 'lg35', notion: 'graphiques', visuel: visHistoUEQ, enonce: r`Dans cet histogramme du PIB par habitant de 27 pays européens (TD 2), quelle classe contient le plus de pays ?`,
+      choix: ['De 20 000 à 30 000 dollars', 'De 30 000 à 40 000 dollars', 'À partir de 130 000 dollars'], bonne: 0,
+      pourquoi: [r`C'est la barre la plus haute : 8 pays, dont la Grèce, la Hongrie et la Pologne. C'est la classe modale.`,
+        r`Cette classe compte 6 pays : c'est la deuxième.`,
+        r`Ces deux barres isolées ne comptent qu'un pays chacune (l'Irlande, le Luxembourg) : elles se remarquent, mais elles sont basses.`] },
+    { id: 'lg36', notion: 'centre', visuel: visHistoUEQ, enonce: r`Pour ces 27 pays, la moyenne du PIB par habitant vaut environ 49 300 dollars et la médiane 38 600. Que montre l'histogramme ?`,
+      choix: ['Une distribution étirée vers la droite : quelques pays très riches tirent la moyenne vers le haut', 'Une distribution symétrique', 'La plupart des pays dépassent la moyenne'], bonne: 0,
+      pourquoi: [r`Beaucoup de pays entre 20 000 et 40 000 dollars, puis une longue queue à droite jusqu'à l'Irlande et au Luxembourg : ces valeurs gonflent la moyenne, pas la médiane.`,
+        r`Une distribution symétrique aurait une moyenne proche de la médiane, et pas de barres isolées d'un seul côté.`,
+        r`Seuls 9 pays sur 27 dépassent 49 300 dollars : la majorité est en dessous.`] },
+    // Corrélation et causalité
+    { id: 'lg37', notion: 'correlation', visuel: visDemoQ, enonce: r`Ce nuage du TD 4 croise, pour 19 pays, le nombre d'années de démocratie (abscisse) et les heures travaillées par an (ordonnée). Quel coefficient de corrélation lui correspond ?`,
+      choix: [r`$-0{,}78$`, r`$0{,}78$`, r`$-0{,}08$`], bonne: 0,
+      pourquoi: [r`Le nuage descend nettement et reste assez serré autour de la droite : relation négative forte. Le TD trouve $\rho \approx -0{,}78$.`,
+        r`La force est plausible, pas le signe : un nuage qui descend vers la droite correspond à une corrélation négative.`,
+        r`Une corrélation proche de zéro donnerait un nuage sans direction. Ici, la tendance à la baisse est nette.`] },
+    { id: 'lg38', notion: 'correlation', visuel: visDemoQ, enonce: r`Quelle conclusion ce nuage permet-il de tirer ?`,
+      choix: ['Les pays démocratiques depuis longtemps sont, en moyenne, ceux où l’on travaille le moins', 'Devenir démocratique fait baisser le temps de travail', 'Travailler moins rend un pays plus démocratique'], bonne: 0,
+      pourquoi: [r`Le nuage montre une association : plus d'années de démocratie vont, en moyenne, avec moins d'heures. Il ne dit pas pourquoi.`,
+        r`C'est une lecture causale, que la corrélation ne prouve pas : un troisième facteur, le niveau de richesse par exemple, peut agir sur les deux.`,
+        r`C'est la causalité inverse, tout aussi impossible à établir avec ce seul nuage.`] },
+    { id: 'lg39', notion: 'regression', visuel: visDemoQ, enonce: r`La droite de régression de ce nuage s'écrit à peu près $\hat H = 2\,163 - 6{,}9\,A$, où $H$ est le nombre d'heures travaillées par an et $A$ le nombre d'années de démocratie. Comment lire $-6{,}9$ ?`,
+      choix: ['Une année de démocratie de plus va de pair, en moyenne, avec environ 6,9 heures travaillées de moins par an', 'La démocratie réduit le temps de travail de 6,9 % par an', 'Chaque pays travaille 6,9 heures de moins chaque année'], bonne: 0,
+      pourquoi: [r`$b_1 \approx -6{,}9$ est la variation estimée de $H$ quand $A$ augmente de 1. C'est une association moyenne entre pays.`,
+        r`La pente est en heures par année de démocratie, pas en pourcentage. Et elle ne prouve pas un effet causal.`,
+        r`Les données sont une photo de 19 pays à une date : la pente compare des pays entre eux, elle ne décrit pas une évolution dans le temps.`] },
+    { id: 'lg40', notion: 'correlation', visuel: visStress, enonce: r`Ce nuage du TD 2 croise la variation de l'indice de stress et celle du taux de chômage des États américains entre 2007 et 2010. Que montre-t-il ?`,
+      choix: ['Une relation positive mais faible : les points sont très dispersés autour de la droite', 'Une relation négative forte', 'Aucune relation, puisque des points sont loin de la droite'], bonne: 0,
+      pourquoi: [r`La droite monte (relation positive), mais le nuage est très étalé : le TD donne $\rho = 0{,}30$.`,
+        r`La droite d'ajustement monte vers la droite : la relation est positive. Et le nuage est trop dispersé pour une relation forte.`,
+        r`Des points éloignés n'annulent pas la relation, ils l'affaiblissent. Le nuage a bien une direction, vers le haut.`] },
+    { id: 'lg41', notion: 'correlation', visuel: visStress, enonce: r`Dans ce nuage, le Nevada est le point le plus haut. Que peut-on en dire ?`,
+      choix: ["C'est l'État où le chômage a le plus augmenté entre 2007 et 2010", "C'est l'État où le stress a le plus augmenté", "C'est l'État où le taux de chômage était le plus élevé en 2010"], bonne: 0,
+      pourquoi: [r`L'axe vertical mesure la <b>variation</b> du taux de chômage : le Nevada est le plus haut, environ +9 points. Sur la version française de la figure (TD 4), les libellés sont intervertis : lis toujours les axes.`,
+        r`Le stress est en abscisse : sa plus forte hausse est le point le plus à droite (l'Idaho).`,
+        r`Le graphique donne des variations entre 2007 et 2010, pas des niveaux. Un État peut avoir la plus forte hausse sans avoir le chômage le plus élevé.`] },
+    { id: 'lg49', notion: 'regression', visuel: visConsoUSQ, enonce: r`Sur ce nuage du TD 4, les points sont presque tous sur la droite ($r^2 \approx 0{,}99$). Peut-on en conclure que le revenu cause la consommation ?`,
+      choix: ['Non : la consommation agit aussi sur le revenu, et les résidus ne sont pas indépendants', 'Oui : un $r^2$ proche de 1 prouve la causalité', "Oui, car le revenu est sur l'axe horizontal"], bonne: 0,
+      pourquoi: [r`Une forte corrélation reste une association. Quand on consomme plus, les entreprises produisent et distribuent plus de revenus : c'est la causalité inverse de l'unité 14. Et les résidus suivent des cycles.`,
+        r`Le $r^2$ mesure la part de la variation de $Y$ expliquée par la droite, pas un lien de cause à effet.`,
+        r`Le choix des axes est une convention de présentation : mettre une variable en abscisse ne la rend pas cause de l'autre.`] },
+    { id: 'lg48', notion: 'regression', visuel: visConsoUSQ, enonce: r`Ce nuage donne la consommation et le revenu disponible réels des États-Unis, un point par année (1959-2025), avec la droite de régression. Quelle propension marginale à consommer sa pente suggère-t-elle ?`,
+      choix: ['Environ 0,9', 'Environ 9', 'Environ 0,1'], bonne: 0,
+      pourquoi: [r`Quand le revenu disponible augmente de 10 000, la consommation lue sur la droite augmente d'environ 9 000. La régression du TD donne 0,91.`,
+        r`Une propension marginale à consommer est comprise entre 0 et 1 : 9 voudrait dire consommer 9 dollars par dollar de revenu en plus.`,
+        r`0,1 est à peu près la part d'un dollar supplémentaire qui n'est pas consommée, pas la propension à consommer.`] },
+    // Dates de pic et de creux
+    { id: 'lg42', notion: 'fred', visuel: visFredChomageQ, enonce: r`Sur ce graphique FRED du TD 2, quand le taux de chômage atteint-il son niveau le plus élevé ?`,
+      choix: ['Vers 2013-2015', 'En 2020, pendant la chute du PIB', 'En 2009, pendant la récession'], bonne: 0,
+      pourquoi: [r`La courbe du chômage culmine vers 10,5 % de 2013 à 2015, plusieurs années après la récession de 2008-2009.`,
+        r`En 2020, le chômage mesuré bouge peu (entre 7 et 9 % environ) malgré la chute du PIB : ce n'est pas son maximum.`,
+        r`En 2009, le chômage monte (de 7 % à 9 % environ), mais il continue ensuite à grimper : le pic vient plus tard.`] },
+    { id: 'lg43', notion: 'regression', visuel: visResidusQ, enonce: r`Ce graphique trace les résidus trimestriels $e = C - \hat C$ de la régression de la consommation sur le revenu disponible (États-Unis). Quand se trouve le résidu le plus négatif, et que signifie-t-il ?`,
+      choix: ['Au 2e trimestre 2020 : la consommation observée est très en dessous de ce que prédit le revenu', 'Au 2e trimestre 2020 : la consommation observée dépasse largement la prévision', 'Vers 2005 : la droite y prédit mal la consommation'], bonne: 0,
+      pourquoi: [r`Le point le plus bas, vers −3 000 : $C < \hat C$. La consommation s'effondre alors que le revenu disponible, soutenu par les aides publiques, augmente.`,
+        r`Un résidu négatif veut dire observé < prédit. Le pic vers le haut de la diapositive vient d'un tracé avec le signe inverse.`,
+        r`Vers 2005, les résidus sont positifs (autour de +500) : c'est un sommet, pas le creux.`] },
+
+    /* ---------- Questions ouvertes d'analyse de graphique (style de l'annale) ---------- */
+    { id: 'lgo1', notion: 'croissance', ouverte: true, visuel: visCroisFrQ, enonce: r`Le graphique donne le taux de croissance annuel du PIB réel de la France de 1981 à 2025 (TD 1). Décrivez son évolution, puis expliquez ce qui est arrivé au niveau du PIB en 2009, en 2020 et en 2021.`,
+      modele: r`Le graphique représente le taux de croissance annuel du PIB réel français, c'est-à-dire la variation en % de la production à prix constants d'une année sur l'autre. Sur l'ensemble de la période, il est presque toujours positif, le plus souvent entre 1 et 3 % : le PIB réel augmente, il est multiplié par 2,2 en 45 ans. Il tend toutefois à baisser : plus de 4 % en 1988-1989 et en 2000, le plus souvent moins de 2 % après 2010. Trois années seulement sont négatives : 1993 (−0,4 %), 2009 (−2,7 %, crise financière) et 2020 (−7,6 %, crise du Covid) ; ces années-là, le niveau du PIB baisse. En 2021, le taux de +6,8 % est un rebond : le PIB remonte, mais reste sous son niveau de 2019. Une croissance qui ralentit n'est donc pas une baisse : seul un taux négatif fait reculer le PIB.`,
+      attendu: [r`Identifier la variable : un taux de croissance annuel du PIB réel (en %), pas un niveau.`, r`Tendance chiffrée : taux presque toujours positif, souvent entre 1 et 3 %, plus faible après 2010.`, r`Ruptures datées : 1993, 2009 (−2,7 %), 2020 (−7,6 %) ; rebond de 2021 (+6,8 %).`, r`Niveau : il baisse seulement quand le taux est négatif ; 2021 reste sous le niveau de 2019.`] },
+    { id: 'lgo2', notion: 'fred', ouverte: true, visuel: visFredPibQ, enonce: r`Le graphique (TD 2, FRED) représente le PIB nominal et le PIB réel de la France depuis 2000. Expliquez pourquoi les deux courbes se croisent vers 2010. Quelles conséquences tirer de l'écart qui se creuse après 2021 ?`,
+      modele: r`Le PIB nominal valorise la production aux prix de chaque année ; le PIB réel la valorise aux prix d'une année de base, ici 2010 (euros chaînés de 2010). En 2010, les deux calculs utilisent les mêmes prix : les deux PIB sont égaux et les courbes se croisent. Avant 2010, les prix étaient plus bas qu'en 2010 : le nominal est sous le réel ; après, ils sont plus hauts : le nominal passe au-dessus. Après 2021, l'écart se creuse vite : de 2022 à 2026, le PIB nominal gagne environ 16 % (de 655 à 758 milliards par trimestre) mais le PIB réel seulement 5 % (de 568 à 598). L'essentiel de la hausse du nominal vient donc des prix : c'est la poussée d'inflation. Pour juger de la croissance de la production, il faut regarder le PIB réel.`,
+      attendu: [r`Définir PIB nominal (prix courants) et PIB réel (prix d'une année de base).`, r`Croisement l'année de base (2010) : mêmes prix, donc même valeur.`, r`Avant : nominal sous le réel (prix plus bas) ; après : au-dessus.`, r`Après 2021 : nominal +16 % environ contre +5 % pour le réel : la différence vient de l'inflation.`] },
+    { id: 'lgo3', notion: 'echelles', ouverte: true, visuel: visCrosseLog, enonce: r`La figure du TD 1 donne le PIB par tête de cinq pays depuis l'an 1000, sur une échelle logarithmique. Comparez leurs trajectoires. Expliquez pourquoi on utilise ici une échelle logarithmique plutôt qu'une échelle linéaire.`,
+      modele: r`Pendant des siècles, les cinq courbes sont presque plates, entre 500 et 2 000 dollars par tête environ : il n'y a pratiquement pas de croissance. Puis elles se redressent, mais pas en même temps : la Grande-Bretagne décolle la première, dès le XVIIIe siècle ; le Japon et l'Italie vers 1900 ; la Chine et l'Inde après 1950, la Chine surtout après 1980. Les retardataires croissent ensuite plus vite : de 1950 à 1975, la pente du Japon est la plus forte, et il rejoint presque la Grande-Bretagne. À la fin, les écarts restent grands : environ 25 000 dollars pour la Grande-Bretagne, 4 000 pour l'Inde. Sur une échelle linéaire, les niveaux anciens sont écrasés près de zéro et les courbes récentes paraissent verticales. Sur une échelle logarithmique, une même hauteur correspond à un même rapport : une droite signale un taux de croissance constant, et la pente permet de comparer les taux des pays.`,
+      attendu: [r`Longue stagnation avant le décollage, puis courbes qui se redressent (« crosse de hockey »).`, r`Décollages décalés et datés : Grande-Bretagne d'abord, Japon et Italie vers 1900, Chine et Inde après 1950.`, r`Comparaison des pentes (taux) et des hauteurs (niveaux), avec des ordres de grandeur.`, r`Échelle logarithmique : même hauteur = même rapport ; droite = taux constant ; elle rend lisibles des données qui croissent très vite.`] },
+    { id: 'lgo4', notion: 'dispersion', ouverte: true, visuel: visBoitesQ, enonce: r`Les boîtes à moustaches (TD 3) résument le PIB par habitant de 43 pays européens et de 50 États américains. Comparez les deux distributions : centre, dispersion et asymétrie.`,
+      modele: r`Chaque boîte va du premier au troisième quartile, le trait intérieur marque la médiane, les moustaches les valeurs extrêmes non isolées. Les États américains sont plus riches : médiane d'environ 60 000 dollars contre 46 000 en Europe, moyenne de 61 769 contre 49 139. Les pays européens sont beaucoup plus dispersés : leur boîte (environ 35 000 à 62 000) et leurs moustaches sont bien plus longues que celles des États-Unis (environ 54 000 à 68 500), et l'écart type est plus de deux fois plus grand (24 265 contre 11 341). Enfin, la distribution européenne est asymétrique : la moustache du haut est longue et deux pays sont isolés vers 116 000 et 132 000 dollars, ce qui place la moyenne nettement au-dessus de la médiane. L'Europe réunit donc des pays aux niveaux de vie très différents, les États-Unis des États plus homogènes.`,
+      attendu: [r`Centre : médiane et moyenne plus élevées aux États-Unis.`, r`Dispersion : boîte, moustaches et écart type bien plus grands en Europe.`, r`Asymétrie : valeurs isolées en haut en Europe, moyenne au-dessus de la médiane.`, r`Conclusion : pays européens bien plus hétérogènes que les États américains.`] },
+    { id: 'lgo5', notion: 'correlation', ouverte: true, visuel: visDemoQ, enonce: r`Le nuage de points (TD 4) croise, pour 19 pays, le nombre d'années de démocratie et les heures travaillées par an. Décrivez la relation, puis concluez : peut-on affirmer que la démocratie réduit le temps de travail ?`,
+      modele: r`Chaque point est un pays : le nombre d'années pendant lesquelles il a été très démocratique (jusqu'en 2015) en abscisse, les heures travaillées par an (2014) en ordonnée. Le nuage descend : le Mexique et la Corée du Sud, démocraties récentes, travaillent plus de 2 100 heures, l'Allemagne moins de 1 400. La relation est linéaire, négative et forte : la covariance vaut environ −4 317 et la corrélation −0,78 ; la droite de régression, de pente −6,9 heures par année de démocratie, explique 61 % de la variation ($r^2 = 0{,}61$). En revanche, on ne peut pas conclure à une causalité : une corrélation mesure une association. Un troisième facteur, comme le niveau de richesse, peut agir sur les deux, et la relation est sensible à la définition de l'indice de démocratie, dont certains scores ont baissé en 2016.`,
+      attendu: [r`Décrire : relation négative, avec des exemples chiffrés lus sur le graphique.`, r`Mesurer : $\rho \approx -0{,}78$, relation linéaire forte ; $r^2 = 0{,}61$ ou pente d'environ −6,9 heures.`, r`Conclure : association, pas causalité (troisième facteur, causalité inverse).`, r`Prudence sur la définition des variables (indice de démocratie).`] },
+    { id: 'lgo6', notion: 'regression', ouverte: true, visuel: visResidusQ, enonce: r`Le graphique représente les résidus de la régression de la consommation américaine sur le revenu disponible (TD 4), dont le $r^2$ vaut 0,99. Expliquez ce que montre ce graphique. Concluez sur le dilemme : faut-il se fier à cette régression ?`,
+      modele: r`Le résidu est l'écart entre la consommation observée et la consommation prédite par la droite, $e = C - \hat C$. Si le modèle était bon, les résidus formeraient une bande sans forme autour de zéro. Ici, ils dessinent de longues vagues : positifs jusqu'au milieu des années 1960, presque tous négatifs de la fin des années 1960 au début des années 1990, positifs ensuite jusque vers 2011. Un résidu dépend donc du précédent : l'hypothèse d'indépendance des erreurs est remise en question. En 2020, le résidu plonge vers −3 000 : la consommation s'effondre alors que le revenu disponible, soutenu par les aides, augmente. Le dilemme : un $r^2$ de 0,99 semble montrer un ajustement presque parfait, mais un $r^2$ élevé n'est pas synonyme d'une bonne régression. La pente de 0,91 donne un ordre de grandeur de la PMC, à manier avec prudence : il vaut mieux régresser la consommation sur le revenu de la période précédente, et disposer d'une variation indépendante du revenu.`,
+      attendu: [r`Définir le résidu : observé moins prédit.`, r`Décrire le schéma cyclique des résidus, avec des dates.`, r`Conséquence : hypothèse d'indépendance des erreurs remise en question.`, r`Conclusion : un $r^2$ élevé ne suffit pas ; estimation de la PMC à prendre avec prudence.`] },
   ],
 };

@@ -1,6 +1,6 @@
 // Unité 1 (CORE 2.0) : le côté offre de la macroéconomie, chômage et salaire réel. Séances 4 et 5.
 // Sources : diapositives « Unité 1 2.0 » (elles font foi) et unité 9 de CORE 1.0 pour la profondeur.
-import { fr, nb, tirer } from '../../outils.js';
+import { fr, nb, tirer, annuelle } from '../../outils.js';
 const r = String.raw;
 
 // Modèle chiffré d'illustration : la force de travail compte 100 personnes, N = emploi.
@@ -24,6 +24,83 @@ const modele = (plus = {}) => ({
   ...plus,
 });
 
+/* ---------- Figures de données du cours, redessinées ----------
+   Valeurs arrondies relevées à l'œil sur les diapositives (figures de CORE L'Économie 2.0, unité 1 de macroéconomie). */
+const an = x => String(Math.round(x));
+const pied = (titre, source) => `<small>${titre}. ${source}.</small>`;
+// Verticale tracée comme une droite très pentue (le moteur ne trace que des y = f(x)), comme forceTravail.
+const verticale = (x0, x, y) => ({ f: v => (v - x0) * 3.5 * (y[1] - y[0]) * 320 / (x[1] - x[0]), pointille: true });
+
+// Figure 1.1 : chômage moyen et croissance annuelle moyenne du salaire réel, 2010-2019, 15 pays (OCDE).
+// La diapositive intitule l'axe vertical « taux de croissance du PIB réel » ; le manuel (CORE 2.0) parle de croissance du salaire réel.
+const PAYS_OCDE = [[7.5, 2.13, 'SWE'], [3.85, 1.37, 'NOR'], [4.8, 1.12, 'GER'], [5.5, 1.06], [6.4, .87], [6.9, .74], [5.55, .61], [3.6, .49, 'JPN'], [6.25, .11, 'USA'],
+  [6, -.14, 'UK'], [7.5, .24, 'BEL'], [8.15, .11], [9.3, 1.12, 'FRA'], [10.8, .49, 'ITA'], [20.6, -.4, 'ESP']];
+const SRC_OCDE = "D'après CORE L'Économie 2.0, unité 1, figure 1.1 ; données : OCDE. Valeurs relevées sur la diapositive. Non étiquetés : Australie (5,5 ; 1,1), Danemark (6,4 ; 0,9), Canada (6,9 ; 0,7), Pays-Bas (5,6 ; 0,6), Finlande (8,2 ; 0,1)";
+const nuageOCDE = (plus = {}) => ({
+  type: 'courbe', titre: 'Chômage et croissance du salaire réel, 2010-2019', x: [0, 22], y: [-1, 2.5], axes: ['taux de chômage (%)', 'croissance annuelle (%)'],
+  courbes: [{ f: () => .8, pointille: true }, verticale(6.6, [0, 22], [-1, 2.5])],
+  nuages: [{ pts: PAYS_OCDE }],
+  lecture: () => pied('Figure 1.1. Taux de chômage moyen (horizontal) et croissance annuelle moyenne du salaire réel (vertical ; la diapositive écrit « PIB réel ») de 15 pays riches, 2010-2019. Les pointillés, de simples repères, partagent le graphique en quatre quadrants', SRC_OCDE),
+  ...plus,
+});
+
+// Figure 1.5 : statistiques du marché du travail, moyennes 2000-2019, en % (relevées sur le graphique en barres de la diapositive).
+const MARCHE = { pays: ['Australie', 'Allemagne', 'Norvège', 'Espagne'], emploi: [61, 55, 67.5, 48], participation: [64.5, 59, 70, 57], chomage: [5.3, 6.7, 3.5, 14.5] };
+const SRC_MARCHE = "D'après CORE L'Économie 2.0, unité 1, figure 1.5 ; données : OCDE, valeurs relevées sur la diapositive";
+const marches = (valeurs, plus = {}) => {
+  const pts = cle => MARCHE[cle].map((v, i) => (valeurs ? [i + 1, v, nb(v, 1)] : [i + 1, v]));
+  return {
+    type: 'courbe', titre: 'Statistiques du marché du travail, 2000-2019', x: [.4, 4.6], y: [0, 100], axes: ['', 'en %'], // jusqu'à 100 : la légende reste au-dessus des points
+    etiX: v => (Number.isInteger(v) && v >= 1 && v <= 4 ? MARCHE.pays[v - 1] : ''),
+    nuages: [{ pts: pts('emploi'), nom: "taux d'emploi (plein)" }, { pts: pts('participation'), nom: 'participation (cercle, en haut)' }, { pts: pts('chomage'), nom: 'chômage (cercle, en bas)' }],
+    lecture: () => pied('Figure 1.5. Taux d\'emploi, de participation et de chômage, moyennes 2000-2019, en %. Le graphique du prof est en barres', SRC_MARCHE),
+    ...plus,
+  };
+};
+
+// Figure 1.9 : indices du salaire nominal, des prix à la consommation et du salaire réel aux États-Unis, base 100 en 2010 (BLS).
+const US = {
+  nominal: annuelle(2010, [100, 101.3, 102.9, 104, 106, 108.4, 111.5, 115.2, 118.7, 122.8, 131.8, 133.6, 141.7]),
+  ipc: annuelle(2010, [100, 103.1, 105.3, 106.9, 108.5, 108.7, 110, 112.4, 115.2, 117.2, 118.7, 124.2, 134.2]),
+  reel: annuelle(2010, [100, 98.2, 97.7, 97.4, 97.7, 99.7, 101.3, 102.5, 103, 104.8, 111.1, 107.6, 105.6]),
+};
+const SRC_US = "D'après CORE L'Économie 2.0, unité 1, figure 1.9 ; données : Bureau of Labor Statistics (2023), valeurs relevées sur la diapositive";
+const indicesUS = (plus = {}) => ({
+  type: 'courbe', titre: 'Salaire nominal, IPC et salaire réel aux États-Unis, 2010-2022', x: [2010, 2022], y: [90, 145], etiX: an, axes: ['', 'indice (2010 = 100)'],
+  courbes: [{ f: US.reel, nom: 'salaire réel', nomEn: 1 }, { f: US.nominal, nom: 'salaire nominal', nomEn: 1 }, { f: US.ipc, nom: 'IPC', nomEn: 1, nomDessous: true }, { f: () => 100, pointille: true }],
+  lecture: () => pied('Figure 1.9. Indices du salaire nominal, des prix à la consommation (IPC) et du salaire réel aux États-Unis, 2010-2022, base 100 en 2010', SRC_US),
+  ...plus,
+});
+
+// Graphiques de modèle posés dans les questions : position de départ en pointillé, nouvelle position en trait plein.
+const neutre = t => () => `<small>${t} Valeurs d'illustration : seule la forme des courbes vient du cours.</small>`;
+const choc = ({ a = 1.5, w = 6, a0 = 1.5, w0 = 6, texte }) => ({
+  type: 'courbe', x: X, y: [0, 14], axes: AXES,
+  courbes: [{ f: N => ws(N, a), nom: 'WS', nomEn: .44 }, { f: plat(() => w), nom: 'PS', nomEn: .24 },
+    ...(a !== a0 ? [{ f: N => ws(N, a0), pointille: true }] : []), ...(w !== w0 ? [{ f: plat(() => w0), pointille: true }] : []), forceTravail([0, 14])],
+  reperes: [{ x: emploi(w0, a0), y: w0, nom: 'A' }, { x: emploi(w, a), y: w, nom: "A'", dessus: true }],
+  lecture: neutre(texte),
+});
+const QV = {
+  ocde: nuageOCDE(), marche: marches(false), us: indicesUS(),
+  modele: modele({ lecture: neutre('Le modèle WS-PS. Force de travail : 100 personnes.') }),
+  wsHaut: choc({ a: 3, texte: 'WS se déplace de la position en pointillé à la courbe pleine ; PS ne bouge pas. A : ancien équilibre, A\' : nouvel équilibre.' }),
+  psHaut: choc({ w: 8, texte: 'PS se déplace de la droite en pointillé à la droite pleine ; WS ne bouge pas. A : ancien équilibre, A\' : nouvel équilibre.' }),
+  psBas: choc({ w: 4.5, texte: 'PS se déplace de la droite en pointillé à la droite pleine ; WS ne bouge pas. A : ancien équilibre, A\' : nouvel équilibre.' }),
+  nonEsquive: { type: 'courbe', x: [0, 100], y: [0, 11], axes: AXES_FIRME,
+    courbes: [{ f: N => resFirme(N) + 2, nom: 'Salaire de non-esquive', nomEn: .98 }, { f: resFirme, nom: 'Salaire de réserve', nomEn: .98, nomDessous: true }, { f: N => resFirme(N) + 1, pointille: true }],
+    lecture: neutre("Dans une entreprise : salaire de réserve, salaire de réserve plus le coût de l'effort (pointillé), salaire de non-esquive.") },
+  partage: { type: 'courbe', x: X, y: [0, 14], axes: AXES,
+    courbes: [{ f: plat(() => 6), nom: 'PS', nomEn: .3 }, { f: plat(() => 10), nom: 'λ (output par travailleur)', nomEn: .7, pointille: true }, forceTravail([0, 14])],
+    lecture: neutre('La courbe PS et l\'output par travailleur λ.') },
+  involontaire: { type: 'courbe', x: X, y: [0, 12], axes: AXES,
+    courbes: [{ f: N => ws(N), nom: 'WS', nomEn: .32 }, { f: plat(() => 6), nom: 'PS', nomEn: .2 }, { f: N => reserve(N), nom: 'Salaire de réserve', nomEn: .32 }, forceTravail([0, 12])],
+    reperes: [{ x: 90, y: 6, nom: 'A' }, { x: 95, y: 6, nom: 'V' }],
+    lecture: neutre('WS, PS et la courbe du salaire de réserve. A : équilibre ; V : là où le salaire de réserve atteint PS.') },
+  pointB: modele({ reperes: [{ x: 90, y: 6, nom: 'A' }, { x: 94, y: ws(94), nom: 'B' }], lecture: neutre('Le point B est sur la courbe WS, à droite de A.') }),
+  pointC: modele({ reperes: [{ x: 90, y: 6, nom: 'A', dessus: true }, { x: 80, y: ws(80), nom: 'C' }], lecture: neutre('Le point C est sur la courbe WS, à gauche de A.') }),
+};
+
 export default {
   id: 'offre',
   nom: 'Le côté offre',
@@ -45,6 +122,12 @@ export default {
             { nom: 'Modéliser', detail: "Développer un modèle de l'offre avec une courbe de fixation des salaires (WS) et une courbe de fixation des prix (PS), induites par les décisions au sein des entreprises." },
             { nom: 'Expliquer', detail: "Expliquer la présence de chômage involontaire à l'équilibre." },
           ] } },
+        { titre: 'Lire le nuage de points de départ',
+          texte: r`<p><b>Ce qu'il mesure :</b> chaque point est un pays riche, avec deux moyennes sur 2010-2019 : en abscisse son taux de chômage, en ordonnée la croissance annuelle moyenne du <b>salaire réel</b>, en %. C'est ce que dit le manuel (CORE 2.0, figure 1.1). La diapositive intitule cet axe « taux de croissance du PIB réel » : c'est une erreur de titre, car la question posée sous le graphique porte bien sur la « croissance des salaires ». Au partiel, si on te demande ce que mesure l'axe vertical, réponds « la croissance du salaire réel » et précise que la diapositive écrit « PIB réel ».</p>
+            <p><b>Les quadrants :</b> deux droites pointillées (vers 6,6 % de chômage et 0,8 % de croissance) partagent le graphique en quatre. Le cours ne dit pas d'où viennent ces deux valeurs : ce sont de simples repères, pas des moyennes à retenir. En haut à gauche, la meilleure combinaison : peu de chômage et des salaires réels qui progressent (Norvège, Allemagne). En bas à droite, la pire : chômage élevé et salaires réels en baisse (Espagne, vers 20,6 % de chômage et $-0{,}4\,\%$ par an).</p>
+            <p><b>Ce qu'il révèle :</b> on trouve des pays dans toutes les combinaisons. La France (environ 9 % de chômage, 1,1 % de croissance) a un chômage élevé mais des salaires réels qui montent ; le Royaume-Uni (environ 6 % et $-0{,}1\,\%$) un chômage moyen mais des salaires réels en baisse.</p>
+            <div class="piege"><b>Piège.</b> Ne confonds pas les axes : le chômage se lit à l'horizontale, la croissance à la verticale. Et un nuage de moyennes décrit, il n'explique pas : il pose la question, le modèle WS-PS y répond.</div>`,
+          visuel: nuageOCDE() },
         { titre: 'Ranger la population dans des cases',
           texte: r`<p class="idee">Pour mesurer le chômage, on découpe la population en cases emboîtées. Chaque personne finit dans une seule case.</p>
             <p>Clique sur chaque case pour lire sa définition.</p>
@@ -90,8 +173,12 @@ export default {
             <ul><li><b>Norvège :</b> taux d'emploi le plus haut (près de 68 %), participation la plus haute (environ 70 %), chômage le plus bas (3 à 4 %).</li>
             <li><b>Espagne :</b> taux d'emploi le plus bas (environ 48 %), chômage de loin le plus haut (environ 15 %).</li>
             <li><b>Australie</b> et <b>Allemagne</b> sont entre les deux : emploi autour de 61 % et 55 %, chômage entre 5 et 7 %.</li></ul>
-            <p>Le manuel donne les chiffres de la Norvège et de l'Espagne sur 2000-2015 : compare-les ci-dessous.</p>
-            <div class="regle">Deux pays qui ont le même taux de chômage peuvent avoir des taux d'emploi différents, si la participation est forte dans l'un et faible dans l'autre.</div>`,
+            <div class="regle">Deux pays qui ont le même taux de chômage peuvent avoir des taux d'emploi différents, si la participation est forte dans l'un et faible dans l'autre.</div>
+            <p><b>Comment lire :</b> pour chaque pays, le point de participation est au-dessus du point d'emploi, et l'écart correspond aux chômeurs rapportés à la population en âge de travailler. Il est petit en Norvège (70 contre 67,5), grand en Espagne (57 contre 48).</p>
+            <p class="note">Le graphique du prof est en barres ; ici chaque barre devient un point (plein : emploi ; cercles : participation en haut, chômage en bas). Valeurs relevées sur la diapositive.</p>`,
+          visuel: marches(true) },
+        { titre: 'Les chiffres du manuel : Norvège et Espagne',
+          texte: r`<p>Le manuel donne les nombres de personnes derrière ces taux, pour la Norvège et l'Espagne sur 2000-2015. Refais les divisions.</p>`,
           visuel: { type: 'schema', forme: 'colonnes', items: [
             { nom: 'Norvège (2000-2015)', points: ['Population en âge de travailler : 3,5 millions', 'Population active : 2,5 millions (2,4 employés, 0,1 chômeur)', 'Taux de participation : 2,5 / 3,5 = 71 %', "Taux d'emploi : 2,4 / 3,5 = 69 %", 'Taux de chômage : 0,1 / 2,5 = 4 %'] },
             { nom: 'Espagne (2000-2015)', points: ['Population en âge de travailler : 37,6 millions', 'Population active : 21,6 millions (18,1 employés, 3,5 chômeurs)', 'Taux de participation : 58 % dans le manuel (avec ces nombres arrondis, 21,6 / 37,6 donne plutôt 57 %)', "Taux d'emploi : 18,1 / 37,6 = 48 %", 'Taux de chômage : 3,5 / 21,6 = 16 %'] },
@@ -160,9 +247,15 @@ export default {
             [r`L'indice est sous 100 : malgré la hausse du salaire nominal, le salaire réel a baissé de 4 %.`, ''],
           ] },
         { titre: 'Le cas des États-Unis, 2010-2022',
-          texte: r`<p>Le cours trace les trois indices pour les États-Unis, base 100 en 2010. Les valeurs ci-dessous sont lues sur le graphique.</p>
+          texte: r`<p><b>Ce qu'il mesure :</b> trois indices pour les États-Unis, base 100 en 2010 : le salaire nominal, l'IPC et le salaire réel (le premier divisé par le deuxième, fois 100). La ligne pointillée marque 100, le niveau de 2010.</p>
+            <p><b>Lecture :</b> de 2010 à 2014, l'IPC monte plus vite que le salaire nominal : le salaire réel passe sous 100, vers 97,5. Vers 2015, les deux courbes se croisent et le salaire réel repasse au-dessus de 100 ; il culmine en 2020 vers 111. <b>La rupture :</b> de 2020 à 2022, l'IPC grimpe d'environ 119 à 134 (+13 %), le salaire nominal d'environ 132 à 142 seulement (+7,5 %) : le salaire réel recule vers 106.</p>
             <p>Vérifie 2022 avec la formule : $\dfrac{142}{134} \times 100 \approx 106$.</p>
-            <div class="piege"><b>Piège.</b> De 2020 à 2022, le salaire nominal augmente et le salaire réel baisse. Ce n'est pas contradictoire : les prix ont augmenté plus vite que les salaires.</div>`,
+            <div class="piege"><b>Piège.</b> De 2020 à 2022, le salaire nominal augmente et le salaire réel baisse. Ce n'est pas contradictoire : les prix ont augmenté plus vite que les salaires.</div>
+            <p class="note">Fais glisser le point le long de la courbe du salaire réel. Valeurs relevées sur la diapositive.</p>`,
+          visuel: indicesUS({ point: { x: 2020, min: 2010, max: 2022, pas: 1 },
+            lecture: ({ x }) => `${an(x)} : salaire nominal ${nb(US.nominal(x), 1)}, IPC ${nb(US.ipc(x), 1)}, salaire réel ${nb(US.reel(x), 1)}.` + pied('Figure 1.9, base 100 en 2010', SRC_US) }) },
+        { titre: 'Trois périodes à retenir',
+          texte: r`<p>Le même graphique, résumé en trois périodes. Clique sur chacune.</p>`,
           visuel: { type: 'schema', forme: 'etapes', titre: 'Trois périodes', items: [
             { nom: '2010 à 2014', detail: "L'IPC monte plus vite que l'indice de salaire nominal. L'indice de salaire réel passe sous 100, vers 97 ou 98 : le salaire achète un peu moins qu'en 2010." },
             { nom: '2015 à 2020', detail: "L'indice de salaire nominal dépasse l'IPC et l'écart se creuse. L'indice de salaire réel repasse au-dessus de 100 et atteint son maximum en 2020, vers 111." },
@@ -543,6 +636,8 @@ export default {
               : x < 90 ? r`Point C : $N = ${fr(x, 0)}$, WS exige $w \approx ${fr(y)}$, en dessous de PS<small>Markup trop élevé : les entreprises baissent leurs prix. Le salaire réel remonte, les ventes et l'emploi augmentent vers A.</small>`
                 : r`Point A : $N = 90$ et $w = 6$<small>WS et PS coïncident : ni les RH ni le marketing ne changent leur décision.</small>`) }) },
         { titre: 'Emploi trop élevé : le point B',
+          visuel: modele({ reperes: [{ x: 90, y: 6, nom: 'A' }, { x: 94, y: ws(94), nom: 'B' }],
+            lecture: () => r`Point B : $N_B = 94$, WS exige $w_B \approx ${fr(ws(94), 1)}$, au-dessus de PS (6)<small>La diapositive « Déséquilibre : emploi trop élevé » trace une flèche de B vers A : vers le bas et vers la gauche, le long de WS. Valeurs d'illustration.</small>` }),
           lignes: [
             [r`En B, l'emploi dépasse son niveau d'équilibre : il y a peu de chômage.`, r`N_B > N_A`],
             [r`Pour motiver malgré ce chômage faible, les RH doivent payer le salaire réel $w_B$, lu sur WS. Il est au-dessus de la courbe PS.`, r`w_B > w_A`],
@@ -551,6 +646,8 @@ export default {
             [r`Moins de ventes, donc moins de production et moins d'emploi. L'économie glisse de B vers A : la flèche pointe vers le bas et vers la gauche.`, r`N_B \to N_A`],
           ] },
         { titre: 'Emploi trop bas : le point C',
+          visuel: modele({ reperes: [{ x: 90, y: 6, nom: 'A', dessus: true }, { x: 80, y: ws(80), nom: 'C' }],
+            lecture: () => r`Point C : $N_C = 80$, WS n'exige que $w_C \approx ${fr(ws(80), 1)}$, sous PS (6)<small>La diapositive « Déséquilibre : emploi trop bas » trace une flèche de C vers A : vers le haut et vers la droite, le long de WS. Valeurs d'illustration.</small>` }),
           lignes: [
             [r`En C, l'emploi est inférieur à son niveau d'équilibre : le chômage est élevé.`, r`N_C < N_A`],
             [r`Avec beaucoup de chômage, un salaire réel modeste $w_C$ suffit à motiver. Il est en dessous de la courbe PS.`, r`w_C < w_A`],
@@ -936,5 +1033,133 @@ export default {
     { id: 'geo3', notion: 'general', ouverte: true, enonce: r`Que se passe-t-il à l'équilibre du modèle WS-PS si la productivité du travail augmente, toutes choses égales par ailleurs ? Illustrez avec le modèle.`,
       modele: r`La courbe PS s'écrit $W/P = (1-\sigma)\lambda$. Si la productivité du travail $\lambda$ augmente et que le markup ne change pas, puisqu'il dépend de la concurrence, le partage entre salaires et profits reste le même mais il y a plus de production à partager. Le salaire réel compatible avec les prix fixés par les entreprises augmente : la courbe PS se déplace vers le haut. La courbe WS ne bouge pas. Le nouvel équilibre se situe plus haut et plus à droite le long de WS : le salaire réel est plus élevé, l'emploi est plus élevé et le chômage plus faible.`,
       attendu: [r`PS : $W/P = (1-\sigma)\lambda$ ; une hausse de $\lambda$ <b>déplace PS vers le haut</b>.`, r`Le markup (donc $\sigma$) ne change pas ; <b>WS ne bouge pas</b>.`, r`Nouvel équilibre : <b>salaire réel et emploi plus élevés</b>, chômage plus faible.`] },
+
+    /* ---------- Lire les graphiques du cours ---------- */
+    // Mesurer (figures 1.1 et 1.5)
+    { id: 'mev1', notion: 'mesure', visuel: QV.ocde, enonce: r`Sur ce nuage de points, quel pays a le taux de chômage moyen le plus élevé sur 2010-2019 ?`,
+      choix: [r`l'Espagne`, 'la Suède', 'la France'], bonne: 0,
+      pourquoi: [r`Son point est isolé tout à droite, vers 20,6 % de chômage.`, r`La Suède a la plus forte croissance (le point le plus haut), avec environ 7,5 % de chômage. Ne confonds pas les deux axes.`, r`La France est vers 9 % : un chômage élevé, mais loin des 20 % de l'Espagne.`] },
+    { id: 'mev2', notion: 'mesure', visuel: QV.ocde, enonce: r`Dans le manuel, l'axe vertical de ce nuage mesure la croissance annuelle moyenne du salaire réel. Où sont les pays qui combinent le mieux emploi et salaires ?`,
+      choix: ['en haut à gauche', 'en bas à droite', 'en haut à droite'], bonne: 0,
+      pourquoi: [r`Peu de chômage (à gauche) et des salaires réels qui progressent (en haut) : la Norvège, l'Allemagne.`, r`C'est la pire combinaison : chômage élevé et salaires réels en baisse, comme l'Espagne.`, r`En haut à droite, les salaires réels progressent mais le chômage est élevé (la France, par exemple).`] },
+    { id: 'mev3', notion: 'mesure', visuel: QV.ocde, enonce: r`D'après le nuage, le taux de chômage moyen de la France sur 2010-2019 est d'environ :`,
+      choix: ['9 %', '1,1 %', '20 %'], bonne: 0,
+      pourquoi: [r`Le point FRA est vers 9,3 sur l'axe horizontal.`, r`1,1 % est la valeur de la France sur l'axe vertical, la croissance. Le chômage se lit à l'horizontale.`, r`20 %, c'est l'Espagne.`] },
+    { id: 'mev4', notion: 'mesure', visuel: QV.ocde, enonce: r`Peut-on conclure de ce nuage qu'un chômage élevé cause une faible croissance des salaires réels ?`,
+      choix: [r`non : on trouve des pays dans toutes les combinaisons, et un nuage de moyennes décrit sans expliquer`, r`oui : tous les points sont alignés sur une droite descendante`, r`oui : l'Espagne est en bas à droite`], bonne: 0,
+      pourquoi: [r`La France combine chômage élevé et salaires réels en hausse, le Royaume-Uni chômage moyen et salaires en baisse. Pour expliquer, il faut un modèle : c'est le rôle de WS-PS.`, r`Les points sont dispersés dans les quatre quadrants.`, r`Un seul pays ne fait pas une loi, et une corrélation ne prouve pas une causalité.`] },
+    { id: 'mev5', notion: 'mesure', visuel: QV.marche, enonce: r`Sur ce graphique, quel pays a le taux d'emploi le plus élevé ?`,
+      choix: ['la Norvège', r`l'Espagne`, r`l'Allemagne`], bonne: 0,
+      pourquoi: [r`Son point plein est le plus haut, vers 67,5 %.`, r`L'Espagne a le taux d'emploi le plus bas, vers 48 %.`, r`L'Allemagne est vers 55 %, sous l'Australie et la Norvège.`] },
+    { id: 'mev6', notion: 'mesure', visuel: QV.marche, enonce: r`Pour chacun des quatre pays, le taux de participation est au-dessus du taux d'emploi. Pourquoi est-ce toujours le cas ?`,
+      choix: [r`la population active compte les employés et les chômeurs, et les deux taux ont le même dénominateur`, r`le taux de participation est la somme du taux d'emploi et du taux de chômage`, r`c'est une coïncidence propre à ces quatre pays`], bonne: 0,
+      pourquoi: [r`Les deux taux se calculent sur la population en âge de travailler ; la population active (employés + chômeurs) est au moins égale à l'emploi.`, r`Faux : le taux de chômage n'a pas le même dénominateur. Norvège : 67,5 + 3,5 = 71, pas 70 ; Espagne : 48 + 14,5 = 62,5, pas 57.`, r`C'est vrai partout, par construction.`] },
+    { id: 'mev7', notion: 'mesure', visuel: QV.marche, enonce: r`Allemagne : chômage d'environ 6,7 % ; Australie : environ 5,3 %. Pourtant le taux d'emploi allemand (environ 55 %) est 6 points sous l'australien (environ 61 %). La raison principale est :`,
+      choix: [r`une participation plus faible en Allemagne (environ 59 % contre 64,5 %)`, r`le chômage allemand, plus élevé de 6 points`, r`l'Allemagne compte ses inactifs comme chômeurs`], bonne: 0,
+      pourquoi: [r`L'écart de participation (5,5 points) explique l'essentiel de l'écart d'emploi.`, r`L'écart de chômage n'est que d'environ 1,4 point, et il porte sur la population active, pas sur la population en âge de travailler.`, r`Les inactifs sont hors de la population active dans tous les pays : ce ne sont pas des chômeurs.`] },
+    { id: 'mev8', notion: 'mesure', visuel: QV.marche, enonce: r`En Espagne, le taux de participation est d'environ 57 % et le taux d'emploi d'environ 48 %. L'écart de 9 points représente :`,
+      choix: [r`les chômeurs, rapportés à la population en âge de travailler`, r`le taux de chômage espagnol`, 'les inactifs'], bonne: 0,
+      pourquoi: [r`Participation moins emploi : (employés + chômeurs − employés) divisé par la population en âge de travailler.`, r`Le taux de chômage se calcule sur la population active : environ 14,5 %, pas 9 %.`, r`Les inactifs sont en dehors de la population active : ils pèsent environ $100 - 57 = 43\,\%$ de la population en âge de travailler.`] },
+    // Salaire nominal, IPC et salaire réel (figure 1.9)
+    { id: 'srv1', notion: 'salreel', visuel: QV.us, enonce: r`D'après le graphique, en quelle année l'indice de salaire réel atteint-il son maximum ?`,
+      choix: ['2020', '2022', '2014'], bonne: 0,
+      pourquoi: [r`La courbe du salaire réel culmine en 2020, vers 111.`, r`En 2022, c'est le salaire nominal qui est au plus haut (vers 142). Le salaire réel, lui, a reculé vers 106.`, r`Vers 2013-2014, le salaire réel est au contraire à son plus bas, sous 100.`] },
+    { id: 'srv2', notion: 'salreel', visuel: QV.us, enonce: r`De 2020 à 2022, le salaire nominal monte mais le salaire réel baisse. Pourquoi ?`,
+      choix: [r`l'IPC augmente plus vite que le salaire nominal`, 'le salaire nominal baisse', r`l'IPC baisse`], bonne: 0,
+      pourquoi: [r`L'IPC passe d'environ 119 à 134, le salaire nominal d'environ 132 à 142 : les prix vont plus vite, chaque salaire achète moins.`, r`La courbe du salaire nominal monte sur toute la période.`, r`Si l'IPC baissait, le salaire réel monterait.`] },
+    { id: 'srv3', notion: 'salreel', visuel: QV.us, enonce: r`Vers 2013, l'indice de salaire réel vaut environ 97,5. Cela veut dire :`,
+      choix: [r`que le salaire achète environ 2,5 % de moins qu'en 2010`, r`que le salaire nominal a baissé de 2,5 % depuis 2010`, r`que les prix ont baissé de 2,5 % depuis 2010`], bonne: 0,
+      pourquoi: [r`Sous 100, les prix ont monté plus vite que les salaires depuis l'année de base : le pouvoir d'achat a baissé.`, r`Le salaire nominal a monté (vers 104 en 2013). C'est ce qu'il permet d'acheter qui a baissé.`, r`L'IPC a monté (vers 107) : c'est justement pour cela que le salaire réel baisse.`] },
+    { id: 'srv4', notion: 'salreel', visuel: QV.us, enonce: r`Vers 2015, les courbes du salaire nominal et de l'IPC se croisent. Que vaut alors l'indice de salaire réel ?`,
+      choix: [r`environ 100, puis il passe au-dessus`, r`son maximum`, '0'], bonne: 0,
+      pourquoi: [r`Deux indices égaux donnent un rapport de 1, donc un indice de 100. Ensuite le nominal passe devant : le salaire réel dépasse 100.`, r`Son maximum est en 2020, vers 111.`, r`Deux indices égaux donnent un rapport de 1, donc 100, pas 0 : c'est la différence qui vaut 0.`] },
+    { id: 'srv5', notion: 'salreel', visuel: QV.us, enonce: r`En 2022, l'indice de salaire nominal vaut environ 142 et l'IPC environ 134. L'indice de salaire réel vaut environ :`,
+      choix: ['106', '8', '94'], bonne: 0,
+      pourquoi: [r`$142 \div 134 \times 100 \approx 106$, ce que confirme la courbe.`, r`8 est la différence $142 - 134$. On divise, on ne soustrait pas.`, r`Tu as divisé dans le mauvais sens : $134 \div 142 \times 100 \approx 94$.`] },
+    { id: 'srv6', notion: 'salreel', visuel: QV.us, enonce: r`De 2014 à 2019, la courbe du salaire réel monte. Cela signifie :`,
+      choix: [r`que le salaire nominal augmente plus vite que les prix`, r`que les prix baissent`, r`que le salaire nominal augmente, ce qui suffit toujours à faire monter le salaire réel`], bonne: 0,
+      pourquoi: [r`Le salaire réel monte quand le salaire nominal progresse plus vite que l'IPC.`, r`L'IPC continue de monter (d'environ 108 à 117) ; ce sont les salaires qui vont plus vite.`, r`De 2010 à 2014 et de 2020 à 2022, le salaire nominal augmente aussi, et le salaire réel baisse. Seule la comparaison avec les prix compte.`] },
+    // WS
+    { id: 'wsv1', notion: 'ws', visuel: QV.modele, enonce: r`Sur ce graphique, près de la force de travail, la courbe WS devient presque verticale. Pourquoi ?`,
+      choix: [r`quand il n'y a presque plus de chômage, perdre son emploi ne coûte presque rien : il faudrait un salaire énorme pour motiver`, r`les entreprises ne peuvent plus rien produire`, r`les travailleurs refusent tous de travailler`], bonne: 0,
+      pourquoi: [r`Avec très peu de chômeurs, on retrouve un emploi tout de suite : le salaire de réservation s'envole, et le salaire qui motive avec lui.`, r`La productivité $\lambda$ est supposée constante : chaque travailleur produit autant, quel que soit l'emploi.`, r`WS ne décrit pas une envie de travailler (ce n'est pas une offre de travail) : elle donne le salaire nécessaire pour motiver.`] },
+    { id: 'wsv2', notion: 'ws', visuel: QV.wsHaut, enonce: r`WS passe de la courbe en pointillé à la courbe pleine. Quelle cause du cours peut expliquer ce déplacement ?`,
+      choix: [r`des allocations chômage plus généreuses, qui élèvent le salaire de réservation`, r`une hausse de l'emploi`, r`une hausse de la productivité du travail`], bonne: 0,
+      pourquoi: [r`À emploi égal, il faut payer plus pour motiver : WS se déplace vers le haut.`, r`Une hausse de l'emploi est un déplacement <b>le long</b> de WS, pas un déplacement de la courbe.`, r`La productivité déplace PS, pas WS.`] },
+    { id: 'wsv3', notion: 'ws', visuel: QV.wsHaut, enonce: r`Après ce déplacement de WS, PS restant inchangée, que deviennent l'emploi et le salaire réel d'équilibre ?`,
+      choix: [r`l'emploi baisse et le salaire réel reste le même`, r`l'emploi et le salaire réel augmentent`, r`le salaire réel augmente et l'emploi ne change pas`], bonne: 0,
+      pourquoi: [r`Le nouvel équilibre A' est sur la même droite PS, plus à gauche : moins d'emploi, plus de chômage, même salaire réel.`, r`WS plus haute coupe PS plus à gauche : l'emploi baisse.`, r`PS est horizontale : tant qu'elle ne bouge pas, le salaire réel d'équilibre ne change pas.`] },
+    { id: 'wsv4', notion: 'ws', visuel: QV.nonEsquive, enonce: r`Sur ce graphique, l'écart entre le salaire de réserve et le salaire de non-esquive se compose :`,
+      choix: [r`du coût de l'effort et de la rente`, r`du profit de l'entreprise`, r`des allocations chômage`], bonne: 0,
+      pourquoi: [r`Salaire de non-esquive = salaire de réserve + coût de l'effort (jusqu'au pointillé) + rente.`, r`Le profit est l'écart entre $\lambda$ et le salaire réel, sur le graphique du partage.`, r`Les allocations jouent sur le salaire de réserve lui-même, la droite du bas.`] },
+    { id: 'wsv5', notion: 'ws', visuel: QV.nonEsquive, enonce: r`Pourquoi ces droites montent-elles quand l'emploi dans l'entreprise augmente ?`,
+      choix: [r`pour employer plus de travailleurs, l'entreprise doit offrir davantage`, r`plus l'entreprise est grande, plus ses prix montent`, r`plus l'entreprise emploie de monde, plus chacun produit`], bonne: 0,
+      pourquoi: [r`Le salaire de réserve est le « salaire requis pour employer N travailleurs » : pour attirer davantage de candidats, il faut une offre plus élevée.`, r`Le graphique ne parle pas des prix : ce sont des salaires réels exigés par les travailleurs.`, r`La productivité est supposée constante dans le modèle.`] },
+    // PS
+    { id: 'psv1', notion: 'ps', visuel: QV.partage, enonce: r`Sur ce graphique, que représente l'écart vertical entre la droite $\lambda$ et la droite PS ?`,
+      choix: [r`le profit réel par travailleur, $\sigma\lambda$`, 'le salaire réel', 'le nombre de chômeurs'], bonne: 0,
+      pourquoi: [r`Ce que produit un travailleur ($\lambda$) se partage : le salaire réel de 0 à PS, le profit réel de PS à $\lambda$.`, r`Le salaire réel est la hauteur de PS, de 0 jusqu'à la droite.`, r`Les chômeurs se lisent sur l'axe horizontal, pas comme un écart vertical.`] },
+    { id: 'psv2', notion: 'ps', visuel: QV.partage, enonce: r`Sur ce graphique, $\lambda = 10$ et PS est à 6. Quelle part $\sigma$ de la production par travailleur va au profit ?`,
+      choix: ['0,4', '0,6', '4'], bonne: 0,
+      pourquoi: [r`$\sigma\lambda = 10 - 6 = 4$, donc $\sigma = 4 / 10 = 0{,}4$.`, r`0,6 est la part des salaires, $1 - \sigma = 6/10$.`, r`4 est le profit réel par travailleur $\sigma\lambda$, pas la part $\sigma$.`] },
+    { id: 'psv3', notion: 'ps', visuel: QV.psBas, enonce: r`PS descend de la droite en pointillé à la droite pleine. Quelle cause du cours peut l'expliquer ?`,
+      choix: [r`une concurrence moins intense, qui permet un markup plus élevé`, r`une hausse de la productivité du travail`, r`des allocations chômage plus généreuses`], bonne: 0,
+      pourquoi: [r`Moins de concurrence : demande moins élastique, markup plus élevé, prix plus hauts, donc un salaire réel plus bas.`, r`Une hausse de la productivité ferait <b>monter</b> PS.`, r`Les allocations déplacent WS, pas PS.`] },
+    { id: 'psv4', notion: 'ps', visuel: QV.psBas, enonce: r`Après cette baisse de PS, le nouvel équilibre A' est :`,
+      choix: [r`plus bas et plus à gauche sur WS : salaire réel plus bas, chômage plus élevé`, r`plus à droite : plus d'emploi`, r`au même endroit, car WS ne bouge pas`], bonne: 0,
+      pourquoi: [r`La droite PS plus basse coupe WS plus à gauche : moins d'emploi et un salaire réel plus bas.`, r`C'est l'effet d'une hausse de PS.`, r`L'équilibre est l'intersection des deux courbes : si l'une bouge, il bouge.`] },
+    // Bilan : ce qui déplace l'équilibre
+    { id: 'gev1', notion: 'general', visuel: QV.psHaut, enonce: r`PS monte de la droite en pointillé à la droite pleine, après une hausse de la productivité du travail. Que deviennent l'équilibre et le chômage ?`,
+      choix: [r`salaire réel et emploi plus élevés, chômage plus faible`, r`salaire réel plus élevé mais emploi plus faible`, r`rien : WS n'a pas bougé, donc l'équilibre non plus`], bonne: 0,
+      pourquoi: [r`A' est plus haut et plus à droite sur WS : plus de production à partager, un salaire réel plus élevé, plus d'emploi.`, r`En montant le long de WS, on va vers la droite : l'emploi augmente.`, r`L'équilibre est l'intersection de WS et de PS : si PS bouge, il bouge.`] },
+    { id: 'gev2', notion: 'general', visuel: QV.ocde, enonce: r`Selon le modèle WS-PS, qu'est-ce qui peut expliquer que l'Espagne ait eu, en moyenne sur dix ans, bien plus de chômage que la Norvège ?`,
+      choix: [r`des courbes WS et PS placées différemment (salaire de réservation, concurrence, productivité), donc un chômage d'équilibre différent`, r`l'Espagne utilise de moins bonnes technologies`, r`l'Espagne est restée dix ans au point B, avec un emploi trop élevé`], bonne: 0,
+      pourquoi: [r`Le cours dit que les niveaux d'équilibre sont ceux qu'on observe en moyenne sur des périodes prolongées ; ils dépendent de la position de WS et de PS dans chaque pays.`, r`La question de départ suppose justement les mêmes marchés mondiaux et les mêmes technologies.`, r`Au point B, l'emploi est trop élevé, donc le chômage trop faible, et l'économie revient vers A. C'est l'inverse de l'Espagne.`] },
+    // Équilibre et chômage involontaire
+    { id: 'eqv1', notion: 'equilibre', visuel: QV.involontaire, enonce: r`Sur ce graphique, où lit-on le chômage involontaire ?`,
+      choix: [r`entre l'emploi de A et celui de V`, r`entre l'origine et l'emploi de A`, r`entre l'emploi de V et la force de travail`], bonne: 0,
+      pourquoi: [r`Ces personnes ont un salaire de réserve inférieur au salaire d'équilibre : elles voudraient travailler à ce salaire, mais il n'y a pas d'emploi pour elles.`, r`De l'origine à $N_A$, ce sont les employés.`, r`Au-delà de V, le salaire de réserve dépasse le salaire d'équilibre : ce chômage est volontaire.`] },
+    { id: 'eqv2', notion: 'equilibre', visuel: QV.modele, enonce: r`La force de travail compte 100 personnes. D'après le graphique, le taux de chômage à l'équilibre A vaut environ :`,
+      choix: ['10 %', '90 %', '6 %'], bonne: 0,
+      pourquoi: [r`A est à $N = 90$ (à mi-chemin entre 80 et 100) : 10 chômeurs sur une force de travail de 100.`, r`90 % est la part de la force de travail qui a un emploi.`, r`6 est le salaire réel d'équilibre, lu sur l'axe vertical.`] },
+    { id: 'eqv3', notion: 'equilibre', visuel: QV.modele, enonce: r`Pourquoi un chômeur ne peut-il pas obtenir un emploi en proposant de travailler pour moins que le salaire réel de A ?`,
+      choix: [r`un salaire sous la courbe WS ne suffit pas à motiver : l'entreprise n'a pas intérêt à l'embaucher`, r`la loi interdit de payer moins`, r`il n'y a plus de production à partager`], bonne: 0,
+      pourquoi: [r`À ce salaire, l'employé esquiverait l'effort : l'entreprise y perdrait.`, r`Le modèle ne fait intervenir aucun salaire minimum légal.`, r`La production par travailleur $\lambda$ ne dépend pas de l'emploi : le problème est la motivation, pas la production.`] },
+    { id: 'eqv4', notion: 'equilibre', visuel: QV.involontaire, enonce: r`Sur ce graphique, les chômeurs situés entre V et la force de travail sont :`,
+      choix: [r`volontaires : leur salaire de réserve dépasse le salaire d'équilibre`, 'involontaires', 'des inactifs'], bonne: 0,
+      pourquoi: [r`À droite de V, la courbe du salaire de réserve est au-dessus de PS : à ce salaire, ces personnes préfèrent ne pas prendre l'emploi.`, r`Le chômage involontaire est entre A et V.`, r`Les inactifs sont hors de la force de travail ; ces personnes en font partie.`] },
+    // Hors de l'équilibre
+    { id: 'dev1', notion: 'desequilibre', visuel: QV.pointB, enonce: r`Le point B est sur WS, à droite de A. Que se passe-t-il ensuite selon le modèle ?`,
+      choix: [r`les entreprises augmentent leurs prix : le salaire réel baisse et l'emploi recule vers A`, r`les entreprises baissent leurs prix et embauchent davantage`, r`rien : B est un équilibre`], bonne: 0,
+      pourquoi: [r`En B, le salaire réel exigé par WS est au-dessus de PS : le markup est trop bas, les entreprises montent leurs prix.`, r`C'est la réaction au point C, sous PS.`, r`B n'est pas sur PS : à ce salaire réel, le prix ne maximise pas le profit.`] },
+    { id: 'dev2', notion: 'desequilibre', visuel: QV.pointC, enonce: r`Le point C est sur WS, à gauche de A. Dans quel sens l'économie se déplace-t-elle ?`,
+      choix: [r`vers le haut et vers la droite, jusqu'à A`, r`vers le bas et vers la gauche`, r`elle reste en C`], bonne: 0,
+      pourquoi: [r`En C, le markup est trop élevé : les entreprises baissent leurs prix, le salaire réel remonte, ventes et emploi augmentent.`, r`C'est le chemin de B vers A.`, r`C n'est pas sur PS : les entreprises y vendent trop peu, elles ont intérêt à baisser leurs prix.`] },
+    { id: 'dev3', notion: 'desequilibre', visuel: QV.pointB, enonce: r`Le retour de B vers A est :`,
+      choix: [r`un déplacement le long de WS, sans que les courbes bougent`, r`un déplacement de WS vers le bas`, r`un déplacement de PS vers le haut`], bonne: 0,
+      pourquoi: [r`L'économie glisse sur WS ; seule la position du point change.`, r`WS ne bouge que si le salaire nécessaire pour motiver change à emploi donné (allocations, surveillance…).`, r`PS ne bouge que si la productivité ou le markup changent.`] },
+    { id: 'dev4', notion: 'desequilibre', visuel: QV.pointB, enonce: r`En B, le salaire réel exigé par WS est au-dessus de PS. Pour les entreprises, cela veut dire :`,
+      choix: [r`que leur markup est trop bas : elles ne font pas la marge qui maximise leur profit`, r`que leur markup est trop élevé`, r`que leurs employés esquivent l'effort`], bonne: 0,
+      pourquoi: [r`Un salaire réel plus haut que celui de PS laisse trop peu de marge : les entreprises vont monter leurs prix.`, r`C'est la situation de C, sous PS.`, r`En B, le salaire est sur WS : il suffit à motiver.`] },
+
+    /* ---------- Analyses de graphiques (questions ouvertes, style partiel) ---------- */
+    { id: 'mevo1', notion: 'mesure', ouverte: true, visuel: QV.ocde, enonce: r`Décrivez ce graphique. Que révèle-t-il, et quelle question pose-t-il à l'économiste ?`,
+      modele: r`Le graphique place quinze pays riches selon leur taux de chômage moyen (en abscisse) et la croissance annuelle moyenne de leur salaire réel (en ordonnée), sur 2010-2019. Les écarts sont considérables : le chômage va d'environ 3,5 % au Japon à plus de 20 % en Espagne ; la croissance du salaire réel d'environ 2 % par an en Suède à des valeurs négatives en Espagne et au Royaume-Uni. On trouve des pays dans les quatre quadrants : la Norvège et l'Allemagne combinent peu de chômage et des salaires en hausse, l'Espagne cumule chômage élevé et salaires en baisse. Question posée : pourquoi des pays riches, dont les entreprises opèrent sur les mêmes marchés mondiaux avec les mêmes technologies, ont-ils des résultats si différents ? Le modèle WS-PS y répond : le chômage d'équilibre dépend de la position des courbes de fixation des salaires et des prix, propre à chaque pays.`,
+      attendu: [r`Ce que mesurent les axes : chômage moyen et croissance annuelle moyenne du salaire réel, 2010-2019.`, r`Constat chiffré : de 3,5 % à plus de 20 % de chômage ; des pays dans les quatre quadrants, avec des exemples.`, r`La question de l'unité : mêmes marchés et mêmes technologies, résultats différents.`, r`Piste : la position de WS et de PS, donc le chômage d'équilibre, diffère d'un pays à l'autre.`] },
+    { id: 'srvo1', notion: 'salreel', ouverte: true, visuel: QV.us, enonce: r`Décrivez l'évolution des trois indices aux États-Unis de 2010 à 2022. Expliquez pourquoi le salaire réel baisse après 2020 alors que le salaire nominal monte, et quelles en sont les conséquences pour les ménages.`,
+      modele: r`Base 100 en 2010. De 2010 à 2014, l'IPC (vers 108) monte plus vite que le salaire nominal (vers 106) : l'indice de salaire réel passe sous 100, vers 97,5. À partir de 2015, le salaire nominal dépasse l'IPC et le salaire réel monte jusqu'à environ 111 en 2020. En 2021-2022, l'IPC accélère (environ 134 en 2022) : le salaire nominal monte encore (environ 142), mais moins vite, et le salaire réel recule vers 106. L'indice de salaire réel est le rapport du salaire nominal à l'IPC, fois 100 ($142 / 134 \times 100 \approx 106$) : il baisse dès que les prix progressent plus vite que les salaires. Conséquence : le pouvoir d'achat des ménages diminue ; chaque salaire achète moins de biens et de services, même si la fiche de paie augmente. Il reste toutefois au-dessus de son niveau de 2010.`,
+      attendu: [r`Les trois phases chiffrées : sous 100 jusqu'en 2014, maximum vers 111 en 2020, recul vers 106 en 2022.`, r`Mécanisme : indice réel = nominal / IPC × 100 ; il baisse quand les prix vont plus vite que les salaires.`, r`Calcul de vérification pour 2022 : environ 106.`, r`Conséquence : baisse du pouvoir d'achat malgré la hausse du salaire nominal.`] },
+    { id: 'wsvo1', notion: 'ws', ouverte: true, visuel: QV.wsHaut, enonce: r`Le gouvernement augmente les allocations chômage. À l'aide du graphique, expliquez le déplacement de la courbe et ses conséquences sur l'équilibre du marché du travail.`,
+      modele: r`La courbe WS passe de la position en pointillé à la courbe pleine, plus haute ; PS ne bouge pas. Des allocations plus généreuses augmentent la valeur de la meilleure alternative du travailleur, le chômage : son salaire de réservation monte. Pour qu'il ait encore quelque chose à perdre s'il est licencié (une rente), les RH doivent payer plus à chaque niveau d'emploi : WS se déplace vers le haut. Le nouvel équilibre A' est sur la même droite PS, mais plus à gauche. Le salaire réel d'équilibre ne change pas, car PS est horizontale et ne dépend que de la productivité et du markup ; l'emploi baisse et le chômage d'équilibre augmente.`,
+      attendu: [r`Constat : WS se déplace vers le haut, PS est inchangée.`, r`Mécanisme : salaire de réservation plus élevé, il faut payer plus pour motiver à chaque niveau d'emploi.`, r`Nouvel équilibre plus à gauche : <b>plus de chômage</b>.`, r`Salaire réel d'équilibre <b>inchangé</b>, car PS est horizontale.`] },
+    { id: 'eqvo1', notion: 'equilibre', ouverte: true, visuel: QV.involontaire, enonce: r`Expliquez, à l'aide du graphique, pourquoi il existe du chômage involontaire à l'équilibre du modèle WS-PS.`,
+      modele: r`À l'équilibre A, intersection de WS et de PS, l'emploi $N_A$ est inférieur à la force de travail. Entre $N_A$ et $N_V$, là où la courbe du salaire de réserve atteint PS, se trouvent des chômeurs dont le salaire de réserve est inférieur au salaire d'équilibre : ils voudraient travailler à ce salaire. S'il n'y avait pas de chômage, perdre son emploi ne coûterait rien, puisqu'on en retrouverait un immédiatement au même salaire ; les employés n'auraient aucune raison de faire des efforts, et il n'y aurait ni production ni profit. Les entreprises fixent donc le salaire au-dessus du salaire de réservation, ce qui suppose un certain chômage. Un chômeur ne peut pas se faire embaucher en proposant un salaire plus bas, qui serait sous WS et ne motiverait pas. Le chômage entre $N_A$ et $N_V$ est involontaire ; au-delà de $N_V$, il est volontaire.`,
+      attendu: [r`Lecture : A à l'intersection de WS et PS ; chômage involontaire entre $N_A$ et $N_V$, volontaire au-delà.`, r`Sans chômage, perdre son emploi ne coûte rien : plus d'effort, plus de production ni de profit.`, r`Le salaire est donc fixé au-dessus du salaire de réservation.`, r`Un salaire plus bas serait sous WS : il ne motiverait pas, d'où pas d'embauche.`] },
+    { id: 'devo1', notion: 'desequilibre', ouverte: true, visuel: QV.pointB, enonce: r`L'économie se trouve au point B. Décrivez cette situation et expliquez comment elle évolue.`,
+      modele: r`En B, sur la courbe WS à droite de A, l'emploi $N_B$ dépasse l'emploi d'équilibre $N_A$ : le chômage est faible. Pour motiver les employés malgré ce faible chômage, les RH doivent payer le salaire réel $w_B$, lu sur WS, supérieur à celui de PS. Un salaire réel au-dessus de PS signifie que le markup est trop bas : les entreprises ne font pas la marge qui maximise leur profit. Le marketing augmente donc les prix ; le salaire réel $W/P$ baisse et les ventes reculent. Moins de ventes, donc moins de production et moins d'emploi : l'économie glisse le long de WS, vers le bas et vers la gauche, jusqu'à A. B n'est pas durable, et le retour se fait sans que les courbes bougent.`,
+      attendu: [r`Constat : emploi trop élevé, salaire réel exigé par WS au-dessus de PS.`, r`Mécanisme : markup trop bas, les entreprises augmentent leurs prix.`, r`Conséquence : salaire réel et ventes en baisse, emploi qui recule.`, r`Retour vers A le long de WS (vers le bas et la gauche), sans déplacement des courbes.`] },
+    { id: 'gevo1', notion: 'general', ouverte: true, visuel: QV.psBas, enonce: r`Les entreprises d'un pays font face à une concurrence moins intense. À l'aide du graphique, expliquez les conséquences sur le salaire réel et sur le chômage d'équilibre.`,
+      modele: r`La droite PS passe de la position en pointillé à une position plus basse ; WS ne bouge pas. Avec moins de concurrence, la demande adressée à chaque entreprise est moins élastique, et le markup optimal, égal à $1/\text{PED}$, augmente. Les prix montent par rapport aux salaires nominaux : la part des profits $\sigma$ augmente et le salaire réel compatible avec les prix, $(1-\sigma)\lambda$, baisse. Le nouvel équilibre A' se situe plus bas et plus à gauche sur WS : le salaire réel d'équilibre baisse, l'emploi recule et le chômage d'équilibre augmente. Une politique qui renforce la concurrence aurait l'effet inverse.`,
+      attendu: [r`Constat : PS se déplace vers le bas, WS inchangée.`, r`Mécanisme : demande moins élastique, markup $1/\text{PED}$ plus élevé, $\sigma$ plus grand.`, r`Salaire réel $(1-\sigma)\lambda$ plus bas.`, r`Nouvel équilibre plus bas et plus à gauche : <b>chômage d'équilibre plus élevé</b>.`] },
   ],
 };

@@ -1,13 +1,153 @@
 // Unité 1 : la révolution capitaliste (séances 1 et 2).
 // Sources : diapositives « Unité 1 » (33 diapositives) et manuel CORE, L'Économie 1.0, unité 1.
 // Vocabulaire du prof conservé (PIB par tête, biens capitaux, charnière, planification centralisée).
-import { fr, nb, tirer } from '../../outils.js';
+import { fr, nb, tirer, serie } from '../../outils.js';
 const r = String.raw;
 
 // Un pays imaginaire qui part de 1 000 dollars par tête et croît à g % par an (illustration, pas des données).
 const niveau = (x, p) => 1000 * Math.pow(1 + p.g / 100, x);
 const doublements = (x, p) => x * Math.log2(1 + p.g / 100);
 const reglageTaux = [{ id: 'g', nom: 'taux de croissance par an', min: 0, max: 3, pas: .5, val: 2, unite: ' %' }];
+
+/* ---------- Figures du cours, redessinées ----------
+   Valeurs arrondies relevées à l'œil sur les diapositives (figures de CORE L'Économie 1.0, unité 1) : l'ordre de grandeur
+   et les dates des ruptures sont sûrs, pas le chiffre exact. Les points relèvent les tournants ; entre deux, la ligne est droite.
+   Le site n'a pas d'axe logarithmique : une échelle de rapport est tracée en « nombre de doublements » ou en « puissance de 10 ». */
+const an = x => String(Math.round(x));
+const pied = (titre, source) => `<small>${titre}. ${source}.</small>`;
+const depuis = (debut, f) => x => (x < debut - 1e-9 ? NaN : f(x)); // pas de données avant cette date
+const jusque = (fin, f) => x => (x > fin + 1e-9 ? NaN : f(x));
+const rond = v => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; }; // deux chiffres significatifs
+const dollars = v => `${nb(rond(v), 0)} dollars`;
+const signe = v => (v < -.004 ? '−' : v > .004 ? '+' : '') + nb(Math.abs(v), 2);
+
+// Figure 1.1 : PIB par tête en dollars de 1990 (PPA), relevé sur la figure en échelle de rapport (diapositive « Taux de croissance du PIB »)
+// et recoupé avec la figure en échelle ordinaire (diapositive « Contexte pour cette unité ») pour les valeurs de 2015.
+const PIB = {
+  gb: serie([[1000, 760], [1270, 680], [1300, 750], [1350, 790], [1400, 1100], [1450, 1070], [1550, 1110], [1650, 1070], [1700, 1600], [1770, 1750], [1800, 1950], [1836, 2450], [1850, 2500],
+    [1870, 3300], [1890, 4400], [1913, 5400], [1930, 5400], [1943, 7800], [1950, 6800], [1960, 8100], [1973, 11800], [1990, 16500], [2006, 24800], [2015, 26000]]),
+  japon: serie([[1000, 500], [1500, 520], [1560, 560], [1650, 570], [1700, 630], [1750, 600], [1800, 640], [1850, 700], [1870, 790], [1890, 1200], [1913, 1500], [1933, 2000], [1941, 2900],
+    [1945, 1300], [1950, 1920], [1955, 2770], [1960, 3990], [1965, 5930], [1970, 9710], [1973, 11430], [1990, 19700], [2000, 21300], [2015, 23000]]),
+  italie: serie([[1000, 1400], [1300, 1600], [1350, 1500], [1400, 1750], [1500, 1550], [1600, 1400], [1700, 1500], [1750, 1550], [1800, 1400], [1836, 1600], [1850, 1450], [1870, 1500],
+    [1890, 1650], [1917, 2400], [1937, 2850], [1945, 1550], [1953, 3150], [1965, 6200], [1973, 9400], [1990, 14200], [2006, 20200], [2015, 17800]]),
+  chine: serie([[1000, 1400], [1020, 1500], [1120, 1100], [1400, 980], [1490, 1150], [1550, 1000], [1600, 1000], [1650, 900], [1700, 850], [1750, 700], [1800, 620], [1850, 600], [1870, 530],
+    [1890, 540], [1933, 570], [1950, 450], [1958, 690], [1962, 550], [1966, 750], [1968, 680], [1973, 840], [1978, 980], [1985, 1520], [1990, 1870], [1998, 3100],
+    [2006, 6050], [2010, 8030], [2015, 11400]]),
+  inde: depuis(1600, serie([[1600, 690], [1700, 640], [1750, 580], [1800, 570], [1850, 540], [1870, 540], [1890, 630], [1913, 720], [1933, 700], [1949, 630], [1965, 820], [1973, 930],
+    [1982, 1050], [1990, 1300], [1998, 1650], [2006, 2450], [2015, 4300]])),
+};
+const PAYS = [['gb', 'Grande-Bretagne'], ['japon', 'Japon'], ['italie', 'Italie'], ['chine', 'Chine'], ['inde', 'Inde']];
+const SRC_PIB = "D'après CORE L'Économie, figures 1.1a et 1.1b ; données : Maddison Project (Bolt et van Zanden, 2013), valeurs arrondies relevées sur la figure";
+const valeursPIB = t => PAYS.filter(([k]) => Number.isFinite(PIB[k](t))).map(([k, nom]) => `${nom} ${dollars(PIB[k](t))}`).join(', ');
+const pibOrdinaire = (plus = {}) => ({
+  type: 'courbe', titre: 'PIB par tête dans cinq pays, 1000-2015', x: [1000, 2015], y: [0, 30], etiX: an, axes: ['', 'PIB par tête (milliers de dollars de 1990)'],
+  courbes: PAYS.map(([k, nom]) => ({ f: t => PIB[k](t) / 1000, nom, nomEn: 1 })),
+  lecture: () => pied('Figure 1.1a. PIB par tête dans cinq pays, 1000-2015, échelle ordinaire, en milliers de dollars de 1990', SRC_PIB),
+  ...plus,
+});
+// Échelle de rapport : on trace log2(PIB / 250). 0 = 250 dollars, 1 = 500, 2 = 1 000, 3 = 2 000… 7 = 32 000 (les graduations de la diapositive).
+const pibRapport = (plus = {}) => ({
+  type: 'courbe', titre: 'PIB par tête dans cinq pays, échelle de rapport', x: [1000, 2015], y: [0, 7], etiX: an, axes: ['', 'doublements depuis 250 dollars'],
+  courbes: PAYS.map(([k, nom], i) => ({ f: t => Math.log2(PIB[k](t) / 250), nom, nomEn: [1, .88, .9, 1, 1][i] })),
+  lecture: () => pied('Figure 1.1b. PIB par tête dans cinq pays, 1000-2015, échelle de rapport : 0 = 250 dollars, 1 = 500, 2 = 1 000, 3 = 2 000, 4 = 4 000, 5 = 8 000, 6 = 16 000, 7 = 32 000', SRC_PIB),
+  ...plus,
+});
+
+// Figure 1.3 : lumens-heures obtenus par heure de travail (Nordhaus) ; on trace la puissance de 10.
+// x = années écoulées depuis il y a 100 000 ans (l'axe des ordonnées reste ainsi à gauche) ; la graduation affiche « il y a … ans ».
+const LUMIERE = [[0, 17, 'feu de camp'], [60000, 20, 'lampe à huile'], [96250, 24], [99800, 160], [99992, 8500000]];
+const LUMIERE_ZOOM = [[1800, 160], [1846, 180], [1855, 290], [1876, 2900], [1896, 11000], [1920, 78000], [1941, 172000], [1990, 1740000], [1992, 8500000]];
+const SRC_LUM = "D'après CORE L'Économie, figure 1.3 ; données : Nordhaus (1998), valeurs arrondies relevées sur la figure";
+const lumiere = (plus = {}) => ({
+  type: 'courbe', titre: 'Lumière produite par heure de travail', x: [0, 100000], y: [0, 7.5], etiX: x => nb(100000 - x, 0), axes: ['il y a … ans', 'lm-h par heure (puissance de 10)'],
+  courbes: [{ f: serie(LUMIERE.map(([x, v]) => [x, Math.log10(v)])) }],
+  nuages: [{ pts: LUMIERE.map(([x, v, e]) => (e ? [x, Math.log10(v), e] : [x, Math.log10(v)])) }],
+  lecture: () => pied('Figure 1.3. Lumens-heures de lumière par heure de travail, il y a 100 000 ans à aujourd\'hui. Échelle de rapport : 1 = 10 lm-h, 2 = 100, 3 = 1 000… 7 = 10 millions', SRC_LUM),
+  ...plus,
+});
+const lumiereZoom = (plus = {}) => ({
+  type: 'courbe', titre: 'Lumière par heure de travail, 1800-1992', x: [1800, 2000], y: [2, 7.5], etiX: an, axes: ['', 'lm-h par heure (puissance de 10)'],
+  courbes: [{ f: jusque(1992, serie(LUMIERE_ZOOM.map(([x, v]) => [x, Math.log10(v)]))) }],
+  nuages: [{ pts: LUMIERE_ZOOM.map(([x, v]) => [x, Math.log10(v)]) }],
+  lecture: () => pied('Figure 1.3, médaillon. Lumens-heures par heure de travail, 1800-1992. Échelle de rapport : 2 = 100 lm-h, 3 = 1 000, 4 = 10 000… 7 = 10 millions', SRC_LUM),
+  ...plus,
+});
+
+// Figure 1.4 : vitesse de l'actualité en miles par heure (Gregory Clark). Les valeurs sont écrites sur la diapositive.
+const VITESSE = jusque(1867, serie( // 1867 : le dernier échantillon tracé doit tomber après la marche de 1865
+  [[1000, 1], [1805, 2.7], [1857, 3.7], [1860, 7], [1865, 12]], true));
+const SRC_NEWS = "D'après CORE L'Économie, figure 1.4 ; données : Gregory Clark (2007), A Farewell to Alms";
+const nouvelles = (plus = {}) => ({
+  type: 'courbe', titre: "Vitesse de l'actualité, 1000-1865", x: [1000, 1900], y: [0, 13], etiX: an, axes: ['', "miles par heure"],
+  courbes: [{ f: VITESSE }],
+  nuages: [{ pts: [[1500, 1, '1500'], [1805, 2.7], [1857, 3.7], [1860, 7], [1865, 12]] }],
+  lecture: () => pied("Figure 1.4. Vitesse de transmission de l'information, en miles par heure (mph), 1000-1865", SRC_NEWS),
+  ...plus,
+});
+
+// Figure 1.6b : écart de température de l'hémisphère Nord à la moyenne 1961-1990, en °C, courbe lissée relevée sur la diapositive.
+const TEMP = serie([[1000, 0], [1025, -.07], [1037, -.12], [1050, .03], [1069, -.12], [1077, -.06], [1093, -.1], [1110, -.4], [1130, -.18], [1150, -.38], [1174, -.15], [1189, -.34],
+  [1202, -.17], [1210, -.23], [1226, -.1], [1246, -.2], [1262, -.15], [1275, -.32], [1285, -.26], [1294, -.33], [1303, -.22], [1311, -.3], [1318, -.22], [1327, 0], [1345, -.5],
+  [1360, -.48], [1375, -.07], [1390, -.1], [1397, -.05], [1411, -.25], [1425, -.05], [1440, -.15], [1456, -.6], [1470, -.45], [1480, -.55], [1495, -.4], [1504, -.27], [1521, -.5],
+  [1535, -.42], [1550, -.38], [1570, -.5], [1590, -.42], [1610, -.5], [1645, -.3], [1652, -.48], [1660, -.23], [1675, -.42], [1690, -.55], [1698, -.64], [1720, -.48], [1748, -.35],
+  [1765, -.45], [1790, -.3], [1813, -.6], [1828, -.31], [1842, -.61], [1853, -.2], [1862, -.42], [1878, -.18], [1892, -.4], [1900, -.2], [1907, -.48], [1920, -.38], [1930, -.15],
+  [1940, .1], [1949, -.1], [1959, 0], [1972, -.16], [1982, .03], [1992, .2], [2006, .6]]);
+const SRC_TEMP = "D'après CORE L'Économie, figure 1.6b ; données : Mann et al. (2008), courbe lissée, valeurs arrondies relevées sur la figure";
+const temperatures = (plus = {}) => ({
+  type: 'courbe', titre: "Températures de l'hémisphère Nord, 1000-2006", x: [1000, 2006], y: [-.8, .7], etiX: an, axes: ['', 'écart en °C'],
+  courbes: [{ f: TEMP }],
+  lecture: () => pied("Figure 1.6b. Écart de la température de l'hémisphère Nord à sa moyenne de 1961-1990, en °C, 1000-2006", SRC_TEMP),
+  ...plus,
+});
+
+// Figure 1.10 : PIB par tête en dollars de 1990, 1950-1989, relevé sur la figure (échelle de rapport). On trace log2(PIB / 1 500).
+const ALL = {
+  ouest: serie([[1950, 4300], [1955, 6500], [1960, 8600], [1965, 10100], [1970, 12100], [1975, 13300], [1980, 15500], [1985, 17000], [1989, 18300]]),
+  japon: serie([[1950, 1900], [1955, 2800], [1960, 4000], [1965, 5800], [1970, 9900], [1975, 11500], [1980, 13800], [1985, 15700], [1989, 18300]]),
+  espagne: serie([[1950, 2200], [1955, 2750], [1960, 3100], [1965, 4900], [1970, 6500], [1975, 8500], [1980, 9200], [1985, 9900], [1989, 11600]]),
+  est: serie([[1950, 2800], [1955, 3400], [1960, 3900], [1965, 4500], [1970, 5300], [1975, 6300], [1980, 7200], [1985, 7900], [1989, 8500]]),
+};
+const NOMS_ALL = [['ouest', "Allemagne de l'Ouest"], ['japon', 'Japon'], ['espagne', 'Espagne'], ['est', "Allemagne de l'Est"]];
+const SRC_ALL = "D'après CORE L'Économie, figure 1.10 ; données : Maddison (2001), Conference Board (2015), valeurs arrondies relevées sur la figure";
+const allemagnes = (plus = {}) => ({
+  type: 'courbe', titre: 'Les deux Allemagnes, 1950-1989', x: [1950, 1989], y: [0, 4.6], etiX: an, axes: ['', 'doublements depuis 1 500 dollars'],
+  courbes: NOMS_ALL.map(([k, nom], i) => ({ f: t => Math.log2(ALL[k](t) / 1500), nom, nomEn: [.3, .62, .85, .85][i], nomDessous: i === 1 || i === 3 })),
+  lecture: () => pied('Figure 1.10. PIB par tête, 1950-1989, échelle de rapport : 0 = 1 500 dollars, 1 = 3 000, 2 = 6 000, 3 = 12 000, 4 = 24 000', SRC_ALL),
+  ...plus,
+});
+
+// Figure 1.11 : PIB par tête en dollars de 1990, 1928-2015, relevé sur la figure (échelle ordinaire). Brésil et Russie non tracés.
+const DIV = {
+  coree: serie([[1928, 700], [1940, 950], [1950, 850], [1953, 1100], [1960, 1200], [1970, 2200], [1975, 3100], [1980, 4200], [1985, 5300], [1990, 7600], [1995, 11200], [1997, 13400],
+    [1998, 12700], [2000, 14900], [2005, 17800], [2008, 20300], [2010, 21700], [2015, 24900]]),
+  argentine: serie([[1928, 4400], [1933, 3500], [1940, 4200], [1950, 5100], [1960, 5800], [1965, 6300], [1970, 7100], [1974, 8300], [1980, 8200], [1985, 7400], [1990, 6500], [1995, 8200],
+    [1998, 8900], [2002, 7100], [2008, 10000], [2011, 10900], [2015, 10700]]),
+  urss: jusque(2010, serie([[1928, 1350], [1940, 2200], [1946, 1900], [1950, 2800], [1960, 3900], [1970, 5600], [1975, 6100], [1980, 6400], [1985, 6700], [1989, 7100], [1991, 6500], [1995, 4300],
+    [1998, 3900], [2000, 4200], [2005, 5800], [2008, 7800], [2010, 7700]])),
+  botswana: depuis(1950, serie([[1950, 350], [1960, 400], [1970, 700], [1975, 1300], [1980, 1800], [1985, 2300], [1990, 3100], [1995, 3300], [2000, 3700], [2005, 4200], [2010, 4500], [2015, 5300]])),
+  nigeria: depuis(1950, serie([[1950, 750], [1960, 900], [1970, 1000], [1975, 1300], [1980, 1400], [1985, 900], [1990, 1100], [2000, 1150], [2005, 1600], [2010, 1800], [2015, 2100]])),
+};
+const NOMS_DIV = [['coree', 'Corée du Sud'], ['argentine', 'Argentine'], ['urss', 'ex-URSS'], ['botswana', 'Botswana'], ['nigeria', 'Nigéria']];
+const SRC_DIV = "D'après CORE L'Économie, figure 1.11 ; données : Maddison Project (Bolt et van Zanden, 2013), valeurs arrondies relevées sur la figure";
+const divergence = (plus = {}) => ({
+  type: 'courbe', titre: 'Croissances divergentes, 1928-2015', x: [1928, 2015], y: [0, 26], etiX: an, axes: ['', 'PIB par tête (milliers de dollars de 1990)'],
+  courbes: NOMS_DIV.map(([k, nom], i) => ({ f: t => DIV[k](t) / 1000, nom, nomEn: [1, .5, .5, 1, 1][i], nomDessous: i === 2 })),
+  lecture: () => pied('Figure 1.11. PIB par tête de pays à révolution capitaliste tardive, 1928-2015, échelle ordinaire, en milliers de dollars de 1990 (la série de l\'ex-URSS exclut la Russie après 1992)', SRC_DIV),
+  ...plus,
+});
+
+// Les mêmes figures, posées telles quelles dans les questions (pas de point à faire glisser : la lecture ne donne pas les valeurs).
+const Q = {
+  pibOrd: pibOrdinaire(), pibRap: pibRapport(), lumiere: lumiere(), lumZoom: lumiereZoom(), nouvelles: nouvelles(), temp: temperatures(),
+  allemagnes: allemagnes(), divergence: divergence(),
+  constant: { type: 'courbe', x: [0, 100], y: [0, 8000], axes: ['années', 'PIB par tête (dollars)'], courbes: [{ f: x => 1000 * 1.02 ** x, nom: '2 % par an' }],
+    lecture: () => '<small>Un pays imaginaire qui part de 1 000 dollars par tête et croît de 2 % par an, échelle ordinaire. Illustration, pas des données.</small>' },
+  parTete: { type: 'courbe', x: [5, 100], y: [0, 100], axes: ['population (millions)', 'PIB par tête (milliers)'], courbes: [{ f: x => 1000 / x, nom: 'PIB par tête', nomEn: .5 }],
+    lecture: () => '<small>PIB total fixé à 1 000 milliards. Illustration, pas des données.</small>' },
+  greta: prix => ({ type: 'courbe', x: [20, 50], y: [0, 1700], axes: ['blé gardé par Greta (tonnes)', 'pommes'],
+    courbes: [{ f: x => prix * (50 - x), nom: 'avec échange', nomEn: .3 }, { f: x => 1250 - 25 * x, nom: 'seule', pointille: true, nomEn: .3, nomDessous: true }],
+    lecture: () => `<small>Greta produit 50 tonnes de blé et vend ce qu'elle ne garde pas à ${prix} pommes la tonne (droite pleine), ou produit tout elle-même (pointillé). Exemple du manuel.</small>` }),
+};
 
 export default {
   id: 'capitalisme',
@@ -192,6 +332,13 @@ export default {
             { nom: 'La charnière : le décollage', detail: r`Le prof dit « charnière », le manuel dit « coude ». C'est le moment où la croissance soutenue démarre.` },
             { nom: 'La montée : croissance rapide et soutenue', detail: r`Chaque génération devient nettement plus riche que la précédente.` },
           ] } },
+        { titre: 'La figure 1.1a : cinq crosses de hockey',
+          texte: r`<p>C'est le graphique d'ouverture du prof. <b>Ce qu'il mesure :</b> le PIB par tête (le revenu moyen par habitant), en dollars de 1990, pour cinq pays, de l'an 1000 à 2015. L'axe vertical est une <b>échelle ordinaire</b> : l'axe est gradué en milliers de dollars et chaque graduation ajoute 5 000 dollars.</p>
+            <p><b>La tendance :</b> pendant sept siècles, les cinq courbes rampent sous 2 000 dollars. <b>La rupture :</b> la courbe britannique se redresse au 19e siècle, celles du Japon et de l'Italie au 20e siècle, celles de la Chine et de l'Inde à la toute fin. En 2015, la Grande-Bretagne dépasse 25 000 dollars ; l'Inde reste vers 4 000.</p>
+            <div class="regle">Lire une crosse : un long manche plat (pas de croissance soutenue), un coude (le décollage), puis une montée presque verticale. Des coudes à des dates différentes : c'est l'origine des écarts de revenu entre pays aujourd'hui.</div>
+            <p class="note">Fais glisser le point le long de la courbe britannique : la lecture donne les cinq pays à la même date. Valeurs arrondies relevées sur la figure.</p>`,
+          visuel: pibOrdinaire({ point: { x: 1900, min: 1000, max: 2015, pas: 5 },
+            lecture: ({ x }) => `${an(x)} : ${valeursPIB(x)}.` + pied('Figure 1.1a, échelle ordinaire', SRC_PIB) }) },
         { titre: 'Le taux de croissance',
           texte: r`<p class="idee">Le taux de croissance dit de combien une grandeur a changé, en proportion de sa valeur de départ.</p>
             <div class="regle">$$\text{taux de croissance} = \dfrac{\text{variation}}{\text{valeur initiale}} = \dfrac{\text{valeur finale} - \text{valeur initiale}}{\text{valeur initiale}}$$</div>
@@ -226,6 +373,15 @@ export default {
           visuel: { type: 'courbe', x: [0, 100], y: [0, 4.5], axes: ['années', 'nombre de doublements'],
             courbes: [{ f: doublements, nom: 'échelle de rapport' }], params: reglageTaux, point: { x: 50, pas: 5 },
             lecture: ({ x, y, p }) => r`Après $${fr(x, 0)}$ ans à $${fr(p.g, 1)}\,\%$ par an : $${fr(y, 1)}$ doublement(s), le revenu a été multiplié par $${fr(Math.pow(2, y), 1)}$.<small>Taux constant : une droite. Taux plus élevé : une droite plus pentue.</small>` } },
+        { titre: 'La figure 1.1b : les mêmes données en échelle de rapport',
+          texte: r`<p>La diapositive « Taux de croissance du PIB » reprend les cinq pays avec une <b>échelle de rapport</b> : chaque graduation double la valeur (250, 500, 1 000… 32 000 dollars).</p>
+            <p class="note">Ici l'axe compte les doublements depuis 250 dollars : 0 = 250, 1 = 500, 2 = 1 000, 3 = 2 000, 4 = 4 000, 5 = 8 000, 6 = 16 000, 7 = 32 000 dollars. Ce sont les mêmes courbes que sur la diapositive.</p>
+            <p class="note">Attention : sur la diapositive, les dates de l'axe horizontal sont mal placées. Les courbes s'y arrêtent face à « 1980 » environ, alors que les données vont jusqu'en 2015. Ici, chaque point est à sa vraie date. Au partiel, pour les dates de décollage, cite celles du cours : Grande-Bretagne vers 1650, Japon vers 1870, Chine et Inde dans la deuxième moitié du XXe siècle.</p>
+            <p><b>Ce qui devient lisible :</b> les bas niveaux. En l'an 1000, la Chine et l'Italie (vers 1 400 dollars) sont plus riches par tête que la Grande-Bretagne (vers 750 dollars). La Grande-Bretagne monte dès la fin du 17e siècle (le cours dit « vers 1650 »), bien avant les autres.</p>
+            <p><b>Ce qu'on lit maintenant : la pente, c'est le taux de croissance.</b> La pente britannique après 1800 est régulière et modérée. Celle du Japon de 1950 à 1973 est bien plus raide : un taux bien plus élevé. Celle de la Chine après 1980 aussi.</p>
+            <div class="piege"><b>Piège.</b> Sur l'échelle ordinaire, la courbe chinoise récente semble « exploser » plus que les autres. Sur l'échelle de rapport, on voit un taux élevé appliqué à un niveau encore bien plus bas que celui de la Grande-Bretagne. Le niveau se lit à la hauteur, le taux à la pente.</div>`,
+          visuel: pibRapport({ point: { x: 1900, min: 1000, max: 2015, pas: 5 },
+            lecture: ({ x }) => `${an(x)} : ${valeursPIB(x)}.` + pied('Figure 1.1b, échelle de rapport : 0 = 250 dollars, chaque graduation double', SRC_PIB) }) },
         { titre: 'Le décollage n\'a pas eu lieu partout en même temps',
           texte: r`<p>Sur l'échelle de rapport du prof, on voit la charnière de chaque pays.</p>
             <p>Dans certaines économies, les améliorations significatives des niveaux de vie n'ont pas eu lieu avant d'avoir obtenu l'indépendance de pays européens. Le PIB par tête de l'Inde a même chuté sous l'Empire colonial britannique. Dans les dernières années de cette domination, qui a pris fin en 1947, un enfant né en Inde avait une espérance de vie de 27 ans ; un demi-siècle plus tard, elle atteignait 65 ans.</p>
@@ -296,6 +452,20 @@ export default {
             { nom: 'Ampoule fluocompacte, 1992', detail: r`Environ 45 000 fois plus efficace que les éclairages d'il y a deux siècles.` },
             { nom: `Aujourd'hui`, detail: r`500 000 fois plus de lumière par heure de travail qu'autour du feu de camp.` },
           ] } },
+        { titre: 'Lire le graphique de la lumière',
+          texte: r`<p><b>Ce qu'il mesure :</b> les lumens-heures (lm-h) de lumière obtenus pour une heure de travail. En abscisse, le temps compté en années avant aujourd'hui, de 100 000 ans à 0. L'axe vertical est une <b>échelle de rapport</b> où chaque graduation multiplie par 10 : on trace la puissance de 10, donc 1 = 10 lm-h, 2 = 100, 3 = 1 000… 7 = 10 millions.</p>
+            <p><b>La tendance :</b> presque plate pendant près de 100 000 ans : 17 lm-h au feu de camp, 20 avec la lampe à huile il y a 40 000 ans, 24 à Babylone en 1750 av. J.-C. <b>La rupture :</b> après 1800, la courbe devient verticale, jusqu'à environ 8,5 millions de lm-h en 1992.</p>
+            <div class="regle">Une heure de travail donne aujourd'hui un demi-million de fois plus de lumière qu'autour du feu de camp ($17 \times 500\,000 = 8{,}5$ millions). C'est la productivité du travail qui décolle, grâce au progrès technologique : encore une crosse de hockey.</div>
+            <p class="note">Les points de 1800 et de 1992 sont si proches dans le temps qu'ils se confondent avec la verticale. L'écran suivant agrandit ces deux siècles.</p>`,
+          visuel: lumiere() },
+        { titre: 'Zoom sur 1800-1992',
+          texte: r`<p>La diapositive agrandit ces deux siècles dans un médaillon. Même échelle de rapport : chaque graduation multiplie par 10.</p>
+            <p><b>Lecture :</b> environ 160 lm-h en 1800, à peine plus en 1846. Puis la courbe grimpe : environ 3 000 en 1876, 78 000 en 1920, 1,7 million en 1990, 8,5 millions en 1992. Entre 1855 et 1920, elle gagne une graduation tous les 25 à 30 ans : la productivité est multipliée par 10 en une génération.</p>
+            <p>Le dernier bond, de 1990 à 1992, est celui de l'ampoule fluocompacte : environ 45 000 fois plus efficace que les éclairages d'il y a deux siècles.</p>
+            <div class="piege"><b>Piège.</b> Une droite qui monte sur une échelle de rapport ne veut pas dire une hausse « de même montant » chaque année : elle veut dire une hausse au même <b>taux</b>, donc des montants de plus en plus gros.</div>
+            <p class="note">Fais glisser le point pour lire une date.</p>`,
+          visuel: lumiereZoom({ point: { x: 1920, min: 1800, max: 1992, pas: 1 },
+            lecture: ({ x, y }) => `${an(x)} : environ ${nb(rond(10 ** y), 0)} lm-h par heure de travail.` + pied('Figure 1.3, médaillon, échelle de rapport', SRC_LUM) }) },
         { titre: 'Un monde connecté',
           texte: r`<p class="idee">Le progrès technique a aussi grandement amélioré la vitesse à laquelle circule l'information, rendant le monde plus connecté.</p>
             <p>Le graphique mesure la vitesse de l'actualité en miles par heure (mph) : on compare la date d'un événement et la date où il est connu ailleurs. Pendant des siècles, les nouvelles avancent à 1 mph. Tout s'accélère au 19e siècle.</p>`,
@@ -307,6 +477,13 @@ export default {
             { nom: '1860 : 7 mph', detail: r`La nouvelle de l'élection de Lincoln atteint la côte ouest des États-Unis depuis Washington.` },
             { nom: '1865 : 12 mph', detail: r`La nouvelle de l'assassinat de Lincoln traverse les États-Unis. Un an plus tard, un câble transatlantique relie New York et Londres en quelques minutes.` },
           ] } },
+        { titre: "Lire le graphique de la vitesse de l'actualité",
+          texte: r`<p><b>Ce qu'il mesure :</b> la vitesse à laquelle une nouvelle voyage, en miles par heure (mph), de l'an 1000 à 1865. Échelle ordinaire : chaque graduation ajoute 2 mph.</p>
+            <p><b>La tendance :</b> une ligne plate à 1 mph pendant huit siècles. En 1500, une nouvelle ne va pas plus vite qu'entre l'Égypte et l'Italie dans l'Antiquité. <b>La rupture :</b> des marches au 19e siècle : 2,7 mph en 1805, 3,7 en 1857, 7 en 1860, 12 en 1865.</p>
+            <div class="regle">La forme en marches dit que le progrès arrive par sauts, tous concentrés au 19e siècle. De 1805 à 1865, la vitesse est multipliée par plus de 4 ($12 \div 2{,}7 \approx 4{,}4$) ; en 1866, le câble transatlantique fait passer l'information en quelques minutes : la courbe sortirait du graphique.</div>
+            <p class="note">Fais glisser le point pour lire la vitesse à une date.</p>`,
+          visuel: nouvelles({ point: { x: 1805, min: 1000, max: 1865, pas: 1 },
+            lecture: ({ x, y }) => `${an(x)} : ${nb(y, 1)} mph.` + pied('Figure 1.4', SRC_NEWS) }) },
         { titre: 'À toi',
           question: { enonce: r`Au sens du cours, laquelle de ces situations est un progrès technologique ?`, choix: [r`produire autant de chaussures avec deux fois moins d'heures de travail`, r`embaucher deux fois plus d'ouvriers pour produire deux fois plus de chaussures`, r`vendre les mêmes chaussures deux fois plus cher`], bonne: 0,
             pourquoi: [r`Le progrès technologique réduit la quantité de ressources (ici le travail) nécessaire pour une production donnée.`,
@@ -340,9 +517,13 @@ export default {
             { nom: 'Impacts locaux', points: ['Pollution dans les villes (maladies respiratoires)', 'Déforestation', `Épuisement des nappes d'eau potable et des stocks de poissons`] },
           ] } },
         { titre: 'Ce que montre la courbe des températures',
-          texte: r`<p>Le graphique du prof donne l'écart de température de l'hémisphère Nord par rapport à la moyenne de 1961 à 1990, de l'an 1000 à 2006.</p>
-            <p>Pendant neuf siècles, la courbe oscille entre 0 et $-0{,}6$ °C environ. Au 20e siècle, elle remonte brutalement, jusqu'à environ $+0{,}6$ °C. Sa forme rappelle la crosse de hockey.</p>
-            <p class="note">Les petites variations d'une décennie à l'autre ont d'autres causes, comme les éruptions volcaniques : 1816 fut « l'année sans été ».</p>`,
+          texte: r`<p><b>Ce qu'il mesure :</b> l'écart de température de l'hémisphère Nord par rapport à la moyenne de 1961 à 1990, en °C, de l'an 1000 à 2006. Un 0 veut dire « comme la moyenne 1961-1990 », pas 0 °C ; $-0{,}4$ veut dire 0,4 °C de moins que cette moyenne.</p>
+            <p><b>La tendance :</b> pendant neuf siècles, la courbe oscille entre 0 et $-0{,}6$ °C environ, avec des creux vers 1460, vers 1700, vers 1815 et vers 1840. <b>La rupture :</b> au 20e siècle, elle remonte brutalement, jusqu'à environ $+0{,}6$ °C en 2006. Sa forme rappelle la crosse de hockey.</p>
+            <p class="note">Les petites variations d'une décennie à l'autre ont d'autres causes, comme les éruptions volcaniques : 1816 fut « l'année sans été ». Fais glisser le point ; valeurs arrondies relevées sur la courbe lissée de la diapositive.</p>`,
+          visuel: temperatures({ point: { x: 1900, min: 1000, max: 2006, pas: 1 },
+            lecture: ({ x, y }) => `${an(x)} : ${signe(y)} °C par rapport à la moyenne 1961-1990.` + pied('Figure 1.6b', SRC_TEMP) }) },
+        { titre: 'De la production au climat',
+          texte: r`<p>Ce qui fait remonter la courbe au 20e siècle : une chaîne de quatre maillons. Clique sur chacun.</p>`,
           visuel: { type: 'schema', forme: 'etapes', titre: 'De la production au climat', items: [
             { nom: 'On brûle des énergies fossiles', detail: r`Charbon, pétrole, gaz naturel : les technologies de la révolution industrielle en dépendent.` },
             { nom: 'Les émissions de CO2 explosent', detail: r`Elles augmentent de manière considérable depuis 1800.` },
@@ -583,6 +764,14 @@ export default {
             { nom: '1961 : le Mur de Berlin', detail: r`En 1958, le Parti communiste de l'Est prévoyait de dépasser l'Ouest en 1961. L'échec de cette prédiction est l'une des raisons de la construction du Mur.` },
             { nom: '1989 : la chute du Mur', detail: r`Le PIB par tête de l'Allemagne de l'Est est moitié moindre que celui de l'Allemagne de l'Ouest.` },
           ] } },
+        { titre: 'Lire le graphique des deux Allemagnes',
+          texte: r`<p><b>Ce qu'il mesure :</b> le PIB par tête de 1950 à 1989, en dollars de 1990, pour quatre pays. Échelle de rapport : ici 0 = 1 500 dollars, 1 = 3 000, 2 = 6 000, 3 = 12 000, 4 = 24 000. La <b>pente</b> se lit donc comme un taux de croissance.</p>
+            <p><b>Lecture :</b> en 1950, l'Ouest (environ 4 300 dollars) est devant l'Est (environ 2 800). Les deux croissent, l'Ouest plus vite. En 1989, l'Ouest atteint environ 18 000 dollars, l'Est environ 8 500 : moitié moins, soit une graduation d'écart.</p>
+            <p><b>Les deux pays témoins :</b> le Japon part plus bas que l'Est (environ 1 900 dollars), mais sa pente très forte lui fait rattraper l'Ouest en 1989. L'Espagne, partie vers 2 200 dollars, dépasse l'Est au milieu des années 1960.</p>
+            <div class="piege"><b>Piège.</b> L'Est n'a pas reculé : son PIB par tête a triplé. Le graphique montre un écart qui se creuse avec l'Ouest, pas une baisse. C'est l'écart, entre deux groupes semblables au départ, qui fait l'expérience naturelle.</div>
+            <p class="note">Fais glisser le point le long de la courbe de l'Ouest : la lecture donne les quatre pays.</p>`,
+          visuel: allemagnes({ point: { x: 1970, min: 1950, max: 1989, pas: 1 },
+            lecture: ({ x }) => `${an(x)} : ${NOMS_ALL.map(([k, nom]) => `${nom} ${dollars(ALL[k](x))}`).join(', ')}.` + pied('Figure 1.10, échelle de rapport', SRC_ALL) }) },
         { titre: 'Ce qu\'on peut conclure, et pas plus',
           texte: r`<div class="piege"><b>Piège.</b> Une seule expérience ne prouve pas une loi générale. Ne conclus pas « le capitalisme marche toujours ».</div>`,
           visuel: { type: 'schema', forme: 'colonnes', items: [
@@ -597,6 +786,14 @@ export default {
             { nom: 'Les conditions économiques', points: ['Entreprises, propriété privée et marchés peuvent ne pas être remplies', 'Propriété privée mal garantie : lois peu appliquées, expropriations', 'Marchés non concurrentiels', `Entreprises tenues par des proches du pouvoir plutôt que par les plus compétents`] },
             { nom: 'Les conditions politiques', points: ['Les institutions capitalistes sont régies par le gouvernement', 'Il établit et fait respecter les lois', 'Il fournit des services essentiels : infrastructure, éducation'] },
           ] } },
+        { titre: 'Lire le graphique des croissances divergentes',
+          texte: r`<p><b>Ce qu'il mesure :</b> le PIB par tête (le niveau de vie) de 1928 à 2015, en dollars de 1990, sur une échelle <b>ordinaire</b> : l'axe est gradué en milliers de dollars et chaque graduation ajoute 5 000 dollars.</p>
+            <p><b>Lecture :</b> en 1950, la Corée du Sud (environ 850 dollars) est au niveau du Nigéria (environ 750), loin derrière l'Argentine (environ 5 000). La Corée décolle dans les années 1970, dépasse l'Argentine à la fin des années 1980 et approche 25 000 dollars en 2015 : plus de dix fois le Nigéria (environ 2 000).</p>
+            <p>Le Botswana part encore plus bas que le Nigéria, mais monte régulièrement à partir de 1970 ; le Nigéria reste presque plat. L'ex-URSS croît jusqu'en 1989, chute dans les années 1990, puis remonte.</p>
+            <div class="regle">Toutes ces économies ont adopté le capitalisme, avec des résultats très différents : les conditions économiques et politiques comptent. Botswana (diamants) et Nigéria (pétrole) sont tous deux riches en ressources naturelles ; c'est la qualité de leurs institutions qui diffère (corruption, détournement de fonds publics).</div>
+            <p class="note">Le Brésil et la Russie, présents sur la diapositive, ne sont pas tracés ici pour garder le graphique lisible. La série de l'ex-URSS exclut la Russie après 1992. Fais glisser le point le long de la courbe de la Corée.</p>`,
+          visuel: divergence({ point: { x: 1990, min: 1928, max: 2015, pas: 1 },
+            lecture: ({ x }) => `${an(x)} : ${NOMS_DIV.filter(([k]) => Number.isFinite(DIV[k](x))).map(([k, nom]) => `${nom} ${dollars(DIV[k](x))}`).join(', ')}.` + pied('Figure 1.11, échelle ordinaire', SRC_DIV) }) },
         { titre: 'Capitalisme et système politique',
           texte: r`<div class="regle"><b>Système politique :</b> il détermine comment le gouvernement est sélectionné, et comment ces gouvernements prendront et mettront en œuvre des décisions.</div>
             <p>Le capitalisme coexiste avec de nombreux systèmes politiques. Les systèmes politiques et le rôle du gouvernement déterminent le type de société capitaliste.</p>
@@ -990,5 +1187,135 @@ export default {
     { id: 'eco2', notion: 'economie', ouverte: true, enonce: r`Résumez en quelques phrases l'unité 1 : quelles grandes tendances observe-t-on, et quels facteurs les expliquent ?`,
       modele: r`On observe deux grandes tendances : l'inégalité des revenus entre les régions du monde a augmenté significativement au fil du temps, et le PIB a connu une croissance en « crosse de hockey », avec des conséquences négatives sur l'environnement. Ces tendances sont liées au progrès technologique. L'adoption du capitalisme a été un autre facteur clé : le capitalisme combine la propriété privée, les marchés et les entreprises. L'échec de ces institutions peut expliquer la divergence de la croissance économique entre pays. Enfin, les systèmes politiques et le rôle du gouvernement déterminent aussi le type de société capitaliste.`,
       attendu: [r`Inégalité entre régions en hausse ; croissance en crosse de hockey et ses conséquences négatives.`, r`Lien avec le <b>progrès technologique</b>.`, r`Capitalisme = propriété privée + marchés + entreprises.`, r`L'échec des institutions explique la divergence ; rôle du politique et du gouvernement.`] },
+
+    /* ---------- Lire les graphiques du cours ---------- */
+    // La crosse de hockey (figures 1.1a et 1.1b)
+    { id: 'crv1', notion: 'crosse', visuel: Q.pibOrd, enonce: r`Ce graphique trace le PIB par tête de cinq pays de l'an 1000 à 2015, sur une échelle ordinaire. Que montre-t-il entre l'an 1000 et 1700 environ ?`,
+      choix: [r`des niveaux de vie bas et presque plats dans les cinq pays`, r`une croissance rapide et régulière en Grande-Bretagne`, r`des écarts entre pays plus grands qu'en 2015`], bonne: 0,
+      pourquoi: [r`Les cinq courbes rampent sous 2 000 dollars : c'est le « manche » de la crosse, sans croissance soutenue.`, r`Sur cette échelle, la courbe britannique ne se redresse nettement qu'au 19e siècle. Avant, elle reste à plat avec les autres.`, r`C'est l'inverse : les courbes sont serrées avant 1700 ; en 2015, elles vont d'environ 4 000 à plus de 25 000 dollars.`] },
+    { id: 'crv2', notion: 'crosse', visuel: Q.pibOrd, enonce: r`D'après le graphique, vers 2015, le PIB par tête de la Grande-Bretagne vaut environ :`,
+      choix: ['26 000 dollars', '17 500 dollars', '11 000 dollars'], bonne: 0,
+      pourquoi: [r`La courbe britannique, la plus haute (en bleu), finit juste au-dessus de la graduation 25 (en milliers de dollars).`, r`C'est la fin de la courbe de l'Italie, qui redescend après 2006. Vérifie le nom écrit au bout de chaque courbe.`, r`C'est la fin de la courbe de la Chine.`] },
+    { id: 'crv3', notion: 'crosse', visuel: Q.pibOrd, enonce: r`D'après le graphique, quels pays ont décollé le plus tard ?`,
+      choix: [r`la Chine et l'Inde`, r`le Japon et l'Italie`, r`la Grande-Bretagne`], bonne: 0,
+      pourquoi: [r`Leurs courbes ne se redressent qu'à la fin du 20e siècle : la charnière de la deuxième moitié du XXe siècle, comme le dit le cours.`, r`Leurs courbes montent dès la première moitié du 20e siècle et s'envolent après 1950 : bien avant la Chine et l'Inde.`, r`C'est le premier pays à avoir décollé.`] },
+    { id: 'crv4', notion: 'crosse', visuel: Q.pibOrd, enonce: r`Sur cette échelle ordinaire, la courbe de la Chine après 2000 est plus raide que celle de la Grande-Bretagne au 19e siècle. Quelle lecture est correcte ?`,
+      choix: [r`la Chine gagne plus de dollars par an, mais pour comparer des taux de croissance il faut une échelle de rapport`, r`la Chine est désormais plus riche par tête que la Grande-Bretagne`, r`une courbe plus raide sur une échelle ordinaire veut toujours dire un taux de croissance plus élevé`], bonne: 0,
+      pourquoi: [r`Sur une échelle ordinaire, la pente mesure des dollars gagnés par an. Le même taux appliqué à un niveau plus élevé donne une pente plus raide : seule l'échelle de rapport compare les taux.`, r`Le niveau se lit à la hauteur, pas à la pente : vers 2015, la Chine est vers 11 000 dollars, la Grande-Bretagne vers 26 000.`, r`Non : à taux constant, une courbe devient de plus en plus raide sur une échelle ordinaire. La pente y mélange le taux et le niveau de départ.`] },
+    { id: 'crv5', notion: 'crosse', visuel: Q.pibRap, enonce: r`Sur ce graphique en échelle de rapport, monter d'une graduation sur l'axe vertical veut dire que le PIB par tête :`,
+      choix: ['double', 'gagne 250 dollars', 'gagne 1 000 dollars'], bonne: 0,
+      pourquoi: [r`0 = 250 dollars, 1 = 500, 2 = 1 000, 3 = 2 000… : chaque graduation multiplie par 2.`, r`250 dollars est le point de départ de l'axe (le 0), pas l'écart entre deux graduations. De 3 à 4, on passe de 2 000 à 4 000 dollars.`, r`Ce n'est vrai qu'entre 2 et 3 (de 1 000 à 2 000 dollars). Plus haut, une graduation ajoute bien plus : de 16 000 à 32 000 entre 6 et 7.`] },
+    { id: 'crv6', notion: 'crosse', visuel: Q.pibRap, enonce: r`Entre 1950 et 1973, la courbe du Japon est presque une droite très pentue. Sur une échelle de rapport, cela signifie :`,
+      choix: [r`une croissance à un taux élevé et à peu près constant`, r`un PIB par tête qui gagne le même nombre de dollars chaque année`, r`une croissance qui ralentit d'année en année`], bonne: 0,
+      pourquoi: [r`Sur une échelle de rapport, une droite veut dire un taux constant, et plus elle est pentue, plus le taux est élevé. Le Japon passe d'environ 1 900 à plus de 11 000 dollars en 23 ans.`, r`Le même montant chaque année pèserait de moins en moins en pourcentage : sur une échelle de rapport, la courbe s'aplatirait.`, r`Un ralentissement donnerait une courbe qui s'aplatit, pas une droite.`] },
+    { id: 'crv7', notion: 'crosse', visuel: Q.pibRap, enonce: r`Sur ce graphique, la pente de la Grande-Bretagne entre 1850 et 1950 est moins forte que celle du Japon entre 1950 et 1973. On peut en déduire que :`,
+      choix: [r`le taux de croissance britannique était plus faible`, r`la Grande-Bretagne était moins riche que le Japon en 1950`, r`la Grande-Bretagne s'appauvrissait`], bonne: 0,
+      pourquoi: [r`Sur une échelle de rapport, la pente mesure le taux de croissance.`, r`C'est confondre pente et hauteur : en 1950, la courbe britannique (vers 6 800 dollars) est bien au-dessus de celle du Japon (vers 2 000).`, r`Sa courbe monte : elle s'enrichit, à un rythme plus modéré.`] },
+    { id: 'crv8', notion: 'crosse', visuel: Q.pibRap, enonce: r`D'après la figure, en l'an 1000 :`,
+      choix: [r`la Chine et l'Italie étaient plus riches par tête que la Grande-Bretagne`, r`la Grande-Bretagne était déjà le plus riche des cinq pays`, r`les cinq pays avaient exactement le même PIB par tête`], bonne: 0,
+      pourquoi: [r`La Chine et l'Italie partent vers 1 400 dollars (entre 2 et 3 sur l'axe), la Grande-Bretagne vers 750 (sous 2).`, r`Sa courbe part sous celles de la Chine et de l'Italie. Elle ne prend la tête qu'à la fin du 17e siècle.`, r`Le monde était « plat » au sens où les écarts étaient faibles par rapport à aujourd'hui, pas nuls : d'environ 500 (Japon) à 1 400 dollars.`] },
+    { id: 'crv9', notion: 'crosse', visuel: Q.constant, enonce: r`Ce pays imaginaire croît de 2 % chaque année. Pourquoi sa courbe se redresse-t-elle de plus en plus sur cette échelle ordinaire ?`,
+      choix: [r`le même pourcentage s'applique à un montant de plus en plus gros`, r`son taux de croissance augmente avec le temps`, r`la courbe est fausse : un taux constant donne une droite sur toutes les échelles`], bonne: 0,
+      pourquoi: [r`2 % de 1 000, c'est 20 dollars ; 2 % de 5 000, c'est 100 dollars. Les hausses en dollars grossissent, donc la pente aussi.`, r`Le taux reste 2 % par an. C'est le niveau qui grandit.`, r`Un taux constant ne donne une droite que sur une échelle de rapport.`] },
+    // Un monde inégal
+    { id: 'inv1', notion: 'inegalites', visuel: Q.pibOrd, enonce: r`Selon le cours, quel lien y a-t-il entre ce graphique et l'inégalité entre pays d'aujourd'hui ?`,
+      choix: [r`les pays ont décollé à des dates différentes : ceux qui ont décollé tôt sont devenus riches, d'où l'écart entre pays`, r`les pays les plus riches en l'an 1000 sont restés les plus riches`, r`aucun : ce graphique ne parle que de croissance`], bonne: 0,
+      pourquoi: [r`C'est le lien du cours : l'inégalité croissante entre pays s'explique par la crosse de hockey et ses charnières à des dates différentes.`, r`Faux : en l'an 1000, la Chine était parmi les plus riches ; elle a décollé parmi les derniers.`, r`Le cours relie explicitement l'inégalité croissante entre pays au schéma de crosse de hockey.`] },
+    { id: 'inv2', notion: 'inegalites', visuel: Q.pibOrd, enonce: r`En l'an 1000, le pays le plus riche de la figure a un PIB par tête d'environ 3 fois celui du plus pauvre. En 2015, ce rapport (Grande-Bretagne sur Inde) vaut environ :`,
+      choix: ['6', '3', '60'], bonne: 0,
+      pourquoi: [r`Environ 26 000 dollars contre 4 300 : $26\,000 \div 4\,300 \approx 6$. L'écart entre pays s'est creusé.`, r`Le rapport a doublé : environ 26 000 contre 4 300 dollars.`, r`Erreur d'ordre de grandeur : 26 000 divisé par 4 300 fait environ 6, pas 60.`] },
+    // La révolution technologique (figures 1.3 et 1.4)
+    { id: 'tev1', notion: 'technologie', visuel: Q.lumiere, enonce: r`Sur ce graphique, l'axe vertical est en puissances de 10 (1 = 10 lm-h, 2 = 100, 3 = 1 000…). Pendant combien de temps la lumière produite par heure de travail a-t-elle très peu progressé ?`,
+      choix: [r`pendant près de 100 000 ans, jusque vers 1800`, r`pendant 200 ans, de 1800 à aujourd'hui`, r`jamais : elle progresse régulièrement depuis 100 000 ans`], bonne: 0,
+      pourquoi: [r`De 17 lm-h au feu de camp à 24 à Babylone, puis environ 160 en 1800 : la courbe reste basse, puis se dresse à la verticale.`, r`C'est au contraire la période de la rupture : la lumière par heure de travail y est multipliée par des dizaines de milliers.`, r`Une progression régulière ferait une droite inclinée. On voit un long plat suivi d'une verticale.`] },
+    { id: 'tev2', notion: 'technologie', visuel: Q.lumZoom, enonce: r`D'après ce zoom (échelle de rapport : chaque graduation multiplie par 10), la lumière par heure de travail de 1992 vaut environ combien de fois celle de 1800 ?`,
+      choix: ['50 000 fois', '5 fois', '500 fois'], bonne: 0,
+      pourquoi: [r`D'environ 160 (juste au-dessus de 2) à 8,5 millions (près de 7) : presque cinq graduations, soit près de $10^5$. Exactement, $8\,500\,000 \div 160 \approx 53\,000$.`, r`5 est à peu près le nombre de graduations gagnées, pas le facteur : chaque graduation multiplie par 10.`, r`500, ce serait moins de trois graduations. La courbe en gagne presque cinq.`] },
+    { id: 'tev3', notion: 'technologie', visuel: Q.lumiere, enonce: r`Quel mécanisme du cours explique la montée presque verticale de cette courbe après 1800 ?`,
+      choix: [r`le progrès technologique, qui réduit le travail nécessaire pour produire la même lumière`, r`la croissance de la population, qui produit plus de lumière au total`, r`la hausse du prix de la lumière`], bonne: 0,
+      pourquoi: [r`L'axe mesure la lumière par <b>heure de travail</b> : c'est la productivité du travail, qui augmente avec le changement technologique.`, r`Plus d'habitants produisent plus de lumière au total, pas plus par heure de travail. Or c'est ce rapport que mesure l'axe.`, r`Le graphique ne mesure aucun prix ; un prix plus élevé ne change pas ce que produit une heure de travail.`] },
+    { id: 'tev4', notion: 'technologie', visuel: Q.nouvelles, enonce: r`D'après ce graphique, entre 1500 et 1800, la vitesse de l'actualité :`,
+      choix: [r`n'a pas progressé : environ 1 mile par heure`, r`a doublé`, r`a atteint 12 miles par heure`], bonne: 0,
+      pourquoi: [r`La ligne reste plate à 1 mph de l'an 1000 jusqu'au début du 19e siècle.`, r`Le premier saut, à 2,7 mph, n'arrive qu'en 1805.`, r`12 mph n'est atteint qu'en 1865, à la toute fin du graphique.`] },
+    { id: 'tev5', notion: 'technologie', visuel: Q.nouvelles, enonce: r`De 1805 à 1865, la vitesse de l'actualité passe de 2,7 à 12 miles par heure. Elle a été multipliée par environ :`,
+      choix: ['4,4', '9,3', '0,2'], bonne: 0,
+      pourquoi: [r`$12 \div 2{,}7 \approx 4{,}4$ : un facteur se calcule en divisant la valeur finale par la valeur initiale.`, r`9,3 est la différence $12 - 2{,}7$, en miles par heure. Un facteur se calcule par une division.`, r`Tu as divisé dans le mauvais sens : $2{,}7 \div 12 \approx 0{,}2$.`] },
+    { id: 'tev6', notion: 'technologie', visuel: Q.nouvelles, enonce: r`Laquelle de ces lectures du graphique est correcte ?`,
+      choix: [r`les progrès arrivent par sauts, tous concentrés au 19e siècle`, r`la vitesse augmente un peu à chaque siècle depuis l'an 1000`, r`la vitesse de 12 miles par heure est atteinte dès 1805`], bonne: 0,
+      pourquoi: [r`La courbe est plate pendant huit siècles, puis monte en marches : 1805, 1857, 1860, 1865.`, r`De l'an 1000 à 1800, la ligne ne bouge pas : 1 mph en 1500 comme dans l'Antiquité.`, r`En 1805, la vitesse est de 2,7 mph. 12 mph, c'est 1865.`] },
+    // Les conséquences environnementales (figure 1.6b)
+    { id: 'env1', notion: 'environnement', visuel: Q.temp, enonce: r`Que mesure l'axe vertical de ce graphique ?`,
+      choix: [r`l'écart de température par rapport à la moyenne de 1961-1990`, r`la température moyenne de l'hémisphère Nord, en °C`, r`les émissions de CO2`], bonne: 0,
+      pourquoi: [r`C'est un écart : 0 veut dire « comme la moyenne de 1961-1990 ».`, r`Ce n'est pas un niveau : une valeur de 0 ne veut pas dire qu'il faisait 0 °C, mais qu'il faisait comme en 1961-1990.`, r`Les émissions de CO2 sont une autre figure du manuel ; celle-ci mesure des températures.`] },
+    { id: 'env2', notion: 'environnement', visuel: Q.temp, enonce: r`Vers 1700, la courbe est à environ −0,6. Cela veut dire :`,
+      choix: [r`qu'il faisait environ 0,6 °C de moins que la moyenne de 1961-1990`, r`qu'il faisait −0,6 °C en moyenne`, r`que la température baissait de 0,6 °C par an`], bonne: 0,
+      pourquoi: [r`L'axe mesure un écart à la moyenne de 1961-1990.`, r`C'est lire un écart comme un niveau. L'hémisphère Nord n'était pas sous zéro en moyenne.`, r`La courbe donne un écart à une date, pas une variation par an. Une baisse de 0,6 °C par an pendant des siècles serait absurde.`] },
+    { id: 'env3', notion: 'environnement', visuel: Q.temp, enonce: r`Quelle est la rupture visible sur cette courbe ?`,
+      choix: [r`au 20e siècle, une remontée rapide jusqu'à environ +0,6 °C, après neuf siècles entre 0 et −0,6 °C`, r`une baisse continue des températures depuis l'an 1000`, r`aucune : la courbe oscille toujours autour de la même valeur`], bonne: 0,
+      pourquoi: [r`Neuf siècles d'oscillations sous 0, puis une montée sans précédent : la forme d'une crosse de hockey.`, r`La courbe baisse un peu jusqu'au 17e siècle, puis remonte fortement au 20e siècle. Elle finit à son plus haut niveau.`, r`La fin de la courbe sort nettement de la bande de 0 à −0,6 °C où elle oscillait.`] },
+    { id: 'env4', notion: 'environnement', visuel: Q.temp, enonce: r`La hausse des températures du 20e siècle coïncide avec la crosse de hockey du PIB par tête. Pour affirmer que la production en est une cause, que faut-il en plus ?`,
+      choix: [r`un mécanisme : on brûle des énergies fossiles, le CO2 s'accumule dans l'atmosphère, les températures montent`, r`rien : deux courbes qui montent en même temps prouvent la causalité`, r`que les deux courbes aient exactement la même forme`], bonne: 0,
+      pourquoi: [r`Corrélation n'est pas causalité. Le cours donne la chaîne qui relie les deux : combustion d'énergies fossiles, émissions de CO2 en forte hausse depuis 1800, concentration en hausse au 20e siècle, températures en hausse.`, r`Deux courbes peuvent monter ensemble par hasard, ou à cause d'une troisième chose. Il faut un mécanisme.`, r`Des formes semblables restent une corrélation.`] },
+    { id: 'env5', notion: 'environnement', visuel: Q.temp, enonce: r`Le creux vers 1815 (environ −0,6 °C) s'explique surtout par :`,
+      choix: [r`des causes passagères, comme les éruptions volcaniques`, r`le début de la révolution industrielle`, r`la croissance de la production`], bonne: 0,
+      pourquoi: [r`Le manuel cite les éruptions volcaniques : 1816 fut « l'année sans été ». Ces variations d'une décennie à l'autre ne durent pas.`, r`La révolution industrielle émet du CO2, qui réchauffe : elle ne peut pas expliquer un refroidissement.`, r`Le cours relie la production au réchauffement du 20e siècle, pas aux creux passagers d'une décennie.`] },
+    // Le capitalisme a-t-il causé la croissance ? (figures 1.10 et 1.11)
+    { id: 'csv1', notion: 'causalite', visuel: Q.allemagnes, enonce: r`Sur ce graphique (échelle de rapport : 0 = 1 500 dollars, 1 = 3 000, 2 = 6 000, 3 = 12 000), le PIB par tête de l'Allemagne de l'Ouest en 1950 vaut environ :`,
+      choix: ['4 300 dollars', '2 800 dollars', '1 500 dollars'], bonne: 0,
+      pourquoi: [r`Sa courbe part vers 1,5 sur l'axe : à mi-chemin entre 3 000 et 6 000 en échelle de rapport, soit environ 4 300 dollars.`, r`C'est le point de départ de l'Allemagne de l'Est, plus bas.`, r`1 500 dollars est le 0 de l'axe ; la courbe de l'Ouest part bien plus haut.`] },
+    { id: 'csv2', notion: 'causalite', visuel: Q.allemagnes, enonce: r`En 1989, le PIB par tête de l'Allemagne de l'Est vaut environ … celui de l'Allemagne de l'Ouest.`,
+      choix: ['la moitié de', 'le même que', 'le quart de'], bonne: 0,
+      pourquoi: [r`Environ 8 500 contre 18 000 dollars : une graduation d'écart sur l'échelle de rapport, donc un rapport de 1 à 2. C'est le chiffre du cours : moitié moindre.`, r`Les courbes sont séparées d'environ une graduation en 1989.`, r`Le quart, ce seraient deux graduations d'écart. Il n'y en a qu'une.`] },
+    { id: 'csv3', notion: 'causalite', visuel: Q.allemagnes, enonce: r`Entre 1950 et 1989, la courbe du Japon est plus pentue que celle de l'Allemagne de l'Est. Sur une échelle de rapport, cela signifie :`,
+      choix: [r`que le Japon a crû à un taux plus élevé`, r`que le Japon était plus riche que l'Allemagne de l'Est en 1950`, r`que l'Allemagne de l'Est s'est appauvrie`], bonne: 0,
+      pourquoi: [r`Sur une échelle de rapport, la pente est le taux de croissance.`, r`C'est l'inverse : en 1950, le Japon (environ 1 900 dollars) part sous l'Allemagne de l'Est (environ 2 800). La pente ne dit rien du niveau.`, r`La courbe de l'Est monte : son PIB par tête a triplé. Elle croît moins vite, elle ne recule pas.`] },
+    { id: 'csv4', notion: 'causalite', visuel: Q.allemagnes, enonce: r`Que permet de conclure ce graphique, selon le cours ?`,
+      choix: [r`que la divergence des institutions économiques a eu un impact sur le niveau de vie des Allemands`, r`que le PIB par tête de l'Allemagne de l'Est a baissé de 1950 à 1989`, r`que le capitalisme garantit partout une croissance rapide`], bonne: 0,
+      pourquoi: [r`C'est la conclusion, limitée, du cours : deux Allemagnes semblables avant 1945, séparées par leur système économique, s'écartent.`, r`Faux : la courbe de l'Est monte (d'environ 2 800 à 8 500 dollars). Elle monte moins vite que celle de l'Ouest.`, r`Trop général : une seule expérience ne fait pas une loi, et les croissances divergentes montrent que le capitalisme ne réussit pas partout.`] },
+    { id: 'csv5', notion: 'causalite', visuel: Q.allemagnes, enonce: r`Pourquoi le cours compare-t-il l'Allemagne de l'Ouest à l'Allemagne de l'Est, plutôt qu'à l'Espagne ?`,
+      choix: [r`les deux Allemagnes étaient semblables avant la guerre (même niveau de vie en 1936, même langue, même culture) : seul le système économique les sépare ensuite`, r`l'Espagne n'apparaît pas sur le graphique`, r`l'Allemagne de l'Est est le pays le plus pauvre du graphique`], bonne: 0,
+      pourquoi: [r`Une expérience naturelle compare deux groupes semblables en tout, sauf le facteur étudié.`, r`L'Espagne est sur le graphique. Elle y sert de point de comparaison, pas de groupe témoin.`, r`Faux : en 1950, le Japon et l'Espagne partent plus bas. Et être le plus pauvre ne fait pas une expérience naturelle : il faut deux groupes semblables au départ.`] },
+    { id: 'csv6', notion: 'causalite', visuel: Q.divergence, enonce: r`D'après ce graphique, en 1950, la Corée du Sud et le Nigéria ont :`,
+      choix: [r`à peu près le même PIB par tête, moins de 1 000 dollars`, r`un écart de 1 à 10 en faveur de la Corée`, r`un PIB par tête supérieur à celui de l'Argentine`], bonne: 0,
+      pourquoi: [r`Environ 850 et 750 dollars : leurs courbes sont collées tout en bas. Le manuel dit « identique ».`, r`L'écart de 1 à 10, c'est 2013-2015, pas 1950.`, r`L'Argentine est alors bien plus haut, vers 5 000 dollars.`] },
+    { id: 'csv7', notion: 'causalite', visuel: Q.divergence, enonce: r`En 2015, le PIB par tête de la Corée du Sud vaut environ combien de fois celui du Nigéria ?`,
+      choix: ['plus de 10 fois', '2 fois', '100 fois'], bonne: 0,
+      pourquoi: [r`Environ 25 000 contre 2 000 dollars : plus de 10 fois. Le manuel dit 10 fois plus riche en 2013.`, r`2 fois, c'est plutôt l'écart entre la Corée et l'Argentine en 2015.`, r`Erreur d'ordre de grandeur : 25 000 divisé par 2 000 fait environ 12.`] },
+    { id: 'csv8', notion: 'causalite', visuel: Q.divergence, enonce: r`Le Botswana et le Nigéria sont tous deux riches en ressources naturelles. Comment le cours explique-t-il l'écart entre leurs courbes depuis 1970 ?`,
+      choix: [r`par la qualité de leurs institutions (corruption, détournement de fonds publics)`, r`par le fait que les diamants valent plus que le pétrole`, r`par le fait que le Nigéria n'a pas adopté le capitalisme`], bonne: 0,
+      pourquoi: [r`Mêmes richesses naturelles, institutions différentes : c'est l'exemple du manuel pour les croissances divergentes.`, r`Le cours n'explique pas l'écart par la valeur des ressources, mais par les institutions.`, r`Le graphique compare des pays qui ont connu une révolution capitaliste tardive ; le Nigéria en fait partie.`] },
+    { id: 'csv9', notion: 'causalite', visuel: Q.divergence, enonce: r`Laquelle de ces lectures de la courbe de l'Argentine est correcte ?`,
+      choix: [r`partie bien plus riche que la Corée, elle croît lentement et se fait dépasser à la fin des années 1980`, r`elle reste toujours plus pauvre que la Corée`, r`son PIB par tête n'a pas changé depuis 1928`], bonne: 0,
+      pourquoi: [r`Vers 4 400 dollars en 1928, environ 10 700 en 2015 ; la Corée la dépasse vers 1988.`, r`Jusqu'à la fin des années 1980, l'Argentine est au-dessus de la Corée.`, r`Il a plus que doublé, avec des hauts et des bas (crises vers 1990 et 2002).`] },
+    { id: 'csv10', notion: 'causalite', visuel: Q.divergence, enonce: r`La courbe de l'ex-URSS monte jusqu'en 1989, puis chute dans les années 1990. Quelle lecture est correcte ?`,
+      choix: [r`le niveau de vie a fortement baissé au moment de la sortie de la planification, puis est remonté dans les années 2000`, r`l'URSS n'a connu aucune croissance sous la planification`, r`le taux de croissance est négatif depuis 1928`], bonne: 0,
+      pourquoi: [r`D'environ 7 000 dollars en 1989 à environ 4 000 vers 1998, puis retour vers 7 700 en 2010.`, r`De 1928 à 1989, la courbe monte d'environ 1 350 à 7 000 dollars : une croissance régulière pendant des décennies.`, r`Seule la décennie 1990 baisse ; avant, la pente est positive.`] },
+    // Spécialisation et pib : les graphiques d'illustration
+    { id: 'spv1', notion: 'specialisation', visuel: Q.greta(40), enonce: r`Au prix de 40 pommes par tonne de blé, la droite pleine (avec échange) est au-dessus de la droite en pointillé (seule). Cela veut dire que :`,
+      choix: [r`pour la même quantité de blé gardée, Greta obtient plus de pommes en se spécialisant dans le blé et en échangeant`, r`Greta produit elle-même davantage de pommes`, r`Greta perd à l'échange`], bonne: 0,
+      pourquoi: [r`Seule, une tonne de blé lui coûte 25 pommes ; le marché lui en donne 40. La spécialisation et l'échange lui rapportent.`, r`Avec l'échange, Greta ne produit plus de pommes : elle les achète à Carlos.`, r`Elle y perdrait si la droite pleine passait sous le pointillé, c'est-à-dire pour un prix inférieur à 25 pommes la tonne.`] },
+    { id: 'spv2', notion: 'specialisation', visuel: Q.greta(20), enonce: r`Au prix de 20 pommes par tonne, la droite pleine passe sous la droite en pointillé. Que faut-il en conclure ?`,
+      choix: [r`à ce prix, Greta a intérêt à produire ses pommes elle-même, car une tonne de blé ne lui coûte seule que 25 pommes`, r`Greta gagne quand même à l'échange`, r`Carlos perd à l'échange`], bonne: 0,
+      pourquoi: [r`Le prix (20) est inférieur à son coût d'opportunité (25 pommes par tonne) : l'échange lui donne moins de pommes que sa propre production.`, r`Sous le pointillé, elle obtient moins de pommes qu'en produisant tout elle-même.`, r`Au contraire, Carlos paie le blé 20 pommes la tonne alors qu'il lui en coûterait 50 seul. C'est Greta qui y perd.`] },
+    { id: 'pbv1', notion: 'pib', visuel: Q.parTete, enonce: r`Sur ce graphique, le PIB total est fixé à 1 000 milliards. Quand la population passe de 25 à 50 millions, le PIB par tête :`,
+      choix: ['est divisé par deux', 'double', 'ne change pas'], bonne: 0,
+      pourquoi: [r`De $1\,000 \div 25 = 40$ à $1\,000 \div 50 = 20$ milliers : le même PIB partagé entre deux fois plus de personnes.`, r`C'est le sens inverse : plus de têtes pour le même PIB, chacune en a moins.`, r`Le PIB total ne change pas, mais le PIB par tête dépend aussi de la population.`] },
+
+    /* ---------- Analyses de graphiques (questions ouvertes, style partiel) ---------- */
+    { id: 'crvo1', notion: 'crosse', ouverte: true, visuel: Q.pibRap, enonce: r`Décrivez l'évolution du PIB par tête des cinq pays depuis l'an 1000. Expliquez pourquoi on parle de « crosse de hockey » et ce que cette figure dit des inégalités entre pays aujourd'hui.`,
+      modele: r`De l'an 1000 au 17e siècle, le PIB par tête des cinq pays reste bas et presque plat, entre 500 et 1 500 dollars environ : le monde est « plat ». Puis les courbes se redressent à des dates différentes : la Grande-Bretagne la première (vers 1650 selon le cours), le Japon vers 1870, la Chine et l'Inde dans la deuxième moitié du XXe siècle. C'est la forme d'une crosse : un long manche plat, une charnière, puis une croissance rapide et soutenue, liée au progrès technologique et à l'essor du capitalisme. Sur l'échelle de rapport, la pente mesure le taux de croissance : elle est forte pour le Japon après 1950 et pour la Chine après 1980. Conséquence : les pays qui ont décollé tôt sont devenus riches, les autres restent dans la zone « plate » ; en 2015, la Grande-Bretagne a un PIB par tête environ six fois celui de l'Inde. Ces décollages décalés expliquent l'inégalité croissante entre pays.`,
+      attendu: [r`Constat chiffré : des siècles à plat (monde « plat »), puis des décollages à des dates différentes (Grande-Bretagne vers 1650, Japon vers 1870, Chine et Inde après 1950).`, r`La crosse : manche plat, charnière, puis croissance rapide et soutenue du PIB par tête.`, r`Lecture de l'échelle de rapport : la pente donne le taux de croissance.`, r`Conséquence : décollages décalés, donc des écarts entre pays bien plus forts aujourd'hui.`] },
+    { id: 'tevo1', notion: 'technologie', ouverte: true, visuel: Q.lumiere, enonce: r`Décrivez l'évolution de la lumière produite par heure de travail. Expliquez ce qui l'a provoquée et quelles en sont les conséquences pour le niveau de vie.`,
+      modele: r`Pendant près de 100 000 ans, la lumière obtenue par heure de travail progresse à peine : 17 lm-h autour du feu de camp, 20 avec la lampe à huile, 24 à Babylone. Après 1800, la courbe, tracée en échelle de rapport, devient presque verticale : environ 8,5 millions de lm-h en 1992, un demi-million de fois plus qu'au feu de camp. C'est le progrès technologique (chandelles de suif, puis éclairage moderne jusqu'à l'ampoule fluocompacte) : il réduit la quantité d'effort-travail nécessaire pour produire la même lumière, donc la productivité du travail décolle, en crosse de hockey comme le PIB par tête. Conséquence : avec la même heure de travail, on dispose de beaucoup plus de lumière, et le niveau de vie augmente. Le progrès permet aussi d'économiser des ressources : plus de lumière avec moins de chaleur, donc moins de bois ou de combustibles fossiles.`,
+      attendu: [r`Constat : presque plat pendant environ 100 000 ans (17 à 24 lm-h), puis vertical après 1800 (environ 8,5 millions en 1992).`, r`Un demi-million de fois plus : c'est la <b>productivité du travail</b> qui augmente.`, r`Mécanisme : le progrès technologique réduit l'effort-travail nécessaire pour produire.`, r`Conséquences : niveau de vie plus élevé ; ressources économisées.`] },
+    { id: 'envo1', notion: 'environnement', ouverte: true, visuel: Q.temp, enonce: r`Décrivez l'évolution des températures de l'hémisphère Nord depuis l'an 1000. Expliquez le lien avec la croissance économique et quelles peuvent en être les conséquences.`,
+      modele: r`Le graphique mesure l'écart de température à la moyenne de 1961-1990. De l'an 1000 à la fin du 19e siècle, cet écart oscille entre 0 et −0,6 °C, avec des creux passagers (éruptions volcaniques : 1816, « l'année sans été »). Au 20e siècle, la courbe remonte brutalement jusqu'à environ +0,6 °C en 2006 : une forme en crosse de hockey. La production accrue repose sur les énergies fossiles ; leur combustion fait exploser les émissions de CO2 depuis 1800, le CO2 s'accumule dans l'atmosphère et les températures moyennes montent. Le cours y voit deux causes : l'expansion de l'économie et la manière dont elle est organisée. Conséquences probables : fonte des glaces, montée du niveau de la mer, dérèglement des saisons des pluies ; une biosphère dégradée menace la production future. La révolution technologique permanente peut aussi faire partie de la solution, par une utilisation plus économe des ressources.`,
+      attendu: [r`Lecture correcte de l'axe : un écart à la moyenne 1961-1990, pas une température.`, r`Constat : neuf siècles entre 0 et −0,6 °C, puis une hausse brutale au 20e siècle jusqu'à environ +0,6 °C.`, r`Mécanisme : énergies fossiles, émissions de CO2, accumulation dans l'atmosphère ; deux causes, expansion et organisation de l'économie.`, r`Conséquences (glaces, niveau de la mer, pluies) et piste de solution technologique.`] },
+    { id: 'csvo1', notion: 'causalite', ouverte: true, visuel: Q.allemagnes, enonce: r`Décrivez les trajectoires des deux Allemagnes de 1950 à 1989. Expliquez pourquoi le cours parle d'expérience naturelle, et concluez sur ce qu'elle permet d'affirmer.`,
+      modele: r`En 1950, l'Allemagne de l'Ouest a un PIB par tête d'environ 4 300 dollars, l'Allemagne de l'Est d'environ 2 800. Les deux croissent, mais l'Ouest plus vite : sur l'échelle de rapport, sa pente est plus forte. En 1989, l'Ouest atteint environ 18 000 dollars, l'Est environ 8 500 : moitié moins. Avant la guerre, les deux régions avaient le même niveau de vie (1936), la même langue et la même culture. Après 1945, seul le système économique change : capitalisme à l'ouest, planification centrale à l'est, où propriété privée, marchés et entreprises disparaissent presque. L'Histoire a créé deux groupes comparables sans que les chercheurs les aient constitués : c'est une expérience naturelle. On peut conclure que, dans la seconde moitié du 20e siècle, la divergence des institutions économiques a eu un impact sur le niveau de vie des Allemands. On ne peut pas en conclure que le capitalisme garantit toujours une croissance rapide.`,
+      attendu: [r`Constat chiffré : écart en 1950, croissance plus rapide à l'Ouest, moitié moins à l'Est en 1989 (l'Est croît quand même).`, r`Expérience naturelle : mêmes conditions de départ (1936), seul le système économique diffère après 1945.`, r`Conclusion limitée : les institutions ont eu un impact sur le niveau de vie.`, r`Pas de généralisation : un cas ne prouve pas que le capitalisme réussit toujours.`] },
+    { id: 'csvo2', notion: 'causalite', ouverte: true, visuel: Q.divergence, enonce: r`Comparez les trajectoires de la Corée du Sud, du Botswana et du Nigéria. Expliquez pourquoi des économies capitalistes connaissent des succès si différents.`,
+      modele: r`En 1950, la Corée du Sud (environ 850 dollars) et le Nigéria (environ 750) ont à peu près le même PIB par tête ; le Botswana est encore plus bas. La Corée décolle dans les années 1970 et approche 25 000 dollars en 2015, plus de dix fois le Nigéria (environ 2 000), dont la courbe reste presque plate. Le Botswana monte régulièrement depuis 1970, vers 5 000 dollars. Ces pays ont adopté le capitalisme, mais ses conditions ne sont pas toujours remplies. Conditions économiques : une propriété privée garantie, des marchés concurrentiels, des entreprises dirigées par les plus compétents. Conditions politiques : un gouvernement qui fait respecter les lois et fournit infrastructures et éducation. Botswana et Nigéria sont tous deux riches en ressources naturelles, mais diffèrent par la qualité de leurs institutions (corruption, détournement de fonds publics). L'échec de ces institutions explique la divergence de la croissance entre pays.`,
+      attendu: [r`Constat chiffré : même point de départ Corée-Nigéria en 1950, écart de plus de 1 à 10 en 2015 ; Botswana en progression régulière.`, r`Les conditions économiques du capitalisme (propriété privée, marchés, entreprises) peuvent ne pas être remplies.`, r`Les conditions politiques : le gouvernement régit ces institutions et fournit des services essentiels.`, r`Botswana contre Nigéria : mêmes ressources naturelles, institutions de qualité différente.`] },
   ],
 };

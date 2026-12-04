@@ -1,7 +1,7 @@
 // Séance 13 : le système financier. Banques, monnaie et marchés du crédit.
 // Sources : diapositives « Unité 10 » (25 diapositives) et manuel CORE, unité 10,
 // sections 10.1, 10.2, 10.7, 10.8, 10.9, 10.10 et 10.12 (notations du cours conservées).
-import { fr, tirer } from '../../outils.js';
+import { fr, nb, tirer } from '../../outils.js';
 const r = String.raw;
 
 // Un bilan en colonnes : l'actif d'un côté, le passif de l'autre, la valeur nette à part.
@@ -25,6 +25,83 @@ const frontiere = (plus = {}) => ({
   },
   ...plus,
 });
+
+// Taux de prêt bancaire = taux directeur + marge. Repères : chiffres de 2014 cités par le manuel (Royaume-Uni, Brésil).
+const marge = (plus = {}) => ({
+  type: 'courbe', titre: 'Taux directeur et taux de prêt bancaire', x: [0, 14], y: [0, 36], axes: ['taux directeur (%)', 'taux (%)'],
+  courbes: [{ f: (x, p) => x + p.m, nom: 'taux de prêt bancaire', nomEn: .45 }, { f: x => x, nom: 'taux directeur', pointille: true, nomEn: .97, nomDessous: true }],
+  params: [{ id: 'm', nom: 'marge des banques', min: 0, max: 25, pas: .5, val: 2.5, unite: ' pts' }],
+  reperes: [{ x: .5, y: 3, nom: 'Royaume-Uni 2014', dessus: true }, { x: 11, y: 32, nom: 'Brésil 2014' }],
+  point: { x: 6, min: 0, max: 14, pas: .25 },
+  lecture: ({ x, y, p }) => r`Taux directeur ${nb(x, 2)} % + marge ${nb(p.m, 1)} points = taux de prêt bancaire ${nb(y, 2)} %<small>La banque centrale fixe le taux directeur ; la marge dépend des banques commerciales. Repères : chiffres de 2014 cités par CORE L'Économie, unité 10.</small>`,
+  ...plus,
+});
+
+// Le marché de la monnaie de base. Le manuel le décrit sans le tracer : offre horizontale au taux choisi par la banque centrale,
+// demande des banques qui augmente avec les transactions à régler. Pente de la demande et unités : illustration.
+const marcheMonetaire = (plus = {}) => ({
+  type: 'courbe', titre: 'Le marché de la monnaie de base', x: [0, 100], y: [0, 8], axes: ['base monétaire empruntée', "taux d'intérêt (%)"],
+  courbes: [{ f: (q, p) => p.i, nom: 'offre de la banque centrale', nomEn: .97 }, { f: (q, p) => (p.t - q) / 10, nom: 'demande des banques', nomEn: .35 }],
+  params: [{ id: 'i', nom: 'taux directeur', min: .5, max: 6, pas: .5, val: 2, unite: ' %' }, { id: 't', nom: 'transactions à régler', min: 70, max: 100, pas: 5, val: 70 }],
+  reperes: p => [{ x: p.t - 10 * p.i, y: p.i, nom: 'équilibre' }],
+  lecture: ({ p }) => r`Au taux directeur de ${nb(p.i)} %, les banques empruntent ${nb(p.t - 10 * p.i)} unités de base monétaire<small>La banque centrale fixe le prix (le taux) ; la quantité s'ajuste à la demande des banques. Forme d'illustration, unités arbitraires.</small>`,
+  ...plus,
+});
+
+// Part de la base monétaire dans la monnaie au sens large avant la crise financière (fourchettes données par le manuel, unité 10).
+const PART_BASE = [{ pays: 'Royaume-Uni', bas: 3, haut: 4 }, { pays: 'Afrique du Sud', bas: 6, haut: 8 }, { pays: 'Chine', bas: 8, haut: 10 }];
+const partBase = (plus = {}) => ({
+  type: 'suite', titre: 'Part de la base monétaire dans la monnaie au sens large', n: [1, 3], y: [0, 12], choisi: 1, axes: ['', '% de la monnaie au sens large'],
+  etiX: x => (Number.isInteger(x) && PART_BASE[x - 1]?.pays) || '',
+  u: n => (PART_BASE[n - 1].bas + PART_BASE[n - 1].haut) / 2,
+  lecture: ({ n }) => r`${PART_BASE[n - 1].pays} : la base monétaire pèse ${PART_BASE[n - 1].bas} à ${PART_BASE[n - 1].haut} % de la monnaie au sens large<small>Avant la crise financière. Barre au milieu de la fourchette donnée par CORE L'Économie, unité 10. Le reste, au moins 90 %, est de la monnaie bancaire.</small>`,
+  ...plus,
+});
+
+/* ---------- Graphiques des questions d'interprétation (versions figées : rien à régler, aucune valeur affichée) ---------- */
+const PART_BASE_FIGEE = partBase({ choisi: 2, lecture: () => r`Base monétaire en % de la monnaie au sens large, avant la crise financière<small>Barre au milieu de la fourchette donnée par CORE L'Économie, unité 10.</small>` });
+const frontiereFixe = (taux, plus = {}) => ({
+  type: 'courbe', titre: 'La frontière des possibles de Julia', x: [0, 120], y: [0, 120], axes: ['consommation maintenant ($)', 'consommation plus tard ($)'],
+  courbes: taux.map((t, k) => ({ f: x => 100 - (1 + t / 100) * x, nom: `taux de ${t} %`, nomEn: k ? .3 : .62, pointille: k > 0, nomDessous: !k })),
+  reperes: [{ x: 0, y: 100, nom: 'dotation de Julia', dessus: true }],
+  lecture: () => r`Julia n'a rien maintenant et recevra 100 dollars plus tard<small>D'après CORE L'Économie, figure 10.2 (diapositive « Emprunt »).</small>`,
+  ...plus,
+});
+const perte = (capitaux, plus = {}) => ({
+  type: 'courbe', titre: "Valeur nette d'une banque après une perte sur l'actif", x: [0, 14], y: [-8, 12], axes: ["perte sur l'actif (%)", 'valeur nette'],
+  courbes: capitaux.map((k, i) => ({ f: x => k - x, nom: capitaux.length > 1 ? `banque ${'AB'[i]}` : 'valeur nette', nomEn: i ? .25 : .15, pointille: i > 0 })),
+  lecture: () => r`Banque${capitaux.length > 1 ? 's' : ''} de 100 d'actif<small>Graphique d'illustration du ratio de levier (CORE L'Économie, unité 10).</small>`,
+  ...plus,
+});
+const margeFixe = (m, plus = {}) => marge({
+  courbes: [{ f: x => x + m, nom: 'taux de prêt bancaire', nomEn: .45 }, { f: x => x, nom: 'taux directeur', pointille: true, nomEn: .97, nomDessous: true }],
+  params: undefined, point: undefined,
+  lecture: () => r`Droite pleine : taux de prêt bancaire ; pointillé : taux directeur<small>Repères : chiffres de 2014 cités par CORE L'Économie, unité 10.</small>`,
+  ...plus,
+});
+const marcheFixe = (plus = {}) => marcheMonetaire({
+  courbes: [{ f: () => 2, nom: 'offre de la banque centrale', nomEn: .97 }, { f: q => (70 - q) / 10, nom: 'demande des banques', nomEn: .35 }],
+  params: undefined, reperes: [{ x: 50, y: 2, nom: 'équilibre' }],
+  lecture: () => r`Le marché de la monnaie de base<small>Forme d'illustration, unités arbitraires.</small>`,
+  ...plus,
+});
+const JULIA_BILANS = { type: 'schema', forme: 'colonnes', titre: 'Les bilans de Julia (emprunt de 58 dollars à 10 %)', items: [
+  { nom: 'Maintenant, avant consommation', points: [`Actif : liquidité 58 dollars`, `Passif : prêt 58 dollars`, `Valeur nette : 0 dollar`] },
+  { nom: 'Maintenant, après consommation', points: [`Actif : liquidité 0 dollar`, `Passif : prêt 58 dollars`, `Valeur nette : −58 dollars`] },
+  { nom: 'Plus tard, avant consommation', points: [`Actif : liquidité 100 dollars`, `Passif : prêt 64 dollars`, `Valeur nette : 36 dollars`] },
+] };
+const BONUS_PRET = bilan('La banque Bonus après le prêt à Gino', [`Base monétaire : 20 dollars`, `Prêt de la banque : 100 dollars`, `<b>Total : 120 dollars</b>`], [`Remboursable à vue à Gino : 120 dollars (dont 20 dollars déposés avant le prêt)`]);
+const BANQUE_SIMPLE = bilan('Bilan simplifié d\'une banque (en % du bilan)',
+  [`Liquidités et réserves à la banque centrale : 2`, `Actifs financiers : 30`, `Prêts aux autres banques : 11`, `Prêts aux ménages et aux entreprises : 55`, `Actifs fixes : 2`, `<b>Total : 100</b>`],
+  [`Dépôts : 50`, `Emprunts garantis : 30`, `Emprunts non garantis : 16`, `<b>Total : 96</b>`], [`100 − 96 = 4`]);
+const BARCLAYS = bilan('Barclays, 2006 (millions de livres)',
+  [`Réserves à la banque centrale : 7 345`, `Prêts (par exemple hypothèques) : 313 226`, `Autres actifs : 676 216`, `<b>Total : 996 787</b>`],
+  [`Dépôts : 336 316`, `Autres dettes : 633 081`, `<b>Total : 969 397</b>`], [`Capitaux propres : 27 390`]);
+const BAIGNOIRE = { type: 'schema', forme: 'colonnes', titre: 'L\'analogie de la baignoire (figure 10.1)', items: [
+  { nom: 'Ce qui entre', points: [`Le robinet : le revenu brut`] },
+  { nom: 'Le niveau d\'eau', points: [`La richesse`] },
+  { nom: 'Ce qui sort', points: [`L'évaporation : la dépréciation`, `Le siphon : la consommation`] },
+] };
 
 export default {
   id: 'finance',
@@ -364,6 +441,13 @@ export default {
             { nom: 'Base monétaire', points: [`Billets, pièces, réserves des banques à la banque centrale`, `Monnaie légale : acceptée par la loi`, `Créée par la banque centrale`, `Passif de la banque centrale`] },
             { nom: 'Monnaie bancaire', points: [`Dépôts créés quand une banque accorde un prêt`, `N'a pas cours légal`, `Créée par les banques commerciales`, `Passif des banques commerciales`] },
           ] } },
+        { titre: 'Lire la part de la base monétaire',
+          texte: r`<p class="idee">Le graphique compare, pour trois pays, la part de la base monétaire dans la monnaie au sens large avant la crise financière.</p>
+            <ul><li><b>Ce qu'il mesure</b> : billets, pièces et réserves, en pourcentage de toute la monnaie détenue par les agents non bancaires.</li>
+            <li><b>Ce qu'on lit</b> : 3 à 4 % au Royaume-Uni, 6 à 8 % en Afrique du Sud, 8 à 10 % en Chine. Partout, un dixième au plus.</li>
+            <li><b>Ce que cela signifie</b> : au moins 90 % de la monnaie est de la <b>monnaie bancaire</b>, créée par les banques commerciales quand elles accordent des prêts. La banque centrale ne fabrique directement qu'une petite partie de la monnaie.</li></ul>
+            <p class="note">Fais glisser le point d'un pays à l'autre. Chaque barre est au milieu de la fourchette donnée par le manuel. Graphique : d'après CORE L'Économie, unité 10.</p>`,
+          visuel: partBase() },
         { titre: 'Un passif, pas un trésor',
           texte: r`<div class="piege"><b>Piège.</b> Créer de la monnaie ne veut pas dire s'enrichir d'un clic. La monnaie bancaire est un <b>passif</b> pour la banque, pas un actif : elle doit la payer à la demande du client. L'actif, c'est le prêt.</div>
             <p>Les banques réalisent des bénéfices en facturant des <b>intérêts</b> sur la monnaie bancaire. Si Bonus prête 100 dollars à 10 %, Gino lui verse 10 dollars d'intérêts : la valeur nette de la banque augmente de 10 dollars.</p>
@@ -479,6 +563,14 @@ export default {
             { nom: 'La demande', points: [`Vient des banques commerciales`, `Dépend du nombre de transactions qu'elles doivent effectuer`] },
             { nom: 'L\'offre', points: [`Vient de la banque centrale`, `C'est une décision de la banque centrale`] },
           ] } },
+        { titre: 'Le marché monétaire en graphique',
+          texte: r`<p class="idee">La banque centrale fixe le <b>prix</b> de la base monétaire. La <b>quantité</b> empruntée, elle, dépend des besoins des banques.</p>
+            <ul><li><b>L'offre</b> est une droite horizontale au niveau du taux directeur : à ce taux, la banque centrale prête toute quantité demandée.</li>
+            <li><b>La demande</b> vient des banques commerciales. Monte le curseur des transactions : la demande se déplace vers la droite, les banques empruntent davantage, <b>au même taux</b>.</li>
+            <li><b>Une hausse du taux directeur</b> déplace l'offre vers le haut : emprunter de la base monétaire coûte plus cher sur tout le marché monétaire.</li></ul>
+            <div class="piege"><b>Piège.</b> Sur ce marché, le taux ne résulte pas d'une rencontre « libre » entre l'offre et la demande : c'est une décision de la banque centrale. C'est pourquoi on dit qu'elle <b>fixe</b> le taux d'intérêt à court terme.</div>
+            <p class="note">Le manuel décrit ce marché sans le tracer : la pente de la demande et les unités sont une illustration.</p>`,
+          visuel: marcheMonetaire() },
         { titre: 'Taux directeur et taux de prêt bancaire',
           texte: r`<div class="regle"><b>Taux d'intérêt directeur :</b> taux d'intérêt sur la base monétaire fixé par la banque centrale.<br><b>Taux de prêt bancaire :</b> taux d'intérêt moyen appliqué par les banques commerciales aux entreprises et aux ménages.</div>
             <p>Le taux de prêt bancaire est généralement <b>supérieur</b> au taux directeur. La différence s'appelle la <b>marge</b> (ou spread).</p>
@@ -489,6 +581,14 @@ export default {
             { nom: 'Taux directeur', points: [`Fixé par la banque centrale`, `S'applique à la base monétaire`, `Concerne les banques entre elles et avec la banque centrale`] },
             { nom: 'Taux de prêt bancaire', points: [`Fixé par les banques commerciales`, `Taux moyen payé par les entreprises et les ménages`, `Généralement plus élevé : taux directeur + marge`] },
           ] } },
+        { titre: 'Lire l\'écart entre les deux taux',
+          texte: r`<p class="idee">Sur le graphique, la droite en pointillé est le taux directeur lui-même. La droite pleine est le taux de prêt bancaire : le taux directeur plus la marge.</p>
+            <ul><li><b>L'écart vertical</b> entre les deux droites est la marge. Au Royaume-Uni en 2014 : peu de banques prêtaient à moins de 3 %, soit une marge d'au moins $3 - 0{,}5 = 2{,}5$ points.</li>
+            <li><b>Le Brésil 2014</b> est loin au-dessus : $32 - 11 = 21$ points de marge. Monte le curseur jusqu'à 21 : la droite passe par le point du Brésil.</li>
+            <li><b>Quand le taux directeur monte</b> (fais glisser le point vers la droite), le taux de prêt monte d'autant si la marge ne change pas. C'est pourquoi le taux des prêts bancaires évolue dans la même direction que le taux directeur.</li></ul>
+            <div class="piege"><b>Piège.</b> La banque centrale ne fixe pas le taux que paient les ménages et les entreprises. Elle fixe le taux directeur ; les banques commerciales fixent leur taux en ajoutant une marge qui dépend du risque du prêt et de leurs coûts.</div>
+            <p class="note">Graphique d'illustration ; les deux repères sont les chiffres de 2014 cités par CORE L'Économie, unité 10.</p>`,
+          visuel: marge() },
         { titre: 'Le système financier en un schéma',
           texte: r`<p>La diapositive « Le système financier » relie tous les acteurs. Clique sur chacun pour lire son rôle.</p>
             <p class="note">Pourquoi la banque centrale veut-elle agir sur la dépense ? Le manuel y répond dans ses unités 13 à 15, sur les fluctuations de l'emploi et de l'inflation.</p>`,
@@ -958,5 +1058,109 @@ export default {
     { id: 'ra10', notion: 'rationnement', ouverte: true, enonce: r`Qu'est-ce que le rationnement du crédit ? Expliquez pourquoi il touche surtout ceux qui ont peu de richesse.`,
       modele: r`Le rationnement du crédit est le processus par lequel ceux qui ont moins de richesses empruntent à des conditions défavorables par rapport à ceux qui en possèdent plus, ou se voient refuser tout prêt. Pour réduire le conflit d'intérêts, le prêteur demande à l'emprunteur des capitaux propres ou un collatéral. Or celui qui a peu de richesse ne peut pas en fournir assez. Le prêteur lui demande donc un taux plus élevé, ou refuse de prêter. On dit que l'emprunteur est contraint par le crédit s'il emprunte à des conditions défavorables, et exclu du crédit s'il n'obtient aucun prêt.`,
       attendu: [r`La définition : moins de richesse, donc des <b>conditions défavorables</b> ou un <b>refus</b>.`, r`Le prêteur exige <b>capitaux propres</b> ou <b>collatéral</b> pour réduire le conflit d'intérêts.`, r`Les moins riches <b>ne peuvent pas en fournir</b> assez.`, r`La distinction <b>contraint</b> par le crédit et <b>exclu</b> du crédit.`] },
+    /* ---------- Lire les graphiques du cours ---------- */
+    { id: 'lg1', notion: 'emprunt', visuel: frontiereFixe([10]), enonce: r`Julia recevra 100 dollars plus tard et n'a rien maintenant. D'après sa frontière des possibles au taux de 10 %, combien peut-elle consommer au maximum maintenant ?`,
+      choix: [r`environ 91 dollars, là où la droite coupe l'axe horizontal`, r`100 dollars, sa dotation future`, r`110 dollars, sa dotation augmentée des intérêts`], bonne: 0,
+      pourquoi: [r`La droite coupe l'axe horizontal vers 91 : en empruntant 91 dollars, elle doit rendre $91 \times 1{,}10 \approx 100$ dollars, tout son revenu futur.`, r`100 dollars, c'est l'ordonnée à l'origine : ce qu'elle consomme plus tard si elle n'emprunte rien. Emprunter 100 l'obligerait à rendre 110.`, r`Tu as ajouté les intérêts au lieu de les retirer. Ramener du pouvoir d'achat vers le présent coûte : elle obtient moins de 100 maintenant.`] },
+    { id: 'lg2', notion: 'emprunt', visuel: frontiereFixe([10, 78]), enonce: r`On passe de la frontière pleine (taux de 10 %) à la frontière en pointillé (taux de 78 %). Comment décrire ce changement ?`,
+      choix: [r`la frontière pivote vers l'intérieur autour de la dotation : l'ensemble des possibles de Julia se réduit`, r`la frontière se déplace parallèlement vers le bas : le revenu futur de Julia baisse`, r`la frontière pivote vers l'extérieur : Julia peut consommer plus maintenant`], bonne: 0,
+      pourquoi: [r`Le point (0 ; 100) ne bouge pas, mais la droite devient plus raide : l'emprunt maximal tombe de 91 à 56 dollars.`, r`Le revenu futur reste 100 : les deux droites partent du même point de l'axe vertical. Seule la pente change.`, r`C'est l'inverse : un crédit plus cher réduit ce qu'elle peut consommer maintenant.`] },
+    { id: 'lg3', notion: 'emprunt', visuel: frontiereFixe([10, 78]), enonce: r`Sur la frontière en pointillé (taux de 78 %), quel est environ l'emprunt maximal de Julia ?`,
+      choix: [r`56 dollars`, r`78 dollars`, r`22 dollars`], bonne: 0,
+      pourquoi: [r`La droite coupe l'axe horizontal vers 56 : $56 \times 1{,}78 \approx 100$, tout son revenu futur.`, r`78, c'est le taux d'intérêt en pourcentage, pas une quantité de dollars. Lis l'abscisse du point où la droite touche l'axe.`, r`Tu as calculé $100 - 78$ : on ne retire pas le taux du revenu. On divise le revenu par $(1 + r)$ : $100 / 1{,}78 \approx 56$.`] },
+    { id: 'lg4', notion: 'emprunt', visuel: frontiereFixe([10]), enonce: r`Sur la frontière à 10 %, Julia consomme 10 dollars de plus maintenant. De combien baisse sa consommation future ?`,
+      choix: [r`de 11 dollars`, r`de 10 dollars`, r`de 1 dollar`], bonne: 0,
+      pourquoi: [r`La pente de la frontière vaut $-(1 + r) = -1{,}1$ : chaque dollar avancé coûte 1,10 dollar plus tard, donc $10 \times 1{,}1 = 11$.`, r`Ce serait vrai avec un taux nul. Avec 10 % d'intérêt, chaque dollar avancé se rembourse 1,10 dollar.`, r`Un dollar, ce sont seulement les intérêts sur 10 dollars. Elle doit aussi rembourser les 10 dollars empruntés.`] },
+    { id: 'lg5', notion: 'emprunt', visuel: frontiereFixe([10, 78]), enonce: r`Pourquoi les deux frontières partent-elles du même point de l'axe vertical ?`,
+      choix: [r`parce que si Julia n'emprunte rien, elle consomme sa dotation de 100 dollars plus tard, quel que soit le taux`, r`parce que le taux d'intérêt n'a aucun effet sur Julia`, r`parce que le prêteur demande le même remboursement aux deux taux`], bonne: 0,
+      pourquoi: [r`Sans emprunt, pas d'intérêts : le point (0 ; 100) est toujours possible. Le taux ne change que le prix pour avancer de la consommation.`, r`Le taux change la pente, donc tout le reste de la frontière : à 78 %, Julia peut beaucoup moins consommer maintenant.`, r`Pour un même emprunt, le remboursement est bien plus élevé à 78 % qu'à 10 %. Au point de départ, il n'y a simplement pas d'emprunt.`] },
+    { id: 'lg6', notion: 'bilan', visuel: JULIA_BILANS, enonce: r`D'après ces bilans, à quel moment la valeur nette de Julia est-elle négative ?`,
+      choix: [r`maintenant, après avoir consommé les 58 dollars empruntés`, r`maintenant, juste après avoir emprunté`, r`plus tard, après avoir reçu ses 100 dollars`], bonne: 0,
+      pourquoi: [r`Son actif est retombé à 0, sa dette est toujours de 58 : $0 - 58 = -58$.`, r`Juste après l'emprunt, elle détient 58 dollars et en doit 58 : valeur nette nulle. Emprunter ne change pas la richesse.`, r`Plus tard, elle a 100 dollars d'actif pour 64 de dette : valeur nette de 36 dollars.`] },
+    { id: 'lg7', notion: 'bilan', visuel: JULIA_BILANS, enonce: r`Entre les deux premiers bilans, la valeur nette de Julia passe de 0 à −58 dollars. Qu'est-ce qui l'a fait baisser ?`,
+      choix: [r`la consommation des 58 dollars`, r`l'emprunt de 58 dollars`, r`les intérêts de 10 %`], bonne: 0,
+      pourquoi: [r`La consommation vide l'actif sans toucher à la dette : c'est elle qui fait baisser la valeur nette.`, r`L'emprunt avait été fait avant le premier bilan, qui affiche une valeur nette nulle : un emprunt ajoute autant à l'actif qu'au passif.`, r`Les intérêts n'apparaissent que plus tard : la dette passe de 58 à 64 dollars dans le troisième bilan.`] },
+    { id: 'lg8', notion: 'bilan', visuel: JULIA_BILANS, enonce: r`Dans le troisième bilan, la dette de Julia vaut 64 dollars et non plus 58. Pourquoi ?`,
+      choix: [r`parce que les intérêts de 10 % se sont ajoutés au principal : $58 \times 1{,}10 \approx 64$`, r`parce qu'elle a emprunté 6 dollars de plus`, r`parce que sa valeur nette a augmenté de 6 dollars`], bonne: 0,
+      pourquoi: [r`Le remboursement vaut le principal multiplié par $(1 + r)$.`, r`Rien dans les bilans n'indique un nouvel emprunt : les 6 dollars sont les intérêts.`, r`La dette est un passif : quand elle grossit, la valeur nette baisse, elle n'augmente pas.`] },
+    { id: 'lg9', notion: 'creation', visuel: BONUS_PRET, enonce: r`Dans ce bilan de la banque Bonus, où se trouve la monnaie que la banque a créée en prêtant 100 dollars à Gino ?`,
+      choix: [r`au passif : les 100 dollars ajoutés au compte de Gino, remboursables à vue`, r`à l'actif : le prêt de 100 dollars`, r`à l'actif : la base monétaire de 20 dollars`], bonne: 0,
+      pourquoi: [r`La banque crédite le compte de Gino : ce dépôt nouveau est de la monnaie bancaire, et c'est un passif pour elle.`, r`Le prêt est la créance de la banque sur Gino. Ce n'est pas un moyen de paiement : Gino paie avec son dépôt, pas avec le prêt.`, r`La base monétaire n'a pas bougé : elle valait déjà 20 dollars avant le prêt. Une banque commerciale ne crée pas de base monétaire.`] },
+    { id: 'lg10', notion: 'creation', visuel: BONUS_PRET, enonce: r`D'après ce bilan, qu'est-ce que le prêt de 100 dollars a changé ?`,
+      choix: [r`l'actif et le passif ont augmenté de 100 dollars, la base monétaire est restée à 20 dollars`, r`la base monétaire est passée de 20 à 120 dollars`, r`la valeur nette de la banque a augmenté de 100 dollars`], bonne: 0,
+      pourquoi: [r`Le prêt entre à l'actif, le dépôt créé entre au passif. La base monétaire, que seule la banque centrale crée, ne change pas.`, r`120 dollars, c'est le total de l'actif ou du passif, pas la base monétaire, qui reste à 20.`, r`Actif et passif augmentent du même montant : la valeur nette ne change pas. La banque ne s'enrichit qu'avec les intérêts.`] },
+    { id: 'lg11', notion: 'creation', visuel: PART_BASE_FIGEE, enonce: r`Que montre ce graphique sur la composition de la monnaie au sens large avant la crise financière ?`,
+      choix: [r`l'essentiel de la monnaie est de la monnaie bancaire, créée par les prêts des banques commerciales`, r`l'essentiel de la monnaie est fait de billets et de pièces émis par la banque centrale`, r`la base monétaire pèse environ la moitié de la monnaie au sens large`], bonne: 0,
+      pourquoi: [r`La base monétaire ne pèse que 3 à 10 % selon le pays : 90 % ou plus de la monnaie est de la monnaie bancaire.`, r`C'est l'inverse : les barres montrent que billets, pièces et réserves ne sont qu'une petite part.`, r`Aucune barre ne dépasse 10 % : on est loin de la moitié.`] },
+    { id: 'lg12', notion: 'gestion', visuel: perte([4]), enonce: r`Le graphique donne la valeur nette d'une banque qui a 100 d'actif, selon la perte subie sur cet actif. À partir de quelle perte devient-elle insolvable ?`,
+      choix: [r`au-delà de 4 % de perte`, r`au-delà de 25 % de perte`, r`au-delà de 96 % de perte`], bonne: 0,
+      pourquoi: [r`La droite coupe l'axe horizontal à 4 : au-delà, la valeur nette est négative, l'actif vaut moins que le passif.`, r`25 est le ratio de levier ($100 / 4$), pas la perte qui efface les capitaux propres.`, r`96 est le passif. La banque n'a pas besoin de perdre presque tout : 4 % suffisent à effacer ses capitaux propres.`] },
+    { id: 'lg13', notion: 'gestion', visuel: perte([4]), enonce: r`Sur ce graphique, la valeur nette vaut 4 quand la perte est nulle. Quel est le ratio de levier de cette banque ?`,
+      choix: [r`25`, r`4`, r`0,04`], bonne: 0,
+      pourquoi: [r`Ratio de levier = actifs / capitaux propres = $100 / 4 = 25$.`, r`4, ce sont les capitaux propres. Le levier les compare à l'actif.`, r`Tu as inversé la fraction : $4 / 100 = 0{,}04$. Le levier met l'actif au numérateur.`] },
+    { id: 'lg14', notion: 'gestion', visuel: perte([4, 8]), enonce: r`Deux banques ont 100 d'actif. La banque A a 4 de capitaux propres, la banque B en a 8. Que se passe-t-il après une perte de 6 % sur l'actif ?`,
+      choix: [r`A devient insolvable, B reste solvable`, r`les deux restent solvables, puisque 6 % est une petite perte`, r`les deux deviennent insolvables`], bonne: 0,
+      pourquoi: [r`Pour une perte de 6, la droite de A est sous zéro ($4 - 6 = -2$), celle de B au-dessus ($8 - 6 = 2$). Moins de levier, plus de résistance.`, r`Pour A, la droite est déjà sous l'axe à 6 % : sa valeur nette est négative.`, r`B a 8 de capitaux propres : une perte de 6 ne les efface pas.`] },
+    { id: 'lg15', notion: 'gestion', visuel: BARCLAYS, enonce: r`D'après le bilan de Barclays en 2006, les capitaux propres représentent environ quelle part de l'actif ?`,
+      choix: [r`3 %`, r`36 %`, r`97 %`], bonne: 0,
+      pourquoi: [r`$27\,390 / 996\,787 \approx 0{,}027$, soit environ 3 %.`, r`36,4 est le ratio de levier, l'inverse de cette part. Ce n'est pas un pourcentage de l'actif.`, r`97 %, c'est la part financée par des dettes ($969\,397 / 996\,787$).`] },
+    { id: 'lg16', notion: 'gestion', visuel: BARCLAYS, enonce: r`Que se serait-il passé si la valeur de l'actif de Barclays avait baissé de 5 % en 2006 ?`,
+      choix: [r`la banque serait devenue insolvable`, r`ses capitaux propres auraient baissé de 5 % seulement`, r`rien, car ses dettes auraient baissé aussi`], bonne: 0,
+      pourquoi: [r`5 % de 996 787, c'est environ 49 800 millions, plus que les 27 390 de capitaux propres : la valeur nette devient négative.`, r`Toute la perte tombe sur les capitaux propres, qui ne pèsent que 3 % de l'actif : ils sont entièrement effacés.`, r`Les dettes ne baissent pas quand l'actif perd de la valeur : la banque doit toujours ce qu'elle a emprunté.`] },
+    { id: 'lg17', notion: 'gestion', visuel: BANQUE_SIMPLE, enonce: r`Dans ce bilan simplifié, quel est le premier poste de l'actif ?`,
+      choix: [r`les prêts aux ménages et aux entreprises`, r`les dépôts`, r`les liquidités et réserves à la banque centrale`], bonne: 0,
+      pourquoi: [r`55 % de l'actif : prêter est le cœur du métier de la banque.`, r`Les dépôts sont au passif (50 %) : la banque les doit à ses clients.`, r`Elles ne pèsent que 2 % : la banque garde très peu de liquide.`] },
+    { id: 'lg18', notion: 'risques', visuel: BANQUE_SIMPLE, enonce: r`Les liquidités et réserves ne pèsent que 2 % de l'actif, alors que les dépôts en pèsent 50 %. À quel risque cela expose-t-il la banque ?`,
+      choix: [r`au risque de liquidité, en cas de ruée bancaire`, r`au risque de défaut de ses emprunteurs`, r`à aucun risque, puisque l'actif dépasse le passif`], bonne: 0,
+      pourquoi: [r`Les dépôts sont retirables à tout moment, mais la banque n'a que 2 de liquide pour 50 de dépôts : si les déposants viennent tous ensemble, elle ne peut pas payer.`, r`Le risque de défaut dépend de la qualité des prêts, pas de la part de liquide détenue.`, r`Une banque solvable peut quand même manquer de liquide : être solvable et être liquide, ce n'est pas pareil.`] },
+    { id: 'lg19', notion: 'taux', visuel: margeFixe(2.5), enonce: r`D'après les repères, quelle était la marge des banques brésiliennes en 2014 ?`,
+      choix: [r`21 points`, r`32 points`, r`11 points`], bonne: 0,
+      pourquoi: [r`Marge = taux de prêt − taux directeur = $32 - 11 = 21$ points.`, r`32 %, c'est le taux des prêts bancaires, pas l'écart avec le taux directeur.`, r`11 %, c'est le taux directeur de la banque centrale du Brésil.`] },
+    { id: 'lg20', notion: 'taux', visuel: margeFixe(2.5), enonce: r`Sur ce graphique, la droite pleine est au-dessus de la droite en pointillé. Qu'est-ce que cela signifie ?`,
+      choix: [r`les banques commerciales prêtent aux ménages et aux entreprises plus cher que le taux directeur`, r`la banque centrale prête aux banques plus cher qu'elles ne prêtent aux ménages`, r`le taux directeur est fixé par les banques commerciales`], bonne: 0,
+      pourquoi: [r`Le taux de prêt bancaire est le taux directeur plus une marge : c'est ainsi que les banques font des bénéfices.`, r`C'est l'inverse : la banque centrale prête au taux directeur, plus bas que le taux des prêts bancaires.`, r`Le taux directeur est fixé par la banque centrale. Les banques commerciales fixent seulement leur propre taux de prêt.`] },
+    { id: 'lg21', notion: 'taux', visuel: margeFixe(2.5), enonce: r`La banque centrale relève son taux directeur de 0,5 % à 3 % et la marge reste de 2,5 points. D'après le graphique, le taux des prêts bancaires passe à :`,
+      choix: [r`5,5 %`, r`3 %`, r`3,5 %`], bonne: 0,
+      pourquoi: [r`Sur la droite pleine, à 3 % de taux directeur : $3 + 2{,}5 = 5{,}5\,\%$. Le taux des prêts suit le taux directeur.`, r`3 %, c'est le nouveau taux directeur. Les banques y ajoutent leur marge.`, r`Tu as ajouté 0,5 au lieu de la marge de 2,5 points.`] },
+    { id: 'lg22', notion: 'taux', visuel: marcheFixe(), enonce: r`Sur ce graphique du marché de la monnaie de base, les banques ont soudain plus de transactions à régler. Que se passe-t-il ?`,
+      choix: [r`la demande se déplace vers la droite : les banques empruntent plus de base monétaire, au même taux`, r`le taux d'intérêt monte, car la demande dépasse l'offre`, r`la droite d'offre se déplace vers le haut`], bonne: 0,
+      pourquoi: [r`La banque centrale prête toute quantité au taux qu'elle a choisi : la quantité s'ajuste, pas le prix.`, r`Sur ce marché, le taux est une décision de la banque centrale : l'offre horizontale absorbe toute hausse de la demande.`, r`L'offre ne bouge que si la banque centrale change son taux directeur. Les transactions des banques déplacent la demande.`] },
+    { id: 'lg23', notion: 'taux', visuel: marcheFixe(), enonce: r`Pourquoi l'offre de base monétaire est-elle une droite horizontale sur ce graphique ?`,
+      choix: [r`parce que la banque centrale prête toute quantité demandée au taux qu'elle a choisi`, r`parce que la quantité de base monétaire est fixée une fois pour toutes par la loi`, r`parce que les banques commerciales se prêtent toujours au même taux, quelle que soit la politique monétaire`], bonne: 0,
+      pourquoi: [r`Elle fixe le prix (le taux directeur), pas la quantité : à ce prix, l'offre est illimitée.`, r`Une quantité fixe donnerait une offre verticale. Ici, c'est le taux qui est fixé.`, r`Le taux du marché monétaire suit le taux directeur, qui change quand la banque centrale le décide.`] },
+    { id: 'lg24', notion: 'taux', visuel: marcheFixe(), enonce: r`La banque centrale veut rendre le crédit plus cher. Sur ce graphique, que fait-elle ?`,
+      choix: [r`elle relève son taux directeur : la droite d'offre monte, les banques empruntent moins de base monétaire`, r`elle déplace la demande des banques vers la droite`, r`elle rend la droite d'offre verticale`], bonne: 0,
+      pourquoi: [r`Emprunter de la base monétaire coûte plus cher ; les banques répercutent la hausse sur leurs taux de prêt.`, r`La demande vient des banques commerciales et de leurs transactions : la banque centrale ne la contrôle pas.`, r`La banque centrale fixe un prix, pas une quantité : son offre reste horizontale, à un niveau plus élevé.`] },
+    { id: 'lg25', notion: 'richesse', visuel: BAIGNOIRE, enonce: r`Au départ, le niveau d'eau est stable. Le revenu brut augmente, la consommation et la dépréciation ne changent pas. Dans la baignoire, le niveau d'eau :`,
+      choix: [r`monte : la richesse augmente`, r`baisse : la richesse diminue`, r`ne bouge pas, car le niveau ne dépend que du siphon`], bonne: 0,
+      pourquoi: [r`Il entre plus d'eau sans qu'il en sorte davantage : le stock augmente. C'est de l'épargne.`, r`Le niveau baisse quand les sorties (consommation, dépréciation) dépassent l'entrée.`, r`Le niveau dépend de toutes les entrées et sorties : un robinet plus ouvert le fait monter.`] },
+    { id: 'lg26', notion: 'richesse', visuel: BAIGNOIRE, enonce: r`Dans la baignoire, la consommation plus la dépréciation égalent exactement le revenu brut. La richesse :`,
+      choix: [r`reste constante : on consomme exactement le revenu net`, r`augmente du montant de la dépréciation`, r`diminue du montant de la consommation`], bonne: 0,
+      pourquoi: [r`Revenu net = revenu brut − dépréciation. Consommer le revenu net laisse le niveau d'eau inchangé.`, r`La dépréciation est une sortie : elle ne peut pas faire monter le niveau.`, r`La consommation sort, mais le robinet compense exactement les sorties : le niveau ne bouge pas.`] },
+    { id: 'lg27', notion: 'rationnement', visuel: { type: 'schema', forme: 'etapes', titre: 'De la richesse au crédit', items: [
+        { nom: 'Peu de richesse', detail: `L'emprunteur a besoin d'un prêt justement parce qu'il n'est pas riche.` },
+        { nom: 'Pas assez de capitaux propres ni de collatéral', detail: `Il ne peut pas mettre assez de son propre argent dans le projet, ni offrir un bien en garantie.` },
+        { nom: 'Le conflit d\'intérêts reste entier', detail: `Rien n'aligne ses intérêts sur ceux du prêteur.` },
+        { nom: 'Conditions défavorables ou refus', detail: `Le prêteur demande un taux plus élevé, ou refuse le prêt.` },
+      ] }, enonce: r`D'après cet enchaînement, pourquoi un emprunteur peu fortuné paie-t-il plus cher son crédit, ou n'en obtient-il pas ?`,
+      choix: [r`il ne peut pas apporter assez de capitaux propres ni de collatéral, donc le risque reste élevé pour le prêteur`, r`son projet est forcément de mauvaise qualité`, r`la banque centrale fixe un taux directeur plus élevé pour les ménages pauvres`], bonne: 0,
+      pourquoi: [r`Sans richesse à mettre en jeu, rien ne réduit le conflit d'intérêts : le prêteur se protège par un taux plus élevé ou un refus.`, r`Le manuel ne dit pas que le projet est mauvais : des projets viables ne sont pas financés, faute de garanties.`, r`Le taux directeur est le même pour tous et s'applique aux banques. Les conditions défavorables viennent du prêteur.`] },
+
+    /* ---------- Analyse de graphique, questions ouvertes ---------- */
+    { id: 'lo1', notion: 'emprunt', ouverte: true, visuel: frontiereFixe([10, 78]), enonce: r`Décrivez ce qui arrive à la frontière des possibles de Julia quand le taux d'intérêt passe de 10 % à 78 %. Expliquez le mécanisme, puis les conséquences pour Julia et pour son prêteur.`,
+      modele: r`Constat : la frontière pivote vers l'intérieur autour de la dotation (0 ; 100). L'emprunt maximal passe d'environ 91 à 56 dollars. Mécanisme : le taux d'intérêt est le prix à payer pour avancer du pouvoir d'achat ; la pente de la frontière vaut $-(1 + r)$, elle passe de −1,1 à −1,78. Chaque dollar consommé maintenant coûte 1,78 dollar plus tard au lieu de 1,10. Conséquences : l'ensemble des possibles de Julia se réduit, elle peut consommer beaucoup moins maintenant. Le prêteur, lui, gagne davantage tant que le prêt est remboursé : conflit d'intérêts entre prêteur et emprunteur.`,
+      attendu: [r`Constat : <b>pivot vers l'intérieur</b> autour de la dotation, emprunt maximal de 91 à 56 dollars.`, r`Mécanisme : le taux est un <b>prix</b> ; pente $-(1 + r)$ plus forte.`, r`Conséquence pour Julia : <b>ensemble des possibles réduit</b>.`, r`Conséquence pour le prêteur : gain plus élevé, <b>conflit d'intérêts</b>.`] },
+    { id: 'lo2', notion: 'taux', ouverte: true, visuel: margeFixe(2.5), enonce: r`À l'aide du graphique, expliquez pourquoi le taux des prêts bancaires est supérieur au taux directeur. Quelles sont les conséquences d'une hausse du taux directeur pour les ménages et les entreprises ?`,
+      modele: r`Constat : la droite du taux de prêt bancaire est au-dessus de celle du taux directeur ; l'écart (la marge) était d'au moins 2,5 points au Royaume-Uni et de 21 points au Brésil en 2014. Mécanisme : la banque centrale fixe le taux directeur, auquel les banques empruntent la base monétaire ; les banques commerciales fixent leur taux de prêt pour maximiser leur profit, en ajoutant une marge qui couvre leurs coûts et le risque de défaut. La banque centrale ne contrôle pas cette marge. Conséquence : quand le taux directeur monte, le coût de financement des banques augmente et le taux des prêts monte dans la même direction ; emprunter coûte plus cher aux ménages et aux entreprises.`,
+      attendu: [r`Lecture : la <b>marge</b> (au moins 2,5 points au Royaume-Uni, 21 au Brésil en 2014).`, r`Qui fixe quoi : la banque centrale le <b>taux directeur</b>, les banques le <b>taux de prêt</b>.`, r`La marge couvre les <b>coûts</b> et le <b>risque de défaut</b>, elle fait le bénéfice des banques.`, r`Hausse du taux directeur : le taux des prêts <b>monte aussi</b>, le crédit est plus cher.`] },
+    { id: 'lo3', notion: 'gestion', ouverte: true, visuel: perte([4, 8]), enonce: r`Comparez les deux banques du graphique (100 d'actif chacune). Expliquez pourquoi un ratio de levier élevé rend une banque fragile et quelles peuvent en être les conséquences.`,
+      modele: r`Constat : la banque A a 4 de capitaux propres (levier de 25), la banque B en a 8 (levier de 12,5). La valeur nette de A s'annule dès 4 % de perte sur l'actif, celle de B à 8 %. Mécanisme : les dettes ne baissent pas quand l'actif perd de la valeur, toute la perte tombe sur les capitaux propres ; plus le levier est élevé, plus la perte qui les efface est petite (1/25 = 4 %). Conséquences : une banque très endettée devient insolvable pour une baisse modeste de ses actifs, comme Barclays en 2006 avec un levier de 36. Une faillite bancaire peut se propager et faire s'effondrer le système financier, d'où l'intervention possible de l'État.`,
+      attendu: [r`Lecture : seuils d'insolvabilité de <b>4 %</b> et <b>8 %</b> de perte.`, r`Ratio de levier = actifs / capitaux propres (<b>25</b> contre <b>12,5</b>).`, r`Mécanisme : les dettes ne baissent pas, la perte tombe sur les <b>capitaux propres</b>.`, r`Conséquences : <b>insolvabilité</b>, crise bancaire, intervention de l'État.`] },
+    { id: 'lo4', notion: 'taux', ouverte: true, visuel: marcheFixe(), enonce: r`Décrivez ce graphique du marché de la monnaie de base et expliquez comment la banque centrale y fixe le taux d'intérêt à court terme. Que se passe-t-il si les banques ont plus de transactions à régler ?`,
+      modele: r`Constat : l'offre de base monétaire est horizontale au niveau du taux directeur ; la demande des banques coupe cette droite au point d'équilibre. Mécanisme : les banques ont besoin de base monétaire pour régler leurs transactions nettes ; elles l'empruntent sur le marché monétaire. La banque centrale annonce qu'elle prêtera toute quantité à son taux : aucune banque n'empruntera plus cher ailleurs, ni ne prêtera moins cher. Elle fixe donc le prix, et la quantité s'ajuste. Conséquence : si les transactions augmentent, la demande se déplace vers la droite, les banques empruntent davantage, mais le taux ne bouge pas tant que la banque centrale ne le change pas.`,
+      attendu: [r`Lecture : <b>offre horizontale</b> au taux directeur, demande des banques.`, r`La demande dépend des <b>transactions nettes</b> des banques.`, r`La banque centrale prête <b>toute quantité</b> à son taux : elle fixe le <b>prix</b>.`, r`Plus de transactions : <b>plus de quantité</b>, même taux.`] },
+    { id: 'lo5', notion: 'creation', ouverte: true, visuel: PART_BASE_FIGEE, enonce: r`Que montre ce graphique sur la composition de la monnaie ? Expliquez qui crée l'essentiel de la monnaie et comment.`,
+      modele: r`Constat : avant la crise financière, la base monétaire (billets, pièces, réserves des banques) ne représentait que 3 à 4 % de la monnaie au sens large au Royaume-Uni, 6 à 8 % en Afrique du Sud et 8 à 10 % en Chine. Mécanisme : monnaie au sens large = base monétaire + monnaie bancaire. Les banques commerciales créent la monnaie bancaire en accordant des prêts : elles créditent le compte de l'emprunteur, ce qui crée un dépôt (un passif pour elles) en face du prêt (un actif). Conséquence : l'essentiel de la monnaie, 90 % ou plus, est créé par les banques commerciales ; la banque centrale, seule à créer la monnaie légale, n'en fournit directement qu'une petite part.`,
+      attendu: [r`Lecture : base monétaire = <b>3 à 10 %</b> de la monnaie au sens large selon le pays.`, r`Monnaie au sens large = base monétaire + <b>monnaie bancaire</b>.`, r`Création : un <b>prêt</b> crédite le compte de l'emprunteur (dépôt = passif de la banque).`, r`Conclusion : <b>90 % ou plus</b> de la monnaie est créée par les banques commerciales.`] },
   ],
 };

@@ -43,7 +43,7 @@ export function figureChapitre(id, m, i, ep) {
 }
 
 /* ---------- Graphiques interactifs ---------- */
-const W = 520, H = 380, G = 46, D = 16, T = 14, B = 30;
+const W = 520, H = 380, G = 54, D = 16, T = 14, B = 30; // G : marge gauche, assez large pour « 25 000 » sur l'axe vertical
 function graduations(a, b, n = 6) {
   const brut = (b - a) / n, p = 10 ** Math.floor(Math.log10(brut)), q = brut / p;
   const pas = (q < 1.5 ? 1 : q < 3.5 ? 2 : q < 7.5 ? 5 : 10) * p, t = [];
@@ -106,7 +106,7 @@ function courbe(el, spec) {
   let px = spec.point?.x;
   const dessiner = () => {
     let h = R.fond;
-    spec.courbes.forEach((cb, k) => {
+    (spec.courbes || []).forEach((cb, k) => {
       let d = '', leve = true, avant = null;
       for (let i = 0; i <= 320; i++) {
         const x = R.x0 + (R.x1 - R.x0) * i / 320, y = cb.f(x, c.p);
@@ -122,6 +122,11 @@ function courbe(el, spec) {
         const xn = R.x0 + (R.x1 - R.x0) * (cb.nomEn ?? .96), yn = cb.f(xn, c.p);
         if (Number.isFinite(yn)) h += `<text x="${R.X(xn)}" y="${borne(R.Y(yn) + (cb.nomDessous ? 20 : -10), T + 12, H - B - 6)}" text-anchor="end" style="fill:${k ? '#C9D1E0' : '#4C83FF'};font-size:14px;font-weight:500">${cb.nom}</text>`;
       }
+    });
+    // nuages : données en points isolés (courbe de Phillips, loi d'Okun...) : [{ pts: [[x, y, 'étiquette'?], ...], nom }]
+    (spec.nuages || []).forEach((n, k) => {
+      for (const [x, y, e] of n.pts) h += `<circle cx="${R.X(x)}" cy="${R.Y(y)}" r="${k ? 3.5 : 4.5}" fill="${k ? 'none' : '#4C83FF'}" stroke="${k ? '#C9D1E0' : '#4C83FF'}" stroke-width="1.5" clip-path="url(#zone)"/>${e ? `<text x="${R.X(x) + 7}" y="${R.Y(y) - 7}" style="fill:#C9D1E0;font-size:12px">${e}</text>` : ''}`;
+      if (n.nom) h += `<text x="${W - D - 4}" y="${T + 14 + 18 * k}" text-anchor="end" style="fill:${k ? '#C9D1E0' : '#4C83FF'};font-size:14px;font-weight:500">${n.nom}</text>`;
     });
     for (const r of reperesDe(spec, c.p)) h += `<circle cx="${R.X(r.x)}" cy="${R.Y(r.y)}" r="4.5" fill="#fff"/>${r.nom ? `<text x="${R.X(r.x) + 9}" y="${R.Y(r.y) + (r.dessus ? -9 : 18)}" style="fill:#F4F6FA;font-size:13.5px">${r.nom}</text>` : ''}`;
     let donnees = { p: c.p };

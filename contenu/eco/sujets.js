@@ -2,19 +2,10 @@
 // Le dossier « Japon » est une annale du prof (questions recopiées mot pour mot, graphiques redessinés, titre de presse résumé).
 // Les cinq autres dossiers sont construits sur le même modèle à partir de séries publiques (valeurs arrondies) :
 // Eurostat, BCE, OCDE, FMI, Insee, Réserve fédérale, BLS, S&P Case-Shiller. Les réponses modèles emploient le vocabulaire des unités 10, 13, 14 et 15.
-import { nb } from '../../outils.js';
+import { nb, serie, annuelle } from '../../outils.js';
 const r = String.raw;
 
 /* ---------- Documents : séries datées tracées avec le visuel « courbe » ---------- */
-// Série relevée point par point : droite entre deux points, ou palier jusqu'au point suivant (taux directeur) si marches.
-const serie = (pts, marches) => x => {
-  const k = pts.findLastIndex(p => p[0] <= x + 1e-9);
-  if (k < 0) return pts[0][1];
-  if (marches || k === pts.length - 1) return pts[k][1];
-  const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
-  return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-};
-const annuelle = (debut, valeurs) => serie(valeurs.map((v, k) => [debut + k, v]));
 const val = (v, unite = ' %') => (v < -.004 ? '−' : '') + nb(Math.abs(v), 2) + unite;
 const an = x => String(Math.floor(x + 1e-9));
 const trim = t => `${['1er', '2e', '3e', '4e'][Math.floor((t % 1) * 4 + 1e-9)]} trimestre ${an(t)}`;

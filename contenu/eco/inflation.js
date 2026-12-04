@@ -1,6 +1,6 @@
 // Unité 15 du manuel CORE : inflation, chômage et politique monétaire (séances 14 et 15).
 // Source : manuel CORE seul (aucune diapositive fournie pour ce chapitre). Ordre des sections 15.1 à 15.13.
-import { fr, nb, tirer, entier } from '../../outils.js';
+import { fr, nb, tirer, entier, serie, annuelle } from '../../outils.js';
 const r = String.raw;
 
 // Nombre avec son signe, pour les lectures de graphiques : +2 / −0,5 / 0.
@@ -67,6 +67,151 @@ const spirale = (depart, param) => ({
 const INV = t => 28 - 2 * t;
 const PROD = p => 2.5 * (p.c + INV(p.r));
 
+/* ---------- Graphiques de données du manuel ----------
+   Séries des figures interactives du manuel CORE (core-econ.org, publiées avec Our World in Data), arrondies au dixième.
+   Quand une série n'est pas publiée, les valeurs sont relevées sur la figure et la légende le dit. */
+// Une droite ou une courbe tracée seulement entre son premier et son dernier point.
+const entre = pts => { const f = serie(pts); return x => (x < pts[0][0] - 1e-9 || x > pts.at(-1)[0] + 1e-9 ? NaN : f(x)); };
+// [[x, y], ...] à partir d'une année de départ, avec l'année écrite à côté des points choisis.
+const parAn = (debut, valeurs, etiquetees = []) => valeurs.map(([x, y], k) => (etiquetees.includes(debut + k) ? [x, y, String(debut + k)] : [x, y]));
+
+// Figure 15.1 : inflation l'année de l'élection (%) et marge de victoire (+) ou de défaite (−) du parti au pouvoir (%), États-Unis.
+// Données : Bordo et al. (2001), FRED, US National Archives. 1928 et 1932 (années de déflation) sont omises, comme dans le manuel.
+const ELECTIONS = [[3.6, -10.4, '1912'], [7.6, 1.6], [15.8, -13.9, '1920'], [.2, 15.2, '1924'], [1, 12.5], [1, 5, '1940'], [1.7, 3.7], [7.8, 2.4, '1948'],
+  [2.3, -5.4], [1.5, 7.8], [1.5, -.1], [1.3, 11.3], [4.3, -.4], [3.3, 11.8], [5.7, -1.1, '1976'], [13.5, -5.3, '1980'], [4.3, 9.2], [4.1, 3.9],
+  [3, -3.5], [2.9, 4.7], [3.4, .3], [2.7, 1.4], [3.8, -3.8], [2.1, 1.9]];
+const SOURCE_ELECTIONS = r`D'après CORE L'Économie, figure 15.1 ; données : Bordo et al. (2001), FRED, US National Archives`;
+const elections = (plus = {}) => ({
+  type: 'courbe', titre: "Inflation et victoire à l'élection présidentielle aux États-Unis (1912-2012)", x: [0, 17], y: [-16, 19], axes: ['inflation (%)', 'marge du parti au pouvoir (%)'],
+  nuages: [{ pts: ELECTIONS, nom: 'une élection' }],
+  courbes: [{ f: x => 6.7 - 1.14 * x, nom: 'droite de meilleur ajustement', nomEn: .72, nomDessous: true }],
+  lecture: () => r`Chaque point est une élection : l'inflation de l'année (en abscisse), l'écart de voix du parti au pouvoir (en ordonnée)<small>${SOURCE_ELECTIONS}.</small>`,
+  ...plus,
+});
+
+// Figure 15.3 : la courbe originale de Phillips, Royaume-Uni 1861-1913 : chômage (%), inflation des salaires (%).
+// Données : Thomas et Dimsdale (2017), « A Millennium of UK Data », Banque d'Angleterre. La courbe ajustée est relevée sur la figure.
+const PHILLIPS_1861 = parAn(1861, [[3.4, 0], [5.6, 1.5], [4.3, 1.4], [1.7, 4.3], [1.6, 2.7], [2.4, 2.7], [5.9, -1.3], [6.3, -1.3], [5.5, 0], [4.4, 2.7],
+  [3.6, 3.9], [2.7, 6.3], [2.8, 4.7], [3.3, 1.1], [4, -2.2], [4.8, -1.1], [6.6, -1.1], [7.9, -2.3], [9.1, -2.4], [6.6, 0], [5.7, .4], [5, 1.1], [4.9, .7],
+  [6.3, -.4], [8, -.9], [7.9, -.7], [7.1, .5], [5.8, 1.5], [4.3, 2.1], [4, 3.5], [4.9, 1.4], [6.1, .5], [7.3, -.2], [7, .7], [7.3, .1], [6.1, 1.3],
+  [5.9, 1.7], [4.9, 2], [4.3, 1.7], [4.3, 3.2], [5.7, 1.1], [6, .1], [6.5, .4], [8, .1], [7.5, .6], [6, 1.3], [5.1, 2.2], [8.2, .7], [8.7, .1],
+  [6.7, .9], [5.5, 1.6], [4.6, 2.2], [4.2, 3.2]], [1872, 1879]);
+const AJUSTEE_1861 = entre([[1.6, 4.55], [2.1, 3.65], [2.6, 2.95], [3, 2.5], [3.65, 1.85], [4.2, 1.4], [5, .85], [6, .25], [7, -.25], [8, -.65], [9.1, -1.1]]);
+const SOURCE_1861 = r`D'après CORE L'Économie, figure 15.3 ; données : Thomas et Dimsdale (2017), Banque d'Angleterre`;
+const phillips1861 = (plus = {}) => ({
+  type: 'courbe', titre: 'La courbe originale de Phillips (Royaume-Uni, 1861-1913)', x: [0, 10], y: [-3, 8], axes: ['chômage (%)', 'inflation des salaires (%)'],
+  nuages: [{ pts: PHILLIPS_1861, nom: 'une année' }],
+  courbes: [{ f: AJUSTEE_1861, nom: 'courbe ajustée', nomEn: .5 }],
+  lecture: () => r`Un point par année, de 1861 à 1913 : le chômage en abscisse, la hausse des salaires nominaux en ordonnée<small>${SOURCE_1861}. Courbe ajustée relevée sur la figure.</small>`,
+  ...plus,
+});
+
+// Figure 15.6 : courbes de Phillips aux États-Unis, 1960-2014 : chômage (%), inflation des prix à la consommation (%), moyennes annuelles.
+// Données : FRED (Réserve fédérale de Saint-Louis). Les trois courbes sont relevées sur la figure du manuel.
+const US_PHILLIPS = parAn(1960, [[5.5, 1.5], [6.7, 1.1], [5.6, 1.2], [5.6, 1.3], [5.2, 1.3], [4.5, 1.6], [3.8, 3], [3.8, 2.8], [3.6, 4.2], [3.5, 5.4],
+  [5, 5.9], [6, 4.2], [5.6, 3.3], [4.9, 6.3], [5.6, 11], [8.5, 9.1], [7.7, 5.8], [7.1, 6.5], [6.1, 7.6], [5.9, 11.3], [7.2, 13.5], [7.6, 10.4],
+  [9.7, 6.2], [9.6, 3.2], [7.5, 4.4], [7.2, 3.5], [7, 1.9], [6.2, 3.6], [5.5, 4.1], [5.3, 4.8], [5.6, 5.4], [6.9, 4.2], [7.5, 3], [6.9, 3],
+  [6.1, 2.6], [5.6, 2.8], [5.4, 2.9], [4.9, 2.3], [4.5, 1.5], [4.2, 2.2], [4, 3.4], [4.7, 2.8], [5.8, 1.6], [6, 2.3], [5.5, 2.7], [5.1, 3.4],
+  [4.6, 3.2], [4.6, 2.9], [5.8, 3.8], [9.3, -.3], [9.6, 1.6], [8.9, 3.1], [8.1, 2.1], [7.4, 1.5], [6.2, 1.6]], [1975, 1980, 1981, 1982, 1983, 2009]);
+const SOURCE_US = r`D'après CORE L'Économie, figure 15.6 ; données : FRED (Réserve fédérale de Saint-Louis)`;
+const phillipsUS = (plus = {}) => ({
+  type: 'courbe', titre: 'Courbes de Phillips aux États-Unis (1960-2014)', x: [3, 10.5], y: [-1, 14], axes: ['chômage (%)', 'inflation (%)'],
+  nuages: [{ pts: US_PHILLIPS.slice(0, 10), nom: 'années 1960' }, { pts: US_PHILLIPS.slice(10), nom: '1970 à 2014' }],
+  courbes: [
+    { f: entre([[3.45, 4.05], [4.2, 3], [5.2, 1.9], [6.75, .3]]), nom: 'CP années 1960', nomEn: .42, nomDessous: true },
+    { f: entre([[5.6, 10.1], [7, 8.5], [8.6, 6.8]]), nom: 'CP fin des années 1970', nomEn: .74 },
+    { f: entre([[4.3, 3.05], [7, 2.1], [9.7, 1.5]]), nom: 'CP fin 1990-2010', nomEn: .66 },
+  ],
+  lecture: () => r`Un point par année : le chômage en abscisse, l'inflation en ordonnée. Les traits sont les courbes de Phillips ajustées par le manuel<small>${SOURCE_US}. Courbes relevées sur la figure.</small>`,
+  ...plus,
+});
+
+// Figure 15.13 : inflation et chômage au Royaume-Uni. 1950-1984 : une partie des points, relevés sur la figure (à un demi-point près) ;
+// 1989-2014 : série publiée avec le manuel (Office for National Statistics).
+const UK_AVANT = [[1.6, 4.9, '1950'], [1.3, 5.2], [1.3, 9.2], [2.2, 10.8], [1.5, 2.4], [1.7, 1], [2.3, .8], [1.8, 3.6], [2.1, 4.2], [2.5, 5.2], [2.6, 6.6], [3.7, 9.5, '1973'], [3.7, 15.8, '1974'], [4.5, 22.8, '1975'], [5.4, 15.8], [5.6, 15], [5.5, 7.6],
+  [5.4, 11.6, '1979'], [6.8, 15.2, '1980'], [9.6, 11.9, '1981'], [10.7, 8.2], [11.4, 5], [11.8, 4.4]];
+const UK_APRES = parAn(1989, [[7.2, 5.7], [7.1, 8], [8.9, 7.5], [9.9, 4.6], [10.4, 2.6], [9.5, 2.2], [8.6, 2.7], [8.1, 2.9], [6.9, 2.2], [6.2, 1.8],
+  [6, 1.7], [5.4, 1.2], [5.1, 1.6], [5.2, 1.5], [5, 1.4], [4.8, 1.4], [4.8, 2.1], [5.4, 2.5], [5.3, 2.4], [5.7, 3.5], [7.6, 2], [7.9, 2.5],
+  [8.1, 3.8], [8, 2.6], [7.6, 2.3], [6.2, 1.5]], [1991, 2008]);
+const SOURCE_UK = r`D'après CORE L'Économie, figure 15.13 ; données : Office for National Statistics, Thomas et Dimsdale (2017)`;
+const phillipsUK = (plus = {}) => ({
+  type: 'courbe', titre: 'Inflation et chômage au Royaume-Uni (1950-2014)', x: [0, 13], y: [0, 25], axes: ['chômage (%)', 'inflation (%)'],
+  nuages: [{ pts: UK_AVANT, nom: '1950-1984' }, { pts: UK_APRES, nom: '1989-2014' }],
+  lecture: () => r`Un point par année représentée : le chômage en abscisse, l'inflation en ordonnée<small>${SOURCE_UK}. 1950-1984 : une partie des années, relevées sur la figure à un demi-point près.</small>`,
+  ...plus,
+});
+
+// Questions 15.1 et 15.2 du manuel : inflation (déflateur du PIB) et taux d'intérêt nominal par période de cinq ans. Données : Banque mondiale.
+const PERIODES = ['1996-2000', '2001-2005', '2006-2010', '2011-2015'];
+const etiPeriode = x => (Math.abs(x - Math.round(x)) < 1e-6 && PERIODES[Math.round(x)]) || '';
+const parPeriode = v => serie(v.map((y, k) => [k, y]));
+const JAPON_I = [1.5, 1.4, 1.3, 1.2], JAPON_PI = [-1.9, -.9, -.5, 1.6], JAPON_R = JAPON_I.map((i, k) => +(i - JAPON_PI[k]).toFixed(1));
+const INFL_PAYS = { Japon: JAPON_PI, 'Royaume-Uni': [2.1, 1.7, 1.8, 1.8], Chine: [8.1, 2.4, 2.1, .8] };
+const SOURCE_BM = r`D'après CORE L'Économie, questions 15.1 et 15.2 ; données : Banque mondiale (déflateur du PIB)`;
+const japonTaux = (plus = {}) => ({
+  type: 'courbe', titre: 'Japon : taux nominal, inflation et taux réel (1996-2015)', x: [-.3, 3.3], y: [-3, 4], etiX: etiPeriode, axes: ['', 'en %'],
+  courbes: [{ f: parPeriode(JAPON_R), nom: 'taux réel', nomEn: .5 }, { f: parPeriode(JAPON_I), nom: 'taux nominal', nomEn: .55, pointille: true }, { f: parPeriode(JAPON_PI), nom: 'inflation', nomEn: .55, nomDessous: true }],
+  lecture: () => r`Moyennes par période de cinq ans<small>${SOURCE_BM}. Taux réel calculé par l'équation de Fisher.</small>`,
+  ...plus,
+});
+const inflationPays = (plus = {}) => ({
+  type: 'courbe', titre: "Taux d'inflation : Japon, Royaume-Uni, Chine (1996-2015)", x: [-.3, 3.3], y: [-3, 9], etiX: etiPeriode, axes: ['', 'inflation (%)'],
+  courbes: [{ f: parPeriode(INFL_PAYS.Chine), nom: 'Chine', nomEn: .2 }, { f: parPeriode(INFL_PAYS['Royaume-Uni']), nom: 'Royaume-Uni', nomEn: .97, pointille: true }, { f: parPeriode(JAPON_PI), nom: 'Japon', nomEn: .7, nomDessous: true }],
+  lecture: () => r`Taux d'inflation moyen par période de cinq ans<small>${SOURCE_BM}.</small>`,
+  ...plus,
+});
+
+// Figure 15.17 : les États-Unis après l'éclatement de la bulle technologique (tableau du manuel, moyennes annuelles).
+const US01 = { pib: [4.1, .9, 1.8, 2.8], fed: [6.24, 3.89, 1.67, 1.13], chomage: [4, 4.47, 5.8, 6], inflation: [3.4, 2.8, 1.6, 2.3] };
+const SOURCE_US01 = r`D'après CORE L'Économie, figure 15.17 (tableau du manuel)`;
+const policyMix = (plus = {}) => ({
+  type: 'courbe', titre: "États-Unis, 2000-2003 : taux de la Fed, chômage et inflation", x: [1999.8, 2003.2], y: [0, 7], etiX: x => (Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : ''), axes: ['', 'en %'],
+  courbes: [{ f: annuelle(2000, US01.fed), nom: 'taux de la Fed', nomEn: .3 }, { f: annuelle(2000, US01.chomage), nom: 'chômage', nomEn: .97, nomDessous: true }, { f: annuelle(2000, US01.inflation), nom: 'inflation', nomEn: .97, pointille: true, nomDessous: true }],
+  lecture: () => r`Moyennes annuelles<small>${SOURCE_US01}.</small>`,
+  ...plus,
+});
+
+// Figure 15.20 : indice d'indépendance de la banque centrale (milieu des années 1980) et inflation moyenne 1962-1990 (%), pays de l'OCDE.
+// Données : OCDE (inflation), Grilli et al. (1991) (indépendance). Droite des moindres carrés calculée sur ces 16 points.
+const INDEPENDANCE = [[3, 13.9, 'Portugal'], [4, 12.4, 'Grèce'], [5, 10.6, 'Espagne'], [5, 9.5, 'Italie'], [3, 9.3, 'N.-Z.'], [6, 8.1, 'Royaume-Uni'],
+  [9, 7.2, 'Australie'], [7, 6.8, 'France'], [11, 5.7, 'Can.'], [6, 5.6, 'Japon'], [12, 5.3, 'É.-U.'], [7, 5.1, 'Belgique'], [10, 4.7, 'P.-B.'],
+  [9, 4.5, 'Aut.'], [12, 4, 'Suisse'], [13, 3.5, 'All.']];
+const SOURCE_INDEP = r`D'après CORE L'Économie, figure 15.20 ; données : OCDE, Grilli et al. (1991)`;
+const independance = (plus = {}) => ({
+  type: 'courbe', titre: 'Inflation et indépendance des banques centrales (pays de l\'OCDE)', x: [0, 15], y: [0, 16], axes: ["indice d'indépendance (milieu des années 1980)", 'inflation moyenne 1962-1990 (%)'],
+  nuages: [{ pts: INDEPENDANCE }],
+  courbes: [{ f: entre([[2.5, 13.3 - .79 * 2.5], [13.5, 13.3 - .79 * 13.5]]), nom: 'droite de meilleur ajustement', nomEn: .88, nomDessous: true }],
+  lecture: () => r`Un point par pays : l'indépendance de sa banque centrale en abscisse, son inflation moyenne en ordonnée<small>N.-Z. : Nouvelle-Zélande ; Aut. : Autriche ; Can. : Canada ; É.-U. : États-Unis ; P.-B. : Pays-Bas ; All. : Allemagne. ${SOURCE_INDEP}.</small>`,
+  ...plus,
+});
+
+// Prix d'une obligation à 10 ans (coupon de 2 € par an, 100 € remboursés à l'échéance) selon le taux d'intérêt du marché.
+// Exemple chiffré d'illustration (formule d'actualisation), pas une série de données.
+const prixObligation = i => { const a = 1 + i / 100; let s = 100 / a ** 10; for (let t = 1; t <= 10; t++) s += 2 / a ** t; return s; };
+const obligation = (plus = {}) => ({
+  type: 'courbe', titre: "Le prix d'une obligation et le taux d'intérêt", x: [0, 6], y: [60, 125], axes: ["taux d'intérêt du marché (%)", 'prix (€)'],
+  courbes: [{ f: prixObligation, nom: "prix de l'obligation", nomEn: .9 }],
+  reperes: [{ x: 2, y: 100, nom: 'prix = 100 € quand le taux = le coupon (2 %)', dessus: true }],
+  point: { x: 3, min: 0, max: 6, pas: .25 },
+  lecture: ({ x, y }) => r`Taux du marché ${nb(x, 2)} % : l'obligation (2 € par an, 100 € dans 10 ans) vaut ${nb(y, 1)} €<small>${x > 2.01 ? "Le taux du marché dépasse le coupon : il faut baisser le prix pour que l'obligation rapporte autant que les autres placements." : x < 1.99 ? "Le taux du marché est sous le coupon : l'obligation rapporte plus que les autres placements, son prix monte." : 'Taux du marché égal au coupon : le prix vaut la valeur remboursée.'} Exemple chiffré d'illustration.</small>`,
+  ...plus,
+});
+
+/* ---------- Graphiques des questions d'interprétation (versions figées : rien à régler, aucune valeur affichée) ---------- */
+const PHILLIPS_FIGEE = phillipsSimple(() => r`Courbe de Phillips du modèle, sans inflation anticipée<small>L'emploi est en abscisse : à droite, le chômage est plus faible.</small>`, { point: undefined });
+const ANTICIPATIONS_FIGEE = {
+  type: 'courbe', titre: "Écart de négociation, anticipations d'inflation et courbe de Phillips", x: [89, 99], y: [-4, 16], axes: [AXE_EMPLOI, 'inflation (%)'],
+  courbes: [{ f: N => PC(N, 5), nom: 'inflation anticipée 5 %', nomEn: .62 }, { f: N => PC(N, 3), nom: 'inflation anticipée 3 %', pointille: true, nomEn: .4, nomDessous: true }],
+  reperes: [{ x: 94, y: 3, nom: 'A' }, { x: 97, y: 5, nom: 'B' }, { x: 97, y: 7, nom: 'C', dessus: true }],
+  lecture: () => r`A : chômage de 6 %. B et C : chômage de 3 %<small>Modèle du manuel (figure 15.9) : écart de négociation de 2 % à 3 % de chômage.</small>`,
+};
+const PLANCHER_FIGE = {
+  type: 'courbe', titre: 'Le plancher zéro et le taux réel', x: [0, 6], y: [-5, 6], axes: ['taux nominal i (%)', 'taux réel r (%)'],
+  courbes: [{ f: i => i - 2, nom: 'inflation anticipée 2 %', nomEn: .9 }, { f: i => i + 1, nom: 'déflation anticipée de 1 %', pointille: true, nomEn: .75 }],
+  lecture: () => r`Taux réel = taux nominal − inflation anticipée<small>Le taux nominal ne peut pas descendre sous zéro.</small>`,
+};
+const OBLIGATION_FIGEE = obligation({ point: undefined, lecture: () => r`Obligation à 10 ans : 2 € par an, 100 € remboursés à l'échéance<small>Exemple chiffré d'illustration.</small>` });
+
 export default {
   id: 'inflation',
   nom: 'Inflation et politique monétaire',
@@ -93,6 +238,14 @@ export default {
             { nom: r`La politique monétaire`, detail: r`Le taux directeur de la banque centrale, ses canaux de transmission, ses limites.` },
             { nom: r`Le ciblage de l'inflation`, detail: r`Des banques centrales indépendantes qui visent un taux d'inflation, souvent 2 %.` },
           ] } },
+        { titre: "Lire un nuage de points : l'inflation coûte des voix",
+          texte: r`<p class="idee">Premier graphique du manuel (figure 15.1) : chaque point est une élection présidentielle américaine, de 1912 à 2012.</p>
+            <ul><li><b>Ce qu'il mesure</b> : en abscisse, l'inflation de l'année de l'élection ; en ordonnée, la marge de victoire (au-dessus de 0) ou de défaite (en dessous) du parti au pouvoir, en points de pourcentage des voix.</li>
+            <li><b>La tendance</b> : le nuage descend de gauche à droite. La droite de meilleur ajustement a une pente d'environ −1,1 : en moyenne, un point d'inflation de plus va avec environ 1,1 point de marge en moins.</li>
+            <li><b>Les points extrêmes</b> : 1920 (près de 16 % d'inflation, défaite de près de 14 points) et 1980 (13,5 % d'inflation, défaite de plus de 5 points). À l'inverse, 1924 : inflation quasi nulle, victoire de 15 points.</li></ul>
+            <div class="piege"><b>Corrélation n'est pas causalité.</b> Le nuage montre une relation statistique assez lâche (R² = 0,36 : beaucoup de points sont loin de la droite). Il ne prouve pas à lui seul que l'inflation fait perdre l'élection : d'autres causes jouent (guerre, récession, candidats). Il montre en revanche que les électeurs sanctionnent souvent l'inflation.</div>
+            <p class="note">Graphique : d'après CORE L'Économie, figure 15.1 ; données : Bordo et al. (2001), FRED, US National Archives. Les deux années de déflation (1928 et 1932) sont omises, comme dans le manuel.</p>`,
+          visuel: elections() },
         { titre: 'Inflation, déflation, désinflation',
           texte: r`<p class="idee">Trois mots proches, trois situations. Demande-toi toujours ce qui bouge : le <b>niveau</b> des prix ou le <b>taux</b> d'inflation.</p>
             <div class="regle"><ul><li><b>Inflation</b> : hausse du niveau général des prix, mesurée en général sur un an.</li>
@@ -121,6 +274,14 @@ export default {
             u: n => PRIX_DESINF[n],
             lecture: ({ n, u }) => (n === 0 ? r`Année 0 : indice des prix = 100<small>Point de départ.</small>`
               : r`Année ${n} : inflation de ${TAUX_DESINF[n]} %, indice des prix ≈ ${nb(u, 1)}<small>${TAUX_DESINF[n] > 0 ? 'Le taux baisse (désinflation), le niveau des prix monte encore.' : 'Inflation nulle : le niveau des prix cesse de monter, il ne baisse pas.'}</small>`) } },
+        { titre: 'Lire des taux d\'inflation : désinflation ou déflation ?',
+          texte: r`<p class="idee">Une courbe de taux d'inflation donne la <b>vitesse</b> des prix, pas leur <b>niveau</b>. Exercice du manuel (question 15.1) : l'inflation moyenne par période de cinq ans.</p>
+            <ul><li><b>Chine</b> : 8,1 %, puis 2,4 %, 2,1 % et 0,8 %. La courbe descend mais reste au-dessus de zéro : c'est une <b>désinflation</b>. Les prix chinois montent sur toute la période, de moins en moins vite.</li>
+            <li><b>Royaume-Uni</b> : entre 1,7 et 2,1 %. La courbe est presque plate : les prix montent à un rythme <b>stable</b>. Ils ne sont pas stables pour autant.</li>
+            <li><b>Japon</b> : −1,9 %, −0,9 %, −0,5 %, puis +1,6 %. Sous zéro jusqu'en 2010 : <b>déflation</b>, les prix baissent. La courbe monte pourtant : la baisse des prix ralentit, ce n'est pas une désinflation. En 2011-2015, elle passe au-dessus de zéro : l'inflation revient.</li></ul>
+            <div class="regle">Lire un taux d'inflation : <b>au-dessus de zéro</b>, les prix montent ; <b>sous zéro</b>, ils baissent. Une courbe qui <b>descend</b> en restant positive signale une désinflation, pas une baisse des prix.</div>
+            <p class="note">Graphique : d'après CORE L'Économie, question 15.1 ; données : Banque mondiale (déflateur du PIB).</p>`,
+          visuel: inflationPays() },
         { titre: 'Taux d\'intérêt nominal et taux d\'intérêt réel',
           texte: r`<p class="idee">L'inflation ronge ce que rapporte un prêt. Pour savoir ce qu'un prêt rapporte vraiment, on retire l'inflation.</p>
             <ul><li><b>Taux d'intérêt nominal</b> : le taux affiché par les banques, non corrigé de l'inflation.</li>
@@ -136,6 +297,15 @@ export default {
             params: [{ id: 'i', nom: 'taux nominal $i$', min: 0, max: 10, pas: .5, val: 10, unite: ' %' }],
             point: { x: 6, pas: .5 },
             lecture: ({ x, y, p }) => r`$r = ${fr(p.i)} - ${x < 0 ? '(' + fr(x) + ')' : fr(x)} = ${fr(y)}\,\%$<small>${x < 0 ? 'Déflation : le taux réel dépasse le taux nominal.' : y < 0 ? "L'inflation dépasse le taux nominal : le prêteur perd du pouvoir d'achat." : 'Le prêteur gagne ' + nb(y) + " % de pouvoir d'achat."}</small>` } },
+        { titre: 'Le Japon : un taux nominal stable, un taux réel qui chute',
+          texte: r`<p class="idee">Le manuel applique l'équation de Fisher au Japon (question 15.2) : le taux d'intérêt nominal bouge à peine, le taux réel s'effondre.</p>
+            <ul><li><b>Ce qu'on lit</b> : le taux nominal (pointillé) glisse de 1,5 % à 1,2 %. L'inflation passe de −1,9 % à +1,6 %.</li>
+            <li><b>Ce qu'on calcule</b> : taux réel = taux nominal − inflation. En 1996-2000, $1{,}5 - (-1{,}9) = 3{,}4\,\%$. En 2011-2015, $1{,}2 - 1{,}6 = -0{,}4\,\%$.</li>
+            <li><b>Ce que cela signifie</b> : pendant la déflation, un taux nominal bas cachait un taux réel élevé (3,4 %), qui freinait l'investissement et la consommation. Le taux réel ne devient négatif que lorsque l'inflation revient.</li></ul>
+            <div class="piege"><b>Piège.</b> Un taux nominal proche de zéro ne veut pas dire un crédit bon marché. En déflation, le taux réel est <b>supérieur</b> au taux nominal. Ce raisonnement (taux nominal, inflation, taux réel) sert directement dans le dossier de l'annale sur la Banque du Japon.</div>
+            <p class="note">Fais glisser le point de période en période. Graphique : d'après CORE L'Économie, question 15.2 ; données : Banque mondiale. La correction de cette question dans la version française du manuel écrit « 0,4 % » pour 2011-2015 : c'est une coquille, $1{,}2 - 1{,}6 = -0{,}4\,\%$ (la version anglaise donne bien −0,4 %).</p>`,
+          visuel: japonTaux({ point: { x: 0, min: 0, max: 3, pas: 1 },
+            lecture: ({ x }) => { const k = Math.round(x); return r`${PERIODES[k]} : taux nominal ${pc(JAPON_I[k])}, inflation ${pc(JAPON_PI[k])}, taux réel ${pc(JAPON_R[k])}<small>Taux réel = taux nominal − inflation. ${SOURCE_BM}.</small>`; } }) },
         { titre: 'Qui gagne, qui perd, et ce que coûte une inflation élevée',
           texte: r`<p>L'inflation redistribue le revenu : elle prend aux créanciers et à ceux dont le revenu est fixé en euros, elle donne aux débiteurs.</p>
             <p>Une inflation très élevée peut réduire à néant la valeur des actifs nominaux, comme au Zimbabwe en 2008-2009.</p>
@@ -238,8 +408,11 @@ export default {
             <p>En 1958, l'économiste Bill Phillips place sur un graphique, pour chaque année de 1861 à 1913 au Royaume-Uni, le taux de chômage et l'inflation annuelle des salaires. Le nuage de points montre que les années de chômage faible sont celles où les salaires montent vite, et inversement.</p>
             <div class="regle"><b>Courbe de Phillips</b> : une relation inverse entre le taux d'inflation et le taux de chômage.</div>
             <p><b>Inflation des salaires</b> : hausse du salaire nominal, mesurée en général sur un an.</p>
-            <p class="note">Le graphique original de Phillips (figure 15.3 du manuel) repose sur des données réelles : il n'est pas reproduit ici.</p>
-            <p class="note">Portrait du manuel : Bill Phillips (1914-1975), néo-zélandais, professeur à la London School of Economics. En 1949, il construit le MONIAC, une machine hydraulique qui modélise l'économie britannique avec de l'eau colorée.</p>` },
+            <p><b>Lire le graphique</b> (figure 15.3) : un point par année. Le nuage descend de gauche à droite. Quand le chômage est bas (2,7 % en 1872), les salaires montent vite (plus de 6 %). Quand il est très élevé (9,1 % en 1879), les salaires baissent (−2,4 %). La courbe ajustée résume cette relation inverse.</p>
+            <div class="piege"><b>Attention.</b> Ici l'ordonnée est l'inflation des <b>salaires</b>, pas celle des prix. Et le manuel trace la figure avec l'axe du chômage inversé (de 12 % à gauche à 0 % à droite) : la courbe y monte. Ici l'axe va dans le sens habituel, la courbe descend. Même relation : moins de chômage, plus d'inflation.</div>
+            <p class="note">Graphique : d'après CORE L'Économie, figure 15.3 ; données : Thomas et Dimsdale (2017), « A Millennium of UK Data », Banque d'Angleterre. La courbe ajustée est relevée sur la figure.</p>
+            <p class="note">Portrait du manuel : Bill Phillips (1914-1975), néo-zélandais, professeur à la London School of Economics. En 1949, il construit le MONIAC, une machine hydraulique qui modélise l'économie britannique avec de l'eau colorée.</p>`,
+          visuel: phillips1861() },
         { titre: 'À toi',
           question: { enonce: r`Le gouvernement limite l'accès des entreprises étrangères au marché national. Dans le modèle, quel est le premier effet ?`,
             choix: ['la courbe des prix se déplace vers le bas', 'la courbe des prix se déplace vers le haut', 'la courbe des salaires se déplace vers le haut'], bonne: 0,
@@ -347,7 +520,7 @@ export default {
       etapes: [
         { titre: 'La courbe de Phillips ne tient pas en place',
           texte: r`<p class="idee">Dans les données, on ne trouve pas une courbe de Phillips stable, mais plusieurs courbes qui se succèdent.</p>
-            <p>Le manuel place sur un graphique l'inflation et le chômage des États-Unis, année par année, de 1960 à 2014 (figure 15.6, données réelles non reproduites ici). Clique sur chaque période.</p>
+            <p>Le manuel place sur un graphique l'inflation et le chômage des États-Unis, année par année, de 1960 à 2014 (figure 15.6, redessinée à l'écran suivant). Clique sur chaque période.</p>
             <p>En décembre 1967, Milton Friedman explique pourquoi. Depuis 1966, le chômage américain est stable (3,7 % en moyenne), et pourtant l'inflation est passée de 3,0 % à 4,2 %.</p>
             <div class="regle"><b>La thèse de Friedman.</b> L'arbitrage entre inflation et chômage est toujours temporaire, jamais permanent. Si un gouvernement maintient le chômage « trop bas », il n'obtient pas seulement une inflation plus élevée : il obtient une inflation <b>croissante</b>.</div>
             <p>C'est ce que Helmut Schmidt savait en 1972, sans vouloir le dire aux électeurs.</p>`,
@@ -358,6 +531,15 @@ export default {
             { nom: r`Début des années 1980`, detail: r`Encore un déplacement vers le haut : l'arbitrage entre chômage et inflation se dégrade davantage.` },
             { nom: r`Depuis la fin des années 1990`, detail: r`La courbe est redescendue : elle est basse et plate. Plate : une forte variation du chômage va avec une faible variation de l'inflation.` },
           ] } },
+        { titre: 'Lire la figure 15.6 : des courbes qui se déplacent',
+          texte: r`<p class="idee">Chaque point est une année : le chômage en abscisse, l'inflation en ordonnée. Le manuel trace une courbe de Phillips (CP) par période.</p>
+            <ul><li><b>Années 1960</b> (points pleins) : les points s'alignent sur une courbe basse et pentue. Le chômage passe de 6,7 % (1961) à 3,5 % (1969) et l'inflation monte de 1,1 % à 5,4 % : on se déplace <b>le long</b> de la courbe.</li>
+            <li><b>Fin des années 1970</b> : la courbe est beaucoup plus haute. Vers 6 % de chômage, l'inflation n'est plus de 1 % mais de 7,6 % (1978) ou 11,3 % (1979). C'est la courbe <b>elle-même</b> qui s'est déplacée vers le haut : l'inflation anticipée a monté.</li>
+            <li><b>1980 à 1983</b> : l'inflation tombe de 13,5 % à 3,2 % pendant que le chômage monte jusqu'à 9,7 % : c'est le coût de la désinflation.</li>
+            <li><b>Fin des années 1990 à 2014</b> : la courbe est redescendue et elle est <b>plate</b>. En 2009-2010, le chômage dépasse 9 % mais l'inflation bouge peu (−0,3 % puis 1,6 %).</li></ul>
+            <div class="piege"><b>Piège.</b> Les points de 1960 à 1980 ne dessinent pas une courbe de Phillips « qui monte ». On voit une succession de courbes, chacune plus haute que la précédente. Mouvement <b>le long</b> d'une courbe : le chômage varie (demande agrégée). Déplacement <b>de</b> la courbe : l'inflation anticipée varie (ou un choc d'offre survient).</div>
+            <p class="note">Graphique : d'après CORE L'Économie, figure 15.6 ; données : FRED (Réserve fédérale de Saint-Louis), moyennes annuelles. Le manuel inverse l'axe du chômage ; ici il va dans le sens habituel. Les trois courbes CP sont relevées sur la figure.</p>`,
+          visuel: phillipsUS() },
         { titre: 'Les anticipations comptent',
           texte: r`<p class="idee">Ceux qui fixent les salaires et les prix regardent vers l'avenir. S'ils s'attendent à de l'inflation, ils l'intègrent d'avance.</p>
             <div class="regle"><b>Anticipation d'inflation</b> : l'opinion que se font les agents qui fixent les salaires et les prix sur le niveau de l'inflation à la période suivante.</div>
@@ -479,6 +661,15 @@ export default {
             { nom: 'Espagne, 1973 à 1975', points: [r`Inflation : de 11,4 % à 17 %`, r`Chômage : de 2,7 % à 4,7 %`] },
             { nom: 'Royaume-Uni', points: [r`Deux récessions liées aux chocs de 1973-1974 et 1979-1980`, r`Chômage : un pic d'environ 12 % au milieu des années 1980`] },
           ] } },
+        { titre: 'Lire la figure 15.13 : le Royaume-Uni de 1950 à 2014',
+          texte: r`<p class="idee">Même type de graphique que pour les États-Unis (un point par année), sans courbe ajustée : on suit le parcours de l'économie britannique.</p>
+            <ul><li><b>Années 1950-1960</b> : chômage très bas (1 à 3 %), inflation modérée. Les points restent en bas à gauche.</li>
+            <li><b>Premier choc pétrolier</b> : l'inflation bondit d'environ 9,5 % (1973) à 16 % (1974) puis 23 % (1975), et le chômage monte. Chômage <b>et</b> inflation en hausse ensemble : c'est la signature d'un choc d'offre, pas d'un choc de demande.</li>
+            <li><b>Second choc</b> (1979-1980) : l'inflation remonte à environ 15 % en 1980.</li>
+            <li><b>Années 1980</b> : l'inflation retombe vers 4 à 5 %, mais le chômage grimpe vers 11 à 12 % : c'est le <b>coût de la désinflation</b>.</li>
+            <li><b>Depuis le milieu des années 1990</b> : une inflation faible et stable (1 à 4 %) pour des chômages très différents (5 à 8 %). Comme aux États-Unis, la relation est devenue basse et plate.</li></ul>
+            <p class="note">Graphique : d'après CORE L'Économie, figure 15.13 ; données : Office for National Statistics, Thomas et Dimsdale (2017). Points pleins (1950-1984, une partie des années seulement) relevés sur la figure, à un demi-point près ; points vides (1989-2014) tirés de la série publiée avec le manuel.</p>`,
+          visuel: phillipsUK() },
         { titre: 'Faire reculer l\'inflation coûte du chômage',
           texte: r`<div class="regle">Dans le modèle, il n'y a que deux façons de faire reculer une forte inflation : <b>réduire l'écart de négociation</b> ou <b>faire baisser l'inflation anticipée</b>.</div>
             <p>Si le chômage est assez élevé, l'écart de négociation devient négatif et l'inflation baisse. Attention : il faut que le chômage dépasse le <b>nouveau</b> taux stabilisant l'inflation, lui-même plus élevé depuis le choc.</p>
@@ -551,6 +742,15 @@ export default {
             { nom: r`Perspectives de profits et confiance`, detail: r`Une banque centrale qui baisse son taux et explique pourquoi peut conduire les entreprises à anticiper une demande plus forte, donc à investir. Des ménages rassurés sur leur emploi dépensent plus.` },
             { nom: r`Taux de change`, detail: r`La baisse du taux déprécie la monnaie. Les exportations nettes augmentent (voir la notion sur le canal du taux de change).` },
           ] } },
+        { titre: 'Le prix des actifs : obligation et taux d\'intérêt',
+          texte: r`<p class="idee">Une obligation verse des montants fixés d'avance. Si les taux d'intérêt du marché montent, ces montants fixes valent moins : le prix de l'obligation baisse.</p>
+            <p>Exemple chiffré : une obligation d'État promet 2 € par an pendant 10 ans, puis le remboursement de 100 €. Son <b>rendement</b> est le taux d'intérêt qu'obtient celui qui l'achète au prix du marché.</p>
+            <ul><li>Taux du marché à 2 % : elle vaut 100 €.</li>
+            <li>Taux à 3 % : personne ne paie 100 € pour 2 € par an. Son prix tombe à environ 91,5 €, le prix auquel elle rapporte 3 % à son acheteur.</li>
+            <li>Taux à 1 % : elle rapporte plus que le marché, son prix monte à environ 109,5 €.</li></ul>
+            <div class="regle"><b>Prix et rendement d'une obligation varient en sens inverse.</b> Quand la banque centrale baisse les taux (ou achète des obligations, avec le QE), le prix des obligations monte et leur rendement baisse. Dire « le taux à 10 ans monte » ou « le prix des obligations à 10 ans baisse », c'est décrire le même fait.</div>
+            <p class="note">Fais glisser le point. Exemple chiffré d'illustration, calculé en actualisant les montants promis : le manuel donne seulement le sens de la relation (canal du prix des actifs).</p>`,
+          visuel: obligation() },
         { titre: 'Sortir d\'une récession',
           texte: r`<p class="idee">Face à une récession, la banque centrale baisse le taux d'intérêt réel pour relancer l'investissement.</p>
             <ul><li><b>A</b> : l'économie est à l'équilibre du marché des biens, au niveau normal.</li>
@@ -743,12 +943,11 @@ export default {
         { titre: 'Un choc de demande réel : les États-Unis en 2001',
           texte: r`<p class="idee">Quand une bulle éclate, l'investissement s'effondre : c'est un choc de demande négatif, avec plus de chômage et moins d'inflation.</p>
             <p>Dans les années 1990, les entreprises américaines ont été trop optimistes sur les profits des nouvelles technologies. La bulle technologique éclate. L'investissement non résidentiel, qui ajoutait 1,15 point à la croissance en 2000, en retire 1,2 en 2001. La croissance du PIB réel tombe de 4,1 % à 0,9 %.</p>
-            <p>Le chômage monte de 4 % (2000) à 6 % (2003). L'inflation recule de 3,4 % (2000) à 1,6 % (2002). C'est la signature d'un choc de demande négatif : l'économie glisse le long de la courbe de Phillips.</p>`,
-          visuel: { type: 'schema', forme: 'colonnes', titre: 'États-Unis, après la bulle technologique', items: [
-            { nom: '2000', points: [r`Croissance du PIB réel : 4,1 %`, r`Taux de la Fed : 6,24 %`, r`Chômage : 4 %`, r`Inflation : 3,4 %`] },
-            { nom: '2002', points: [r`Croissance du PIB réel : 1,8 %`, r`Taux de la Fed : 1,67 %`, r`Chômage : 5,8 %`, r`Inflation : 1,6 %`] },
-            { nom: '2003', points: [r`Croissance du PIB réel : 2,8 %`, r`Taux de la Fed : 1,13 %`, r`Chômage : 6 %`, r`Inflation : 2,3 %`] },
-          ] } },
+            <p>Le chômage monte de 4 % (2000) à 6 % (2003). L'inflation recule de 3,4 % (2000) à 1,6 % (2002). C'est la signature d'un choc de demande négatif : l'économie glisse le long de la courbe de Phillips.</p>
+            <p><b>Lire le graphique</b> : de 2000 à 2003, le taux de la Fed (trait bleu) est divisé par plus de cinq, de 6,24 % à 1,13 %. Pendant ce temps, le chômage monte de 4 % à 6 % et l'inflation baisse de 3,4 % à 1,6 % (2002) avant de remonter à 2,3 %. Fais glisser le point pour lire aussi la croissance du PIB réel.</p>
+            <p class="note">Graphique : d'après CORE L'Économie, figure 15.17 (tableau du manuel, moyennes annuelles).</p>`,
+          visuel: policyMix({ point: { x: 2000, min: 2000, max: 2003, pas: 1 },
+            lecture: ({ x }) => { const k = Math.round(x) - 2000; return r`${2000 + k} : taux de la Fed ${nb(US01.fed[k])} %, chômage ${nb(US01.chomage[k])} %, inflation ${nb(US01.inflation[k])} %<small>Croissance du PIB réel : ${nb(US01.pib[k])} %. ${SOURCE_US01}.</small>`; } }) },
         { titre: 'La réponse : le policy mix',
           texte: r`<p class="idee">Le <b>policy mix</b> est la combinaison de la politique budgétaire et de la politique monétaire.</p>
             <ul><li><b>Politique monétaire</b> : la Réserve fédérale (Fed) baisse vite son taux nominal, de 6,2 % en moyenne en 2000 à 3,9 % en 2001, jusqu'à 1,1 % en 2003. L'investissement en logements repart dès 2001-2002. L'investissement des entreprises réagit plus lentement : sa contribution ne redevient positive qu'en 2003.</li>
@@ -781,7 +980,10 @@ export default {
             <li><b>La solution</b> : une banque centrale indépendante, avec une cible explicite, résiste plus facilement aux pressions politiques.</li></ul>
             <div class="regle">L'engagement de la banque centrale maintient l'<b>inflation anticipée</b> par les salariés et les entreprises près de la cible. Cela empêche la spirale salaires-prix.</div>
             <p><b>Ce que disent les données.</b> Dans les pays de l'OCDE, plus la banque centrale était indépendante au milieu des années 1980, plus l'inflation moyenne de 1962 à 1990 a été faible : une forte corrélation négative. La Nouvelle-Zélande, pionnière du ciblage après une inflation élevée en 1989, a vu son inflation chuter et rester faible. D'autres pays à forte inflation ont suivi, en particulier des pays méditerranéens : Portugal, Grèce, Espagne, Italie, France.</p>
-            <div class="piege"><b>Piège.</b> Cette corrélation ne prouve pas, à elle seule, que l'indépendance cause la baisse de l'inflation. Le manuel dit seulement que beaucoup d'observateurs le pensent et que les faits le suggèrent.</div>` },
+            <div class="piege"><b>Piège.</b> Cette corrélation ne prouve pas, à elle seule, que l'indépendance cause la baisse de l'inflation. Le manuel dit seulement que beaucoup d'observateurs le pensent et que les faits le suggèrent.</div>
+            <p><b>Lire le graphique</b> (figure 15.20) : un point par pays. Le nuage descend : le Portugal (indice 3) a eu 13,9 % d'inflation moyenne, l'Allemagne (indice 13) 3,5 %. La droite de meilleur ajustement perd environ 0,8 point d'inflation par point d'indépendance. La Nouvelle-Zélande (indice 3, 9,3 %) est sous la droite, l'Australie (indice 9, 7,2 %) au-dessus : la relation n'est pas parfaite.</p>
+            <p class="note">Graphique : d'après CORE L'Économie, figure 15.20 ; données : OCDE (inflation), Grilli et al. (1991) (indice d'indépendance).</p>`,
+          visuel: independance() },
         { titre: 'Comment réagit une banque centrale qui cible l\'inflation',
           texte: r`<p class="idee">Elle ramène l'économie vers un point précis : l'inflation à la cible et le chômage à son taux stabilisant l'inflation.</p>
             <p>Dans l'exemple du manuel, c'est le point <b>X</b> : inflation de 2 %, chômage de 6 %.</p>
@@ -1170,5 +1372,122 @@ export default {
     { id: 'cio4', notion: 'ciblage', ouverte: true, enonce: r`Décrivez le policy mix américain après l'éclatement de la bulle technologique, au début des années 2000.`,
       modele: r`L'éclatement de la bulle technologique fait chuter l'investissement des entreprises : c'est un choc de demande négatif, la croissance ralentit et le chômage monte. La Réserve fédérale mène une politique monétaire expansionniste : elle baisse son taux d'environ 6,2 % en 2000 à 1,1 % en 2003, ce qui relance l'investissement en logements. Le gouvernement mène en même temps une politique budgétaire expansionniste, avec des baisses d'impôts et une hausse des dépenses. La combinaison des deux ramène la demande agrégée vers son niveau de départ.`,
       attendu: [r`Le choc : chute de l'<b>investissement</b> (choc de demande négatif).`, r`<b>Politique monétaire</b> : forte baisse du taux de la Fed.`, r`<b>Politique budgétaire</b> : baisses d'impôts et hausse des dépenses.`] },
+    /* ---------- Lire les graphiques du cours ---------- */
+    { id: 'gi1', notion: 'probleme', visuel: elections(), enonce: r`Graphique : inflation et victoire à l'élection présidentielle américaine (1912-2012). Que montre la droite de meilleur ajustement ?`,
+      choix: [r`en moyenne, plus l'inflation est forte l'année de l'élection, plus la marge du parti au pouvoir est faible`, r`chaque fois que l'inflation dépasse 4 %, le parti au pouvoir perd l'élection`, r`plus l'inflation est forte, plus le parti au pouvoir gagne largement`], bonne: 0,
+      pourquoi: [r`La droite descend : une relation négative en moyenne, d'environ 1,1 point de marge en moins par point d'inflation.`, r`C'est une tendance moyenne, pas une règle : en 1948 (7,8 % d'inflation) ou en 1916 (7,6 %), le parti au pouvoir a gagné.`, r`Tu lis la pente à l'envers : la droite descend de gauche à droite.`] },
+    { id: 'gi2', notion: 'probleme', visuel: elections(), enonce: r`Un camarade conclut de ce graphique : « l'inflation fait perdre les élections ». Quelle réponse est la plus juste ?`,
+      choix: [r`le graphique montre une corrélation assez lâche (R² = 0,36), qui ne prouve pas à elle seule une causalité`, r`il a raison : chaque point situé à droite est une défaite`, r`il a tort : le nuage montre une relation positive entre inflation et victoire`], bonne: 0,
+      pourquoi: [r`Beaucoup de points sont loin de la droite et d'autres causes jouent (guerre, récession, candidats). Le graphique suggère que les électeurs sanctionnent l'inflation, sans le démontrer.`, r`Faux : 1916 et 1948 ont une forte inflation et une victoire du parti au pouvoir.`, r`La relation est négative : la droite descend.`] },
+    { id: 'gi4', notion: 'probleme', visuel: inflationPays(), enonce: r`D'après ce graphique, que s'est-il passé en Chine entre 1996-2000 et 2011-2015 ?`,
+      choix: [r`une désinflation : les prix ont continué de monter, de moins en moins vite`, r`une déflation : les prix ont baissé`, r`une stabilité des prix`], bonne: 0,
+      pourquoi: [r`Le taux passe de 8,1 % à 0,8 % : il baisse mais reste positif, donc les prix montent encore.`, r`Il y a déflation quand le taux devient négatif. La courbe chinoise reste au-dessus de zéro.`, r`Les prix ne sont stables qu'avec un taux nul. Ici le taux reste positif sur toute la période.`] },
+    { id: 'gi5', notion: 'probleme', visuel: inflationPays(), enonce: r`La courbe du Royaume-Uni est presque plate, autour de 2 %. Qu'est-ce que cela signifie ?`,
+      choix: [r`les prix augmentent d'environ 2 % chaque année`, r`les prix sont stables`, r`le Royaume-Uni connaît une désinflation`], bonne: 0,
+      pourquoi: [r`Un taux d'inflation stable veut dire que les prix montent au même rythme chaque année.`, r`Confusion classique entre le taux et le niveau : un taux stable de 2 % fait monter les prix de 2 % par an.`, r`Une désinflation est une baisse du taux. Ici le taux reste entre 1,7 et 2,1 %.`] },
+    { id: 'gi6', notion: 'probleme', visuel: inflationPays(), enonce: r`Au Japon, le taux d'inflation passe de −1,9 % (1996-2000) à −0,5 % (2006-2010). Comment décrire ces années ?`,
+      choix: [r`une déflation qui ralentit : les prix baissent, de moins en moins vite`, r`une désinflation`, r`une inflation croissante : les prix montent de plus en plus vite`], bonne: 0,
+      pourquoi: [r`Le taux est négatif (les prix baissent) mais il se rapproche de zéro : la baisse ralentit.`, r`Une désinflation est une baisse du taux d'inflation. Ici le taux monte (de −1,9 à −0,5).`, r`Tant que le taux est négatif, les prix baissent : ils ne montent pas.`] },
+    { id: 'gi7', notion: 'probleme', visuel: inflationPays(), enonce: r`Sur ce graphique, dans quel cas le niveau général des prix a-t-il baissé ?`,
+      choix: [r`au Japon, de 1996 à 2010`, r`en Chine, en 2011-2015`, r`au Royaume-Uni, en 2001-2005`], bonne: 0,
+      pourquoi: [r`C'est le seul cas où la courbe est sous zéro : un taux d'inflation négatif, donc une déflation.`, r`En Chine, le taux tombe à 0,8 %, mais il reste positif : les prix montent encore.`, r`Le taux britannique est de 1,7 % : les prix montent.`] },
+    { id: 'gi8', notion: 'probleme', visuel: japonTaux(), enonce: r`D'après ce graphique, quel était le taux d'intérêt réel au Japon en 1996-2000 ?`,
+      choix: [r`3,4 %`, r`−0,4 %`, r`1,5 %`], bonne: 0,
+      pourquoi: [r`Taux réel = taux nominal − inflation $= 1{,}5 - (-1{,}9) = 3{,}4\,\%$. C'est le premier point de la courbe du taux réel.`, r`−0,4 %, c'est le taux réel de 2011-2015, quand l'inflation est redevenue positive.`, r`1,5 %, c'est le taux nominal. En déflation, le taux réel est plus élevé que le taux nominal.`] },
+    { id: 'gi9', notion: 'probleme', visuel: japonTaux(), enonce: r`De 1996-2000 à 2011-2015, le taux nominal japonais ne baisse que de 0,3 point. Que devient le taux réel ?`,
+      choix: [r`il baisse de 3,8 points, parce que l'inflation remonte de −1,9 % à +1,6 %`, r`il baisse lui aussi de 0,3 point`, r`il monte, parce que l'inflation remonte`], bonne: 0,
+      pourquoi: [r`De 3,4 % à −0,4 % : l'essentiel de la baisse vient de l'inflation, pas du taux nominal.`, r`Ce serait vrai si l'inflation ne bougeait pas. Elle augmente de 3,5 points, ce qui fait chuter le taux réel.`, r`Une inflation plus forte fait <b>baisser</b> le taux réel : $r = i - \pi$.`] },
+    { id: 'gi10', notion: 'probleme', visuel: japonTaux(), enonce: r`Jusqu'en 2006-2010, la courbe du taux réel est au-dessus de celle du taux nominal. Pourquoi ?`,
+      choix: [r`parce que l'inflation est négative : en déflation, le taux réel dépasse le taux nominal`, r`parce que la Banque du Japon fixe directement un taux réel plus élevé`, r`parce que le taux nominal est négatif`], bonne: 0,
+      pourquoi: [r`$r = i - \pi$ : si $\pi < 0$, on ajoute sa valeur absolue au taux nominal.`, r`La banque centrale fixe un taux nominal. Le taux réel en découle, une fois l'inflation connue.`, r`Le taux nominal reste positif (1,2 à 1,5 %). C'est l'inflation qui est négative.`] },
+    { id: 'gi11', notion: 'conflit', visuel: phillips1861(), enonce: r`Graphique de Phillips (Royaume-Uni, 1861-1913). Que montre ce nuage de points ?`,
+      choix: [r`une relation inverse : les années de chômage faible sont celles où les salaires montent vite`, r`une relation positive : plus le chômage est élevé, plus les salaires montent`, r`aucune relation entre chômage et salaires`], bonne: 0,
+      pourquoi: [r`Le nuage descend de gauche à droite : c'est la courbe de Phillips.`, r`Tu lis la pente à l'envers : les points à fort chômage (à droite) sont en bas.`, r`Les points ne sont pas alignés parfaitement, mais la tendance est nette, et la courbe ajustée la résume.`] },
+    { id: 'gi12', notion: 'conflit', visuel: phillips1861(), enonce: r`En 1879, le chômage atteint 9,1 %. D'après le graphique, cette année-là, les salaires nominaux :`,
+      choix: [r`ont baissé`, r`ont fortement augmenté`, r`n'ont pas bougé`], bonne: 0,
+      pourquoi: [r`Le point de 1879 est sous zéro (environ −2,4 %) : avec un chômage très élevé, les salaires baissent.`, r`Les fortes hausses de salaires vont avec un chômage faible, comme en 1872 (2,7 % de chômage, plus de 6 % de hausse).`, r`Le point est nettement sous l'axe horizontal : la variation n'est pas nulle.`] },
+    { id: 'gi14', notion: 'phillips', visuel: PHILLIPS_FIGEE, enonce: r`Sur cette courbe de Phillips du modèle (emploi en abscisse), à quoi correspond le point B ?`,
+      choix: [r`à un boom : chômage sous l'équilibre, écart de négociation positif, inflation de 1 %`, r`à une récession : chômage élevé, les prix baissent`, r`à l'équilibre du marché du travail, avec des prix stables`], bonne: 0,
+      pourquoi: [r`B est à droite de A (emploi plus élevé, chômage de 3 %) et au-dessus de zéro : salaires et prix montent de 1 % par an.`, r`C'est le point C : emploi plus faible, inflation négative.`, r`C'est le point A : écart nul, inflation nulle.`] },
+    { id: 'gi15', notion: 'phillips', visuel: PHILLIPS_FIGEE, enonce: r`La demande agrégée augmente et l'économie passe de A à B. Comment décrire ce mouvement ?`,
+      choix: [r`un déplacement le long de la courbe de Phillips : moins de chômage, plus d'inflation`, r`un déplacement de la courbe de Phillips vers le haut`, r`un choc d'offre négatif`], bonne: 0,
+      pourquoi: [r`La courbe ne bouge pas : c'est l'emploi qui change. Un choc de demande fait glisser l'économie sur la courbe.`, r`La courbe se déplace quand l'inflation anticipée change (ou après un choc d'offre), pas quand l'emploi change.`, r`Un choc d'offre passe par le marché du travail et déplace la courbe. Ici c'est la demande agrégée qui bouge.`] },
+    { id: 'gi16', notion: 'anticipations', visuel: phillipsUS(), enonce: r`Graphique : courbes de Phillips aux États-Unis (1960-2014). Vers 6 % de chômage, comment l'inflation de la fin des années 1970 se compare-t-elle à celle des années 1960 ?`,
+      choix: [r`elle est bien plus élevée : la courbe de Phillips s'est déplacée vers le haut`, r`elle est la même : l'économie s'est déplacée le long de la même courbe`, r`elle est plus faible : la courbe s'est déplacée vers le bas`], bonne: 0,
+      pourquoi: [r`Vers 6 % de chômage, l'inflation est d'environ 1 % dans les années 1960, mais de 7,6 % en 1978 et 11,3 % en 1979.`, r`Pour un même chômage, l'inflation n'est plus la même : ce n'est pas un mouvement le long d'une courbe.`, r`La courbe de la fin des années 1970 est nettement au-dessus de celle des années 1960.`] },
+    { id: 'gi17', notion: 'anticipations', visuel: phillipsUS(), enonce: r`Quel mécanisme du cours explique le déplacement de la courbe de Phillips entre les années 1960 et la fin des années 1970 ?`,
+      choix: [r`la hausse de l'inflation anticipée, nourrie par l'inflation passée, avec des chocs pétroliers qui la renforcent`, r`une hausse de la demande agrégée, qui fait baisser le chômage`, r`une baisse du prix du pétrole`], bonne: 0,
+      pourquoi: [r`Inflation = inflation anticipée + écart de négociation : quand les anticipations montent, toute la courbe monte. Les chocs d'offre défavorables la déplacent aussi vers le haut.`, r`Une hausse de la demande agrégée fait glisser l'économie le long de la courbe : elle ne déplace pas la courbe.`, r`Une baisse du prix du pétrole est un choc d'offre favorable : elle ferait plutôt descendre la courbe.`] },
+    { id: 'gi18', notion: 'anticipations', visuel: phillipsUS(), enonce: r`Dans les années 1960 (points pleins), le chômage passe de 6,7 % (1961) à 3,5 % (1969). Que fait l'inflation ?`,
+      choix: [r`elle monte d'environ 1 % à 5,4 % : l'économie glisse le long de la courbe des années 1960`, r`elle baisse, car moins de chômage veut dire moins d'inflation`, r`elle ne bouge pas : la courbe est plate`], bonne: 0,
+      pourquoi: [r`C'est la relation inverse de Phillips : moins de chômage, plus d'inflation, sur une même courbe.`, r`C'est l'inverse : un chômage plus bas va avec une inflation plus forte.`, r`La courbe des années 1960 est pentue, c'est celle de la fin des années 1990-2010 qui est plate.`] },
+    { id: 'gi19', notion: 'anticipations', visuel: phillipsUS(), enonce: r`Que montre la courbe ajustée pour la fin des années 1990 à 2014 ?`,
+      choix: [r`elle est basse et plate : de fortes variations du chômage vont avec de faibles variations de l'inflation`, r`elle est haute et pentue : l'inflation réagit très fortement au chômage`, r`le chômage n'a plus aucun lien avec l'inflation, la courbe de Phillips a disparu`], bonne: 0,
+      pourquoi: [r`En 2009-2010, le chômage dépasse 9 % et l'inflation reste autour de 0 à 2 % : la courbe est plate.`, r`C'était plutôt le cas des années 1960. La courbe récente est la plus basse et la plus plate.`, r`Plate ne veut pas dire inexistante : la courbe a encore une pente, faible.`] },
+    { id: 'gi20', notion: 'anticipations', visuel: phillipsUS(), enonce: r`De 1980 à 1983, l'inflation américaine tombe de 13,5 % à 3,2 % pendant que le chômage monte jusqu'à 9,7 %. Comment l'interpréter ?`,
+      choix: [r`une désinflation coûteuse : un chômage au-dessus du taux stabilisant l'inflation rend l'écart de négociation négatif`, r`une déflation : le niveau des prix a baissé de 13,5 % à 3,2 %`, r`un choc d'offre favorable, qui a fait baisser à la fois le chômage et l'inflation`], bonne: 0,
+      pourquoi: [r`Pour faire reculer l'inflation, il faut un écart de négociation négatif : c'est le coût en chômage de la désinflation.`, r`Le taux d'inflation baisse mais reste positif : les prix montent encore, moins vite. Ce n'est pas une déflation.`, r`Le chômage a monté, il n'a pas baissé.`] },
+    { id: 'gi21', notion: 'anticipations', visuel: ANTICIPATIONS_FIGEE, enonce: r`Sur ce graphique du modèle, on passe de B à C sans que le chômage change. Comment l'expliquer ?`,
+      choix: [r`l'inflation anticipée est passée de 3 % à 5 % : toute la courbe de Phillips s'est déplacée vers le haut`, r`la demande agrégée a augmenté : l'économie a glissé le long de la courbe`, r`le chômage a monté, ce qui a relancé l'inflation`], bonne: 0,
+      pourquoi: [r`B et C ont le même chômage (3 %) : seule l'inflation anticipée a changé, nourrie par l'inflation de l'année précédente.`, r`Glisser le long de la courbe, c'est le passage de A à B, quand le chômage baisse.`, r`B et C sont à la même abscisse : le chômage n'a pas bougé.`] },
+    { id: 'gi22', notion: 'anticipations', visuel: ANTICIPATIONS_FIGEE, enonce: r`En C, l'inflation est de 7 %. Si le chômage reste à 3 % (écart de négociation de 2 %), quelle sera l'inflation l'année suivante ?`,
+      choix: [r`9 %`, r`7 %`, r`5 %`], bonne: 0,
+      pourquoi: [r`L'inflation anticipée devient 7 % (celle de l'année passée) ; on ajoute l'écart de 2 % : $7 + 2 = 9\,\%$.`, r`L'inflation resterait à 7 % seulement si l'écart de négociation était nul, donc avec 6 % de chômage.`, r`5 %, c'est le point B, une période plus tôt. Tant que le chômage reste bas, l'inflation monte.`] },
+    { id: 'gi23', notion: 'chocs', visuel: phillipsUK(), enonce: r`Graphique : inflation et chômage au Royaume-Uni. De 1973 à 1975, l'inflation passe d'environ 9,5 % à près de 23 % et le chômage monte. Quel type de choc ce mouvement suggère-t-il ?`,
+      choix: [r`un choc d'offre négatif (le premier choc pétrolier)`, r`un choc de demande négatif`, r`un choc de demande positif`], bonne: 0,
+      pourquoi: [r`Chômage et inflation montent ensemble : la signature d'un choc d'offre défavorable, qui déplace la courbe de Phillips vers le haut.`, r`Un choc de demande négatif fait monter le chômage mais baisser l'inflation.`, r`Un choc de demande positif ferait baisser le chômage. Ici il monte.`] },
+    { id: 'gi24', notion: 'chocs', visuel: phillipsUK(), enonce: r`Au début des années 1980, l'inflation britannique retombe de 15 % (1980) vers 4 à 5 %, tandis que le chômage grimpe vers 11 à 12 %. Que montre ce mouvement ?`,
+      choix: [r`le coût de la désinflation : faire baisser l'inflation a exigé un chômage élevé`, r`une déflation : les prix ont baissé de 15 %`, r`un nouveau choc pétrolier`], bonne: 0,
+      pourquoi: [r`Avec un chômage au-dessus du taux stabilisant l'inflation, l'écart de négociation est négatif et l'inflation recule, au prix de nombreux chômeurs.`, r`L'inflation reste positive : les prix montent moins vite, ils ne baissent pas.`, r`Un choc pétrolier ferait monter l'inflation. Ici elle baisse.`] },
+    { id: 'gi25', notion: 'chocs', visuel: phillipsUK(), enonce: r`D'après le graphique, quelle était environ l'inflation britannique en 2008 ?`,
+      choix: [r`3,5 %`, r`5,7 %`, r`7,5 %`], bonne: 0,
+      pourquoi: [r`Le point marqué 2008 est à environ 3,5 % en ordonnée.`, r`5,7 %, c'est l'abscisse du point : le taux de chômage, pas l'inflation.`, r`7,5 %, c'est l'inflation de 1991.`] },
+    { id: 'gi26', notion: 'chocs', visuel: phillipsUK(), enonce: r`Depuis le milieu des années 1990, l'inflation britannique reste entre 1 et 4 % alors que le chômage varie de 5 à 8 %. Quelle lecture le cours en propose-t-il ?`,
+      choix: [r`les anticipations d'inflation restent ancrées près de la cible de la banque centrale : la relation est basse et plate`, r`le chômage n'a plus aucun effet sur les salaires`, r`l'inflation a disparu parce qu'il n'y a plus de chocs pétroliers`], bonne: 0,
+      pourquoi: [r`Avec le ciblage de l'inflation (le Royaume-Uni l'adopte en 1992), l'inflation anticipée ne s'emballe plus : pas de spirale salaires-prix.`, r`Une relation plate n'est pas une absence de relation : le chômage pèse encore, mais l'inflation bouge peu.`, r`Il y a eu un troisième choc pétrolier (2002-2008). Il n'a pas relancé l'inflation, justement parce que les anticipations n'ont pas bougé.`] },
+    { id: 'gi27', notion: 'monetaire', visuel: OBLIGATION_FIGEE, enonce: r`Le taux d'intérêt du marché passe de 2 % à 3 %. D'après la courbe, le prix de cette obligation :`,
+      choix: [r`baisse, vers 91 ou 92 €`, r`monte, vers 109 ou 110 €`, r`reste à 100 €, puisque le coupon ne change pas`], bonne: 0,
+      pourquoi: [r`La courbe descend : un taux plus élevé fait baisser le prix, jusqu'à ce que l'obligation rapporte 3 % à son acheteur.`, r`C'est ce qui arrive quand le taux baisse à 1 %. Prix et taux varient en sens inverse.`, r`C'est justement parce que le coupon est fixe que le prix doit s'ajuster quand le taux du marché change.`] },
+    { id: 'gi28', notion: 'monetaire', visuel: OBLIGATION_FIGEE, enonce: r`La banque centrale achète massivement des obligations (quantitative easing). Sur ce graphique, que se passe-t-il ?`,
+      choix: [r`le prix des obligations monte et leur rendement baisse : on se déplace vers la gauche de la courbe`, r`le prix et le rendement des obligations montent ensemble`, r`le prix des obligations baisse et leur rendement monte`], bonne: 0,
+      pourquoi: [r`La demande d'obligations augmente, leur prix monte ; avec des versements fixes, le rendement (le taux) baisse. C'est le but du QE.`, r`Impossible sur cette courbe : quand le prix monte, le taux baisse.`, r`C'est l'effet d'une vente d'obligations, ou d'une hausse des taux.`] },
+    { id: 'gi29', notion: 'monetaire', visuel: OBLIGATION_FIGEE, enonce: r`Un journal titre : « le taux à 10 ans bondit ». Pour ceux qui détiennent déjà des obligations à 10 ans, cela signifie :`,
+      choix: [r`que le prix de leurs obligations baisse`, r`que leurs obligations prennent de la valeur`, r`rien, puisque leurs coupons ne changent pas`], bonne: 0,
+      pourquoi: [r`Le taux à 10 ans est le rendement de ces obligations : s'il monte, leur prix baisse.`, r`Confusion entre prix et rendement : un rendement plus élevé veut dire un prix plus bas.`, r`Les coupons ne changent pas, mais la valeur de marché de l'obligation baisse : celui qui la revend perd.`] },
+    { id: 'gi30', notion: 'limites', visuel: PLANCHER_FIGE, enonce: r`L'inflation anticipée est de 2 % (droite pleine). Quel est le taux d'intérêt réel le plus bas que la banque centrale peut obtenir ?`,
+      choix: [r`−2 %`, r`0 %`, r`2 %`], bonne: 0,
+      pourquoi: [r`Le taux nominal ne descend pas sous zéro : à $i = 0$, la droite donne $r = 0 - 2 = -2\,\%$.`, r`Zéro est le plancher du taux <b>nominal</b>. Le taux réel peut être négatif.`, r`2 %, c'est l'inflation anticipée. Le taux réel minimal est son opposé.`] },
+    { id: 'gi31', notion: 'limites', visuel: PLANCHER_FIGE, enonce: r`L'économie passe à une déflation anticipée de 1 % (droite en pointillé). Que devient le taux réel le plus bas possible ?`,
+      choix: [r`il monte à +1 % : même à taux nominal nul, le crédit reste cher en termes réels`, r`il descend à −1 %, ce qui facilite la relance`, r`il reste à −2 %`], bonne: 0,
+      pourquoi: [r`À $i = 0$, $r = 0 - (-1) = +1\,\%$. La déflation rend le plancher zéro plus contraignant.`, r`Tu as oublié le signe : avec une inflation négative, le taux réel est supérieur au taux nominal.`, r`−2 %, c'était le plancher avec 2 % d'inflation anticipée. Il dépend de l'inflation anticipée.`] },
+    { id: 'gi32', notion: 'ciblage', visuel: independance(), enonce: r`Graphique : indépendance des banques centrales et inflation moyenne (pays de l'OCDE). Que montre la droite de meilleur ajustement ?`,
+      choix: [r`une corrélation négative : les pays à banque centrale plus indépendante ont eu en moyenne moins d'inflation`, r`une corrélation positive : plus d'indépendance, plus d'inflation`, r`aucune relation entre les deux`], bonne: 0,
+      pourquoi: [r`La droite descend : environ 0,8 point d'inflation de moins par point d'indépendance (Portugal 13,9 % pour un indice de 3, Allemagne 3,5 % pour 13).`, r`Tu lis la pente à l'envers : les pays les plus à droite sont les plus bas.`, r`Les points sont assez serrés autour d'une droite qui descend nettement.`] },
+    { id: 'gi33', notion: 'ciblage', visuel: independance(), enonce: r`Peut-on conclure de ce graphique que l'indépendance de la banque centrale fait baisser l'inflation ?`,
+      choix: [r`pas à lui seul : il montre une corrélation, qui suggère ce lien sans le prouver`, r`oui : la pente de la droite prouve la causalité`, r`non, car la relation est positive`], bonne: 0,
+      pourquoi: [r`C'est la prudence du manuel : beaucoup d'observateurs pensent que l'indépendance réduit l'inflation, et les faits le suggèrent, mais une corrélation ne démontre pas une causalité.`, r`Une pente mesure une association statistique. D'autres facteurs propres à chaque pays peuvent jouer.`, r`La relation est négative : la droite descend.`] },
+    { id: 'gi35', notion: 'ciblage', visuel: policyMix(), enonce: r`Graphique : les États-Unis après l'éclatement de la bulle technologique. Que fait la Réserve fédérale entre 2000 et 2003 ?`,
+      choix: [r`elle baisse fortement son taux, de 6,24 % à 1,13 %, pour soutenir la demande agrégée`, r`elle relève son taux pour freiner l'inflation`, r`elle laisse son taux inchangé et laisse agir la politique budgétaire`], bonne: 0,
+      pourquoi: [r`Face à la chute de l'investissement (choc de demande négatif), elle rend le crédit moins cher.`, r`L'inflation baisse sur la période (de 3,4 % à 1,6 % en 2002) : relever le taux aggraverait la récession.`, r`La courbe du taux de la Fed descend nettement. Politique monétaire et politique budgétaire ont agi ensemble : c'est le policy mix.`] },
+    { id: 'gi36', notion: 'ciblage', visuel: policyMix(), enonce: r`La Fed baisse son taux dès 2001, mais le chômage monte encore jusqu'en 2003. Pourquoi ?`,
+      choix: [r`la politique monétaire agit avec retard : l'investissement des entreprises réagit lentement à la baisse des taux`, r`la baisse des taux fait monter le chômage`, r`la Fed cherchait à augmenter le chômage pour faire baisser l'inflation`], bonne: 0,
+      pourquoi: [r`Le manuel le note : l'investissement en logements repart vite, celui des entreprises seulement en 2003, et le chômage réagit plus lentement que la croissance.`, r`Une baisse des taux stimule la demande agrégée et l'emploi. Ici elle n'a pas encore fait tout son effet.`, r`L'inflation était déjà en baisse : la Fed voulait soutenir l'activité, pas la freiner.`] },
+
+    /* ---------- Analyse de graphique, questions ouvertes ---------- */
+    { id: 'gio1', notion: 'anticipations', ouverte: true, visuel: phillipsUS(), enonce: r`Décrivez l'évolution de l'inflation et du chômage aux États-Unis de 1960 à 2014. Expliquez pourquoi la courbe de Phillips s'est déplacée. Quel enseignement en tirer pour les décideurs publics ?`,
+      modele: r`Constat : dans les années 1960, les points s'alignent sur une courbe basse et pentue : le chômage baisse de 6,7 % à 3,5 % et l'inflation monte de 1 % à 5,4 %. À la fin des années 1970, la courbe est beaucoup plus haute (7,6 % à 11,3 % d'inflation vers 6 % de chômage). Elle redescend ensuite et devient basse et plate. Mécanisme : inflation = inflation anticipée + écart de négociation ; quand le chômage reste sous son taux stabilisant, l'inflation passée nourrit les anticipations et toute la courbe monte ; les chocs pétroliers l'ont encore relevée. Enseignement : l'arbitrage inflation-chômage n'est que temporaire (Friedman) ; la courbe n'est pas un menu, et viser durablement un chômage trop bas donne une inflation croissante.`,
+      attendu: [r`Lecture : courbe basse des années 1960, <b>déplacement vers le haut</b> dans les années 1970, courbe basse et plate ensuite.`, r`Le long de la courbe (chômage) / déplacement de la courbe (<b>anticipations</b>, chocs d'offre).`, r`$\pi = \pi^{e} + $ écart de négociation ; inflation <b>croissante</b> si le chômage reste trop bas.`, r`Enseignement : arbitrage <b>temporaire</b> (Friedman), la courbe n'est pas un ensemble des possibles.`] },
+    { id: 'gio2', notion: 'probleme', ouverte: true, visuel: japonTaux(), enonce: r`Décrivez l'évolution du taux d'intérêt nominal et de l'inflation au Japon de 1996 à 2015. Expliquez pourquoi le taux réel a chuté. Quel dilemme la déflation pose-t-elle à une banque centrale ?`,
+      modele: r`Constat : le taux nominal reste presque stable (de 1,5 % à 1,2 %), tandis que l'inflation passe de −1,9 % à +1,6 %. Le taux réel tombe de 3,4 % à −0,4 %. Mécanisme : d'après l'équation de Fisher, $r = i - \pi$ ; en déflation, le taux réel dépasse le taux nominal, et c'est le retour de l'inflation qui le fait chuter. Conséquence et dilemme : en déflation, la banque centrale voudrait baisser le taux réel pour relancer l'investissement et la consommation, mais son taux nominal bute sur le plancher zéro ; le taux réel reste alors trop élevé. Elle doit recourir à des outils non conventionnels (QE) ou chercher à faire remonter l'inflation anticipée, au risque de la laisser ensuite s'emballer.`,
+      attendu: [r`Lecture : taux nominal <b>presque stable</b>, inflation de −1,9 % à +1,6 %, taux réel de <b>3,4 %</b> à <b>−0,4 %</b>.`, r`Équation de Fisher : $r = i - \pi$ ; en déflation, <b>r &gt; i</b>.`, r`Le <b>plancher zéro</b> empêche de baisser assez le taux réel en déflation.`, r`Réponses : <b>QE</b>, faire remonter l'inflation anticipée ; le risque inverse si l'inflation repart.`] },
+    { id: 'gio3', notion: 'chocs', ouverte: true, visuel: phillipsUK(), enonce: r`Décrivez le parcours de l'économie britannique de 1973 à la fin des années 1980 sur ce graphique. Expliquez-le à l'aide des chocs d'offre et du coût de la désinflation.`,
+      modele: r`Constat : entre 1973 et 1975, l'inflation passe d'environ 9,5 % à près de 23 % pendant que le chômage monte ; elle remonte à environ 15 % en 1980 ; puis, au début des années 1980, elle retombe vers 4 à 5 % tandis que le chômage grimpe vers 11 à 12 %. Mécanisme : les chocs pétroliers de 1973-1974 et 1979-1980 sont des chocs d'offre négatifs : la courbe des prix descend, un écart de négociation positif apparaît, l'inflation monte, et le nouvel équilibre du marché du travail a plus de chômage. Pour faire reculer l'inflation, il faut ensuite un écart de négociation négatif, donc un chômage au-dessus du taux stabilisant l'inflation. Conséquence : la désinflation des années 1980 a coûté une très forte hausse du chômage.`,
+      attendu: [r`Lecture : <b>chômage et inflation en hausse ensemble</b> (1973-1975, 1979-1980), puis inflation en baisse avec un chômage très élevé.`, r`Les <b>chocs pétroliers</b> = chocs d'offre négatifs : courbe des prix vers le bas, écart positif.`, r`Le nouvel équilibre a un <b>chômage plus élevé</b>.`, r`Le <b>coût de la désinflation</b> : un écart de négociation négatif exige beaucoup de chômage.`] },
+    { id: 'gio4', notion: 'ciblage', ouverte: true, visuel: independance(), enonce: r`Décrivez la relation entre l'indépendance des banques centrales et l'inflation dans les pays de l'OCDE. Expliquez pourquoi une banque centrale indépendante pourrait réduire l'inflation. Peut-on parler de causalité ?`,
+      modele: r`Constat : la relation est négative. Le Portugal (indice 3) a eu 13,9 % d'inflation moyenne de 1962 à 1990, l'Allemagne (indice 13) 3,5 % ; la droite de meilleur ajustement perd environ 0,8 point d'inflation par point d'indépendance. Mécanisme : un gouvernement est tenté de promettre moins de chômage avant une élection, quitte à avoir plus d'inflation ensuite. Une banque centrale indépendante, avec une cible explicite, résiste mieux à ces pressions ; son engagement est crédible, il maintient l'inflation anticipée près de la cible et empêche la spirale salaires-prix. Limite : le graphique montre une corrélation, qui suggère ce lien sans le prouver ; d'autres caractéristiques des pays peuvent jouer.`,
+      attendu: [r`Lecture : <b>corrélation négative</b>, avec deux exemples chiffrés (Portugal, Allemagne).`, r`La tentation des élus (<b>cycle électoral</b>) et la <b>crédibilité</b> d'une banque centrale indépendante.`, r`Mécanisme : <b>inflation anticipée</b> ancrée, pas de spirale salaires-prix.`, r`Prudence : <b>corrélation n'est pas causalité</b>.`] },
+    { id: 'gio5', notion: 'monetaire', ouverte: true, visuel: OBLIGATION_FIGEE, enonce: r`Le taux des obligations d'État à 10 ans d'un pays passe de 1 % à 2 % en un an. À l'aide du graphique, expliquez ce que cela signifie pour le prix des obligations, puis quelles peuvent être les conséquences pour l'économie.`,
+      modele: r`Constat : sur le graphique, le prix d'une obligation diminue quand le taux du marché augmente ; passer de 1 % à 2 % fait tomber le prix de l'obligation de l'exemple d'environ 109,5 € à 100 €. Mécanisme : une obligation verse des montants fixes ; si les nouveaux placements rapportent plus, les anciennes obligations ne trouvent preneur qu'à un prix plus bas. Rendement et prix varient en sens inverse. Conséquences : les détenteurs d'obligations (banques, épargnants) subissent des pertes ; l'État emprunte plus cher ; les taux des prêts aux ménages et aux entreprises tendent à suivre ; le prix des actifs baisse. Par les canaux de transmission (taux de marché, prix des actifs, confiance), l'investissement et la consommation ralentissent : la demande agrégée baisse.`,
+      attendu: [r`Lecture : <b>prix en baisse</b> quand le taux monte (environ 109,5 € à 100 € dans l'exemple).`, r`Mécanisme : versements fixes, donc <b>prix et rendement en sens inverse</b>.`, r`Conséquences financières : pertes des détenteurs, <b>État qui emprunte plus cher</b>.`, r`Conséquences réelles : crédit plus cher, <b>demande agrégée</b> en baisse (canaux de transmission).`] },
   ],
 };

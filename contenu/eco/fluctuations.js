@@ -1,13 +1,126 @@
 // Séances 7 et 8 : fluctuations économiques (unité 13 du manuel CORE, hors figure 13.12).
 // Sources : diapositives « Unité 13 » et manuel CORE, L'Économie, unité 13. Notations du cours conservées.
-import { fr, nb, tirer } from '../../outils.js';
+import { fr, nb, tirer, serie, annuelle } from '../../outils.js';
 const r = String.raw;
-
 // Schéma (pas des données réelles) : une production qui ondule autour de son niveau normal.
 const normal = x => 100 + 2.5 * x;
 // Figure 13.10 du manuel, avec une échelle arbitraire et sans intérêts : la consommation vaut la moyenne des revenus à partir du premier emploi.
 const revenuVie = x => (x < 6 ? 20 : x < 10 ? 90 : 30);
 const consoVie = x => (x < 2 ? 20 : 50);
+
+/* ---------- Graphiques de données du cours ----------
+   Valeurs arrondies relevées à l'œil sur les figures des diapositives (CORE L'Économie, unité 13) :
+   l'allure, les dates et les grands épisodes sont sûrs, chaque valeur annuelle l'est à un point près environ. */
+const an = x => String(Math.floor(x + 1e-9));
+const val = (v, u = ' %') => (v < -.004 ? '−' : '') + nb(Math.abs(v), 1) + u;
+const legende = v => `<small>${v.titre}. ${v.source}.</small>`;
+// Une figure datée : un point à glisser (pas d'un an) affiche les valeurs de toutes les séries, titre et source en dessous.
+const doc = (titre, source, x, y, series, { point, axes = ['', 'en %'], ...plus } = {}) => ({
+  type: 'courbe', titre, source, x, y, etiX: an, axes, courbes: series, point: { x: x[1], pas: 1, ...point },
+  lecture: ({ x: t }) => `${an(t)} : ${series.map(s => `${s.nom} ${val(s.f(t), s.unite)}`).join(', ')}${legende({ titre, source })}`,
+  ...plus,
+});
+// La même figure sans point ni valeur affichée : pour une question où l'on doit lire soi-même.
+const muet = (v, plus = {}) => ({ ...v, point: undefined, params: undefined, lecture: () => legende(v), ...plus });
+// Diagramme en barres tracé avec le visuel « courbe » : catégorie i au rang i (1, 2, 3...), série k décalée dans la catégorie.
+const creneau = (vals, k, n) => x => { const i = Math.round(x) - 1, g = x - i - .65, l = .7 / n; return i >= 0 && i < vals.length && g >= k * l + .02 && g <= (k + 1) * l - .02 ? vals[i] : 0; };
+const categories = noms => x => (Math.abs(x - Math.round(x)) < 1e-6 && noms[Math.round(x) - 1]) || '';
+
+// Croissance du PIB et taux de chômage au Royaume-Uni, 1875-2014 (figure 13.3, diapositive 6).
+const CROISS_RU = annuelle(1875, [.8, .6, .5, .8, -2.2, 7.9, 2, 1.7, 3.2, -.9, -.9, .8, 4, 3.2, 3.2, .9, 2.2, -2.1, -.7, 5, 3.2, 4.4, .9, 4.7, 3.7,
+  -.7, 2.4, 1.4, -1, 1, 3, 2.6, 1.9, -3.8, 2.7, 2.7, 3.3, 1.4, 4.3, 2.3, 6.3, 1.9, .7, 2.1, -10, -7.8, -10.1, 6.2, 3.1, 4.9, 3.8, -3.3, 8.1, .8, 2.9,
+  -1.1, -5, .4, 3.4, 6.2, 3.7, 4.9, 3.5, .7, 4.5, 11.3, 9.2, 2, 1.8, -4.8, -5.3, -3, -1.2, 3.6, 3.5, 3.4, 3.7, 2.1, 5.7, 4.2, 3.8, 2, 1.9, .9, 3.6,
+  6.5, 2.9, 1.2, 1.6, 5.7, 2.6, 1.4, 2.2, 5.8, 2.2, 2.5, 3.8, 4, 6.8, -2.3, -1.5, 3.1, 2.7, 3.5, 3.3, -2.1, -.9, 2.1, 4, 1.9, 3.7, 2.9, 5.5, 5.8, 2.4,
+  .8, -.7, .7, 2.7, 3.7, 2.2, 2.4, 2.3, 3.6, 3.3, 3.8, 2.4, 2.2, 4.4, 2.2, 3.1, 3.1, 2.4, 0, -4.6, 2, 1.6, .7, 1.6, 2.9]);
+const CHOMAGE_RU = annuelle(1875, [2.1, 3.2, 4.1, 5.8, 10.1, 4.9, 3.3, 2.2, 2.5, 7.8, 8.7, 9.6, 8, 5.4, 2, 2, 3.3, 6, 7.1, 6.6, 5.5, 3.1, 3.1, 2.6, 1.9,
+  2.3, 3, 3.7, 4.4, 5.7, 4.8, 3.4, 3.5, 7.4, 7.2, 4.4, 2.8, 3.1, 1.9, 3, .9, .3, .5, .6, 2.9, 1.9, 11, 9.7, 8, 7.1, 7.7, 8.6, 6.7, 7.4, 7.2,
+  11.3, 14.8, 15.3, 14, 11.8, 10.8, 9.3, 7.7, 9.1, 6.3, 2.9, 1, .5, .3, .3, .4, 1.7, 1.3, 1.3, 1.1, 1.4, 1.1, 1.5, 1.5, 1.3, 1, 1, 1.4, 1.8, 1.9,
+  1.6, 1.4, 1.9, 2.2, 1.6, 1.4, 1.4, 2.2, 2.3, 2.3, 2.5, 3, 3.3, 2.3, 2.3, 3.9, 5, 5.3, 5.2, 4.9, 6.2, 9.3, 10.9, 11.5, 11.5, 11.8, 11.8, 10.5, 8.6, 7.2,
+  7.1, 9, 9.9, 10.4, 9.6, 8.6, 8, 6.9, 6.3, 5.9, 5.4, 5.1, 5.2, 5, 4.8, 4.8, 5.4, 5.3, 5.7, 7.6, 7.9, 8, 8, 7.6, 6.2]);
+// Inflation (IPC) au Royaume-Uni, 1875-2014 (figure 13.20c, diapositive 30) : principaux pics et creux seulement, droites entre eux.
+const INFL_RU = serie([[1875, -.8], [1880, -3.9], [1881, 2.7], [1886, -3], [1890, 1.4], [1895, -2.3], [1901, 4.8], [1905, .1], [1913, 3.5], [1915, 3.6],
+  [1916, 13.3], [1917, 18.9], [1918, 26.7], [1919, 23.3], [1920, 11.2], [1921, 16.7], [1922, -8.8], [1923, -13.9], [1924, -6.4], [1925, -.1], [1929, .3],
+  [1931, -3.7], [1934, .3], [1938, 4], [1940, 3.6], [1941, 18.1], [1942, 11.8], [1944, 4.3], [1945, 3.5], [1948, 8.2], [1950, 3.6], [1953, 11.7], [1954, 3.8],
+  [1957, 5.9], [1960, 1.2], [1963, 4.9], [1965, 2.8], [1967, 5], [1968, 3], [1970, 6.8], [1971, 10.3], [1972, 8.1], [1973, 10.3], [1975, 24.2], [1976, 16.9],
+  [1977, 16.2], [1978, 8.5], [1979, 13.9], [1980, 16.4], [1983, 5.8], [1986, 4], [1988, 4.7], [1990, 8.3], [1993, 3.4], [1995, 3.2], [2000, 1.4], [2004, 2],
+  [2008, 3.5], [2009, 2.9], [2011, 5.1], [2014, 2.7]]);
+// Inflation des pays riches de l'OCDE, 1961-2014 (diapositive 31).
+const INFL_OCDE = annuelle(1961, [2, 4.2, 2.8, 3.5, 4.3, 4, 3.4, 4, 3.5, 5.5, 6, 6.3, 8, 13.8, 11.5, 9.8, 9.5, 8, 9.5, 12.5, 11, 8.5, 6.5, 6.5, 5.5,
+  4, 4, 4.7, 5.5, 6, 5, 3.5, 3.5, 2.5, 2.5, 2.2, 2, 1.7, 1.7, 3, 2.8, 2.2, 2, 2.2, 2.3, 2.3, 2.2, 4, .5, 2, 3.2, 2.3, 1.5, .6]);
+// Inde, 1961-2014 : croissance du PIB et de la production agricole (figure 13.9b, diapositive 15).
+const PIB_INDE = annuelle(1961, [3.8, 2.9, 6, 7.4, -2.6, 0, 7.7, 3.3, 6.5, 5, 1.5, -.6, 3.2, 1.2, 9, 1.6, 7.1, 5.6, -5.2, 6.7, 6, 3.5, 7.2, 3.8, 5.2,
+  4.7, 3.9, 9.5, 6, 5.5, 1, 5.4, 4.7, 6.7, 7.5, 7.5, 4, 6.2, 8.7, 3.9, 4.8, 3.8, 7.8, 7.9, 9.2, 9.2, 9.6, 3.9, 8.4, 10.2, 6.5, 5, 6.9, 7.4]);
+const AGRI_INDE = annuelle(1961, [1, -2, 2.3, 9.2, -11, -1, 14.8, -.2, 6.3, 7, -2, -5, 7, -1.5, 12.8, -5.8, 9.8, 5.5, -12.7, 12.8, 5.5, -.3, 10, 1.5, .4,
+  -.3, -1.6, 15.5, 1.2, 4, -2, 6.6, 3.3, 4.7, -.6, 9.8, -2.5, 6.3, 2.6, 0, 5.9, -6.6, 9, .2, 5.1, 4.1, 5.8, .1, .8, 8.5, 5.3, 1.2, 3.7, 1.2]);
+// Zone euro, 1996-2012 : croissance de la demande hors investissement (C + G + X − M), de l'investissement, et indice de confiance des industries (figure 13.18).
+const DEMANDE_EURO = annuelle(1996, [1.6, 2.8, 2.2, 2.3, 4, 2.6, 1.7, .6, 2.5, 1.5, 2.9, 2.7, .9, -2.6, 2.8, 1.8, 0]);
+const INVEST_EURO = annuelle(1996, [2, 3.1, 6.8, 6.9, 5.4, .7, -1.8, 1.1, 2.5, 3.6, 6.3, 5.8, -1.6, -14.6, -.6, 1.6, -4.6]);
+const CONFIANCE_EURO = annuelle(1996, [-14.6, -3, 0, -6, 5.5, -7.8, -10, -9.4, -3.2, -5.8, 3.6, 6.2, -8.2, -28.6, -4.4, .6, -11.6]);
+// États-Unis, 1956-2011 : croissance du PIB et de l'investissement brut (figure 13.19a, diapositive 27 ; la consommation n'est pas retracée).
+const PIB_US = annuelle(1956, [1.7, 1.7, -.9, 6.5, 2.2, 2.2, 5.7, 3.9, 5.5, 6.1, 6.2, 2.4, 4.4, 3, -.1, 3.2, 4.9, 5.2, -.9, -.6, 5, 4.2, 5.1, 2.3, -.6,
+  2.2, -2.3, 4.2, 6.9, 3.8, 3.2, 3.1, 3.8, 3.3, 1.7, -.4, 3.2, 2.4, 3.6, 2.4, 3.4, 4.1, 4.1, 4.5, 3.9, .6, 1.4, 2.4, 3.4, 3.1, 2.5, 1.6, -.5, -3.1, 2.2, 1.4]);
+const INVEST_US = annuelle(1956, [0, -.7, -3.3, 12.3, -.6, 1.7, 7.3, 5, 7.1, 7.5, 6.2, -.4, 4.2, 2.7, -3.5, 2, 7.9, 7.7, -4.8, -8.5, 7.7, 10.6, 11, 5.2, -5.4,
+  1.1, -6.4, 6.5, 15.7, 6.2, 2.3, 1.1, 2.1, 2.7, -.3, -5.4, 4.5, 5.5, 7, 5.3, 7.4, 7, 8.5, 7.9, 5.9, -.9, -2.1, 3.6, 5.5, 5.3, 2.5, -.9, -5.2, -13.3, 2.2, 3.1]);
+// Loi d'Okun (figure 13.5) : droites estimées, R² et point de 2009 relevé sur la figure [pays, période, pente, ordonnée, R², [croissance, Δu] en 2009].
+const OKUN = [['États-Unis', '1961-2019', -.3671, 1.0827, .6, [-2.5, 3.5]], ['Espagne', '1961-2019', -.3147, 1.2821, .27, [-3.8, 6.6]],
+  ['Allemagne', '1971-2019', -.1869, .4188, .2, [-5.7, .2]], ['Japon', '1961-2019', -.02, .0845, .07, [-5.4, 1.1]],
+  ['Brésil', '1990-2013', -.1192, .4225, .23, [-.1, 1.2]], ['Malaisie', '1990-2013', -.0511, .3176, .47, [-1.5, .4]]];
+// Parts dans le PIB en 2013 (figure 13.7) et contributions à la croissance américaine de 2009 (figure 13.8, signes corrigés).
+const PARTS = { noms: ['C', 'G', 'I', 'stocks', 'X', 'M'], us: [68.4, 15.1, 19.1, .4, 13.6, 16.6], euro: [55.9, 21.1, 19.5, 0, 43.9, 40.5], chine: [37.3, 14.1, 47.3, 2, 26.2, 23.8] };
+const CONTRIB = { noms: ['PIB', 'C', 'I', 'G', 'X − M'], v: [-2.8, -1.06, -3.52, .64, 1.14] };
+
+const SRC_RU = "D'après CORE L'Économie, figure 13.3 (diapositive 6) ; données : Thomas et Dimsdale (2017), « A Millennium of UK Data », Banque d'Angleterre";
+const V = {
+  croissRU: doc('Croissance du PIB réel au Royaume-Uni, 1875-2014 (en % par an)', SRC_RU, [1875, 2014], [-12, 12],
+    [{ f: CROISS_RU, nom: 'croissance du PIB', nomEn: .62 }], { point: { x: 2009 } }),
+  chomRU: doc('Taux de chômage au Royaume-Uni, 1875-2014 (en % de la population active)', SRC_RU, [1875, 2014], [0, 16],
+    [{ f: CHOMAGE_RU, nom: 'taux de chômage', nomEn: .4 }], { point: { x: 1932 } }),
+  inflRU: doc("Inflation au Royaume-Uni, 1875-2014 (hausse de l'IPC sur un an, en %)", "D'après CORE L'Économie, figure 13.20c (diapositive 30) ; données : Thomas et Dimsdale (2017), Banque d'Angleterre. Tracé simplifié : seuls les principaux pics et creux sont relevés", [1875, 2014], [-15, 30],
+    [{ f: INFL_RU, nom: 'inflation', nomEn: .7 }], { point: { x: 1975 } }),
+  inflMonde: doc("Inflation dans les pays riches de l'OCDE, 1961-2014 (hausse de l'IPC sur un an, en %)", "D'après CORE L'Économie, unité 13 (diapositive 31) ; données : Banque mondiale. Les points blancs sont les pics des autres régions", [1961, 2014], [-2, 30],
+    [{ f: INFL_OCDE, nom: 'pays riches (OCDE)', nomEn: .5 }], { point: { x: 1974 },
+      reperes: [{ x: 1974, y: 23.3, nom: 'Amérique latine, Asie du Sud 1974', dessus: true }, { x: 1990, y: 21.3, nom: 'Amérique latine 1990' }, { x: 1994, y: 28.7, nom: 'Afrique subsaharienne 1994' }] }),
+  inde: doc("Inde, 1961-2014 : croissance du PIB et de l'agriculture (en % par an)", "D'après CORE L'Économie, figure 13.9b (diapositive 15) ; données : Banque mondiale", [1961, 2014], [-15, 20],
+    [{ f: AGRI_INDE, nom: 'agriculture', nomEn: .5 }, { f: PIB_INDE, nom: 'PIB', nomEn: .97, pointille: true }], { point: { x: 1979 } }),
+  confiance: doc('Zone euro, 1996-2012 : investissement, demande et confiance des industries', "D'après CORE L'Économie, figure 13.18 (diapositive 26) ; données : Eurostat et FRED. Croissances en %, indice de confiance en points (même échelle ici, deux axes dans le cours)", [1996, 2012], [-30, 10],
+    [{ f: INVEST_EURO, nom: 'investissement', nomEn: .64, unite: ' %' }, { f: DEMANDE_EURO, nom: 'demande C + G + X − M', nomEn: .38, unite: ' %' }, { f: CONFIANCE_EURO, nom: 'confiance', nomEn: .15, pointille: true, nomDessous: true, unite: ' points' }],
+    { point: { x: 2009 }, axes: ['', '% ou points'] }),
+  volat: doc("États-Unis, 1956-2011 : croissance du PIB et de l'investissement (en % par an)", "D'après CORE L'Économie, figure 13.19a (diapositive 27) ; données : FRED. La consommation, proche du PIB, n'est pas retracée", [1956, 2011], [-15, 20],
+    [{ f: INVEST_US, nom: 'investissement', nomEn: .5 }, { f: PIB_US, nom: 'PIB', nomEn: .97, pointille: true }], { point: { x: 2009 } }),
+  contrib: { type: 'courbe', titre: 'Contributions à la croissance du PIB réel des États-Unis en 2009 (en points)', source: "D'après CORE L'Économie, figure 13.8 (diapositive 13), signes de G et X − M rectifiés ; données : FRED",
+    x: [.5, 5.5], y: [-4, 2], axes: ['', 'points de %'], etiX: categories(CONTRIB.noms), aire: true,
+    courbes: [{ f: creneau(CONTRIB.v, 0, 1) }], point: { x: 3, pas: 1, min: 1, max: 5 },
+    lecture: ({ x }) => { const k = Math.round(x) - 1; const v = CONTRIB.v[k], t = (v < 0 ? '−' : '+') + nb(Math.abs(v), 2); return `${k ? `Contribution de ${CONTRIB.noms[k]} : ${t} point${Math.abs(v) >= 2 ? 's' : ''}` : `Variation du PIB : ${t} %`}${legende(V.contrib)}`; } },
+  parts: { type: 'courbe', titre: 'Parts des composantes dans le PIB en 2013 (en % du PIB)', source: "D'après CORE L'Économie, figure 13.7 (diapositive 12) ; données : OCDE et Banque mondiale. Barre bleue : États-Unis ; blanche : zone euro ; pointillée : Chine",
+    x: [.5, 6.5], y: [0, 70], axes: ['', '% du PIB'], etiX: categories(PARTS.noms), aire: true,
+    courbes: [{ f: creneau(PARTS.us, 0, 3) }, { f: creneau(PARTS.euro, 1, 3) }, { f: creneau(PARTS.chine, 2, 3), pointille: true }],
+    lecture: () => `En % du PIB, États-Unis / zone euro / Chine<small>${PARTS.noms.map((n, i) => `${n} : ${nb(PARTS.us[i])} / ${nb(PARTS.euro[i])} / ${nb(PARTS.chine[i])}`).join(' · ')}. ${V.parts.titre}. ${V.parts.source}.</small>` },
+  okun: {
+    type: 'courbe', titre: "La loi d'Okun dans six économies", source: "D'après CORE L'Économie, figure 13.5 (diapositive 7) ; données : OCDE et Banque mondiale. Point blanc : l'année 2009, relevée sur la figure ; pointillé : la droite des États-Unis, pour comparer",
+    x: [-7, 8], y: [-3, 7], axes: ['croissance du PIB réel (%)', 'variation du chômage (points)'],
+    courbes: [{ f: (x, p) => OKUN[p.k - 1][3] + OKUN[p.k - 1][2] * x, nom: 'droite estimée', nomEn: .95 }, { f: x => 1.0827 - .3671 * x, pointille: true }],
+    params: [{ id: 'k', nom: 'pays : 1 États-Unis, 2 Espagne, 3 Allemagne, 4 Japon, 5 Brésil, 6 Malaisie', min: 1, max: 6, pas: 1, val: 1 }],
+    reperes: p => { const [g, du] = OKUN[p.k - 1][5]; return [{ x: g, y: du, nom: '2009', dessus: true }]; },
+    lecture: ({ p }) => {
+      const [nom, per, b, a, r2, [g, du]] = OKUN[p.k - 1], prevu = a + b * g;
+      return r`${nom} (${per}) : $\Delta u = ${fr(a, 4)} ${b < 0 ? '-' : '+'} ${fr(Math.abs(b), 4)} \times g$, $R^2 = ${fr(r2)}$<small>2009 : croissance de ${val(g)}, la droite prévoit ${val(prevu, Math.abs(prevu) >= 2 ? ' points' : ' point')} de chômage en plus, la variation réelle est de ${val(du, Math.abs(du) >= 2 ? ' points' : ' point')}. ${V.okun.titre}. ${V.okun.source}.</small>`;
+    } },
+};
+// Graphiques propres aux questions : aucune valeur affichée, seulement le titre et la source.
+const muetSpec = v => ({ ...v, lecture: () => legende(v) });
+const SRC_OKUN = "D'après CORE L'Économie, figure 13.5 (diapositive 7) ; données : OCDE et Banque mondiale";
+const droiteOkun = (k, plus = {}) => ({ f: x => OKUN[k][3] + OKUN[k][2] * x, nom: OKUN[k][0], ...plus });
+const graphOkun = (titre, courbes, plus = {}) => muetSpec({ type: 'courbe', titre, source: SRC_OKUN, x: [-7, 8], y: [-3, 7], axes: ['croissance du PIB réel (%)', 'variation du chômage (points)'], courbes, ...plus });
+const VIE = muetSpec({ type: 'courbe', titre: 'Revenu et consommation au cours de la vie (échelle arbitraire)', source: "D'après CORE L'Économie, figure 13.10 (diapositive 19)", x: [0, 12], y: [0, 100], axes: ['temps', 'revenu, consommation'],
+  courbes: [{ f: revenuVie, nom: 'revenu', nomEn: .8 }, { f: consoVie, nom: 'consommation', pointille: true, nomEn: .45 }],
+  reperes: [{ x: 2, y: 20, nom: 'commence à travailler' }, { x: 6, y: 90, nom: 'promotion', dessus: true }, { x: 10, y: 30, nom: 'retraite' }] });
+const MENAGES = muetSpec({ type: 'courbe', titre: "Annonce d'une hausse future du revenu : deux ménages (échelle arbitraire)", source: "D'après CORE L'Économie, figure 13.11 (diapositive 21)", x: [0, 12], y: [80, 170], axes: ['temps', 'revenu, consommation'],
+  courbes: [{ f: x => (x < 4 ? 100 : 150), nom: 'revenu', nomEn: .97 }, { f: x => (x < 2 ? 100 : 140), nom: 'ménage A', nomEn: .55, nomDessous: true }, { f: x => (x < 4 ? 100 : 150), nom: 'ménage B', pointille: true, nomEn: .7 }],
+  reperes: [{ x: 2, y: 100, nom: 'annonce' }] });
+const VOLONTE = muetSpec({ type: 'courbe', titre: "Annonce d'une baisse future du revenu (échelle arbitraire)", source: "D'après CORE L'Économie, figure 13.13 (diapositive 22)", x: [0, 12], y: [80, 170], axes: ['temps', 'revenu, consommation'],
+  courbes: [{ f: x => (x < 4 ? 150 : 100), nom: 'revenu', nomEn: .97, nomDessous: true }, { f: x => (x < 4 ? 150 : 100), nom: 'consommation', pointille: true, nomEn: .3 }],
+  reperes: [{ x: 2, y: 150, nom: 'annonce de la baisse', dessus: true }, { x: 4, y: 100, nom: 'baisse du revenu' }] });
+
 const signe = (v, d = 2) => (v > 0 ? '+' : '') + fr(v, d);
 const arr = v => Math.round(v * 100) / 100;
 const pts = (v, d = 2) => `$${signe(v, d)}$ point${Math.abs(v) >= 2 ? 's' : ''}`;
@@ -35,11 +148,12 @@ export default {
         { titre: 'Le cycle économique',
           texte: r`<div class="regle"><b>Cycle économique :</b> alternance de périodes avec des taux de croissance rapides et lents (voire négatifs). L'économie va d'une expansion à une récession puis connaît de nouveau une expansion.</div>
             <p>Le prof le résume ainsi : alternance de périodes de taux de croissance <b>positifs</b> et <b>négatifs</b>. Il parle aussi de « conjoncture » et de « cycles conjoncturels » : c'est la même chose.</p>
-            <p>Ce que montre le graphique du cours (croissance du PIB britannique, 1875-2014) :</p>
-            <ul><li>environ deux récessions (croissance négative) par décennie ;</li>
-            <li>de rares épisodes beaucoup plus violents : la fin des deux guerres mondiales et la Grande Dépression ;</li>
-            <li>la crise financière mondiale de 2008, qui met fin à une période de faibles fluctuations.</li></ul>
-            <p class="note">On regarde ici le PIB <b>total</b>, pas le PIB par habitant : ce qui nous intéresse est la taille de l'économie et son évolution d'une année sur l'autre.</p>` },
+            <p><b>Lire le graphique.</b> Il mesure un <b>taux de croissance</b> (la variation du PIB réel d'une année sur l'autre), pas un niveau. Au-dessus de 0, la production augmente ; sous 0, elle baisse : c'est une récession.</p>
+            <ul><li>des années de croissance négative fréquentes : 24 entre 1875 et 2014, soit près de deux par décennie ;</li>
+            <li>de rares épisodes beaucoup plus violents : la fin de la Première Guerre mondiale (près de −10 % en 1919 et 1921), la Grande Dépression (−5 % en 1931), la fin de la Seconde (−5 % en 1944-1945) ;</li>
+            <li>après 1950, des fluctuations plus calmes, jusqu'à la crise financière mondiale : −4,6 % en 2009.</li></ul>
+            <p class="note">On regarde ici le PIB <b>total</b>, pas le PIB par habitant : ce qui nous intéresse est la taille de l'économie et son évolution d'une année sur l'autre. Fais glisser le point pour lire une année.</p>`,
+          visuel: V.croissRU },
         { titre: 'Récession : deux définitions',
           texte: r`<p>Il n'existe pas de définition unique. Le prof réunit les deux en une phrase : période où la production <b>décroît</b> ou est <b>en dessous de son niveau potentiel</b>.</p>
             <ul><li><b>Définition du NBER</b> (Bureau national pour la recherche économique, États-Unis) : la production baisse. La récession se termine quand l'économie recommence à croître.</li>
@@ -61,6 +175,13 @@ export default {
             { nom: 'Le chômage augmente', detail: 'Moins de production, donc moins de travail demandé.' },
             { nom: 'Le bien-être baisse', detail: "Perdre son emploi est l'un des événements les plus stressants d'une vie, au même titre qu'une maladie grave ou un divorce." },
           ] } },
+        { titre: 'Lire le chômage britannique depuis 1875',
+          texte: r`<p>Ce graphique accompagne celui de la croissance sur la diapositive 6. Il mesure un <b>niveau</b> : la part de la population active sans emploi, en %.</p>
+            <ul><li><b>Les pics suivent les récessions.</b> 1921 (11 %) après l'effondrement de 1919-1921, 1932 (15 %, le record) avec la Grande Dépression, 1982-1986 (près de 12 %) après les récessions de 1974-1975 et 1980-1981, 2009-2012 (8 %) après la crise financière.</li>
+            <li><b>Les creux suivent les booms.</b> Pendant les deux guerres mondiales, la production tourne à plein et le chômage tombe sous 1 %. De 1945 au début des années 1970, il reste autour de 1 à 2 %.</li>
+            <li><b>Le chômage réagit avec retard.</b> Il reste haut, voire continue de monter, un ou deux ans après la reprise de la croissance (1983-1986, 1992-1993). Le cours le note pour le cycle du début des années 1990.</li></ul>
+            <p class="note">Mets les deux graphiques côte à côte : quand la croissance plonge sous 0, le chômage grimpe. C'est la loi d'Okun, la notion suivante.</p>`,
+          visuel: V.chomRU },
         { titre: 'Deux confusions à éviter',
           texte: r`<div class="piege"><b>Piège.</b> Ne confonds pas le <b>niveau</b> de la production et son <b>taux de croissance</b>. Si la croissance passe de 3 % à 1 %, la production continue d'augmenter, seulement moins vite. La production ne baisse que si le taux de croissance devient <b>négatif</b>.</div>
             <div class="piege"><b>Piège.</b> Avec la définition alternative, une économie peut être en récession <b>alors qu'elle croît</b> : il suffit que sa production soit encore sous son niveau normal.</div>
@@ -126,19 +247,17 @@ export default {
             [r`Moins par moins donne plus : une baisse du PIB pousse le chômage vers le haut.`, r`(-0{,}3671) \times (-2{,}8) \approx 1{,}03`],
             [r`On additionne.`, r`\Delta u \approx 1{,}08 + 1{,}03 = 2{,}11`],
             [r`La loi prédisait une hausse du taux de chômage de 2,11 points. En réalité la hausse a été encore plus forte : le point 2009 est au-dessus de la droite.`, ''],
+            [r`Sur la figure 13.5, le point 2009 est placé vers −2,5 % de croissance et +3,5 points de chômage : les données ne viennent pas de la même source que le −2,8 % du tableau 13.8. La conclusion ne change pas.`, ''],
           ] },
         { titre: 'Six pays, six coefficients',
           texte: r`<p>Le coefficient n'est pas le même partout. Clique sur chaque pays de la figure du cours.</p>
             <p>Le $R^2$ (entre 0 et 1) dit si les points sont proches de la droite : 1 pour un ajustement parfait, 0 s'il n'y a aucune relation visible.</p>
-            <p>L'Allemagne en 2009 est le contre-exemple célèbre : le PIB chute de 5,7 %, la loi prédit $0{,}42 + (-0{,}19) \times (-5{,}7) \approx 1{,}50$ point de chômage en plus, et pourtant le chômage n'a presque pas bougé. Les heures de travail ont été réduites au lieu de licencier.</p>`,
-          visuel: { type: 'schema', forme: 'etapes', titre: "La loi d'Okun dans six économies (figure 13.5)", items: [
-            { nom: 'États-Unis (1961-2019)', detail: 'Droite : y = −0,3671x + 1,0827. R² = 0,60. Le coefficient le plus fort des six, et le meilleur ajustement.' },
-            { nom: 'Espagne (1961-2019)', detail: 'Droite : y = −0,3147x + 1,2821. R² = 0,27. En 2009, le chômage a monté bien plus que prévu.' },
-            { nom: 'Allemagne (1971-2019)', detail: 'Droite : y = −0,1869x + 0,4188. R² = 0,20. En 2009, le chômage ne monte presque pas malgré la chute du PIB.' },
-            { nom: 'Japon (1961-2019)', detail: 'Droite : y = −0,02x + 0,0845. R² = 0,07. Droite presque plate : le chômage réagit très peu à la croissance.' },
-            { nom: 'Brésil (1990-2013)', detail: 'Droite : y = −0,1192x + 0,4225. R² = 0,23.' },
-            { nom: 'Malaisie (1990-2013)', detail: 'Droite : y = −0,0511x + 0,3176. R² = 0,47. Moins touchée en 2009 que les économies avancées.' },
-          ] } },
+            <p>L'Allemagne en 2009 est le contre-exemple célèbre : le PIB chute de 5,7 %, la loi prédit $0{,}42 + (-0{,}19) \times (-5{,}7) \approx 1{,}50$ point de chômage en plus, et pourtant le chômage n'a presque pas bougé. Les heures de travail ont été réduites au lieu de licencier.</p>
+            <p><b>Lire le graphique.</b> Change de pays avec le curseur. Trois choses à regarder :</p>
+            <ul><li><b>la pente</b> : plus la droite plonge, plus le chômage réagit à la croissance (États-Unis, Espagne) ; presque plate, il réagit à peine (Japon) ;</li>
+            <li><b>le point 2009</b> : au-dessus de la droite, le chômage a monté plus que prévu (Espagne : +6,6 points) ; en dessous, moins que prévu (Allemagne) ;</li>
+            <li><b>le $R^2$</b>, affiché sous le graphique : il dit si les années du pays sont serrées autour de la droite.</li></ul>`,
+          visuel: V.okun },
         { titre: 'Les pièges de la loi',
           texte: r`<div class="piege"><b>Piège.</b> <b>Point de pourcentage</b> n'est pas <b>pourcentage</b>. Un taux de chômage qui passe de 5 % à 7 % augmente de 2 points de pourcentage (et non de 2 %).</div>
             <div class="piege"><b>Piège.</b> Croissance nulle ne veut pas dire chômage stable. Aux États-Unis l'ordonnée à l'origine vaut 1,08 : avec une croissance de 0 %, la droite prédit un chômage qui <b>monte</b> d'environ 1,08 point.</div>
@@ -277,16 +396,17 @@ export default {
           texte: r`<p>Parts dans le PIB en 2013 (figure 13.7). Deux choses à voir :</p>
             <ul><li>dans la plupart des pays, la <b>consommation privée</b> est la plus grande part du PIB ;</li>
             <li>la Chine fait exception : l'investissement y pèse près de la moitié du PIB.</li></ul>
+            <p><b>Lire le graphique.</b> Dans chaque groupe, trois barres : États-Unis (bleu), zone euro (blanc), Chine (pointillé). Les chiffres exacts sont sous le graphique.</p>
+            <ul><li>X et M sont énormes dans la zone euro (43,9 % et 40,5 %) : les pays européens commercent beaucoup entre eux. Mais l'écart $X - M$ ne fait que 3,4 % du PIB. Ce qui compte pour le PIB, c'est la <b>différence</b>, pas la taille des barres.</li>
+            <li>Les États-Unis ont $M > X$ : un déficit commercial.</li></ul>
             <p class="note">Vérifie avec les États-Unis : $68{,}4 + 15{,}1 + 19{,}1 + 0{,}4 + 13{,}6 - 16{,}6 = 100$.</p>`,
-          visuel: { type: 'schema', forme: 'colonnes', items: [
-            { nom: 'États-Unis', points: ['C : 68,4 %', 'G : 15,1 %', 'I : 19,1 %', 'Variation de stocks : 0,4 %', 'X : 13,6 %', 'M : 16,6 %'] },
-            { nom: 'Zone euro (19 pays)', points: ['C : 55,9 %', 'G : 21,1 %', 'I : 19,5 %', 'Variation de stocks : 0,0 %', 'X : 43,9 %', 'M : 40,5 %'] },
-            { nom: 'Chine', points: ['C : 37,3 %', 'G : 14,1 %', 'I : 47,3 %', 'Variation de stocks : 2,0 %', 'X : 26,2 %', 'M : 23,8 %'] },
-          ] } },
+          visuel: V.parts },
         { titre: 'Qui fait bouger le PIB ?',
           texte: r`<p class="idee">Peser lourd dans le PIB ne veut pas dire le faire bouger. La contribution d'une composante dépend de sa <b>part</b> et de sa <b>variation</b>.</p>
             <div class="regle">variation en % du PIB = somme, pour chaque composante, de (variation en % de la composante × part de la composante dans le PIB)</div>
-            <p>Avec des chiffres ronds : l'investissement pèse 20 % du PIB et chute de 10 %. Sa contribution est $-10 \times 0{,}20 = -2$ points de croissance.</p>`,
+            <p>Avec des chiffres ronds : l'investissement pèse 20 % du PIB et chute de 10 %. Sa contribution est $-10 \times 0{,}20 = -2$ points de croissance.</p>
+            <p class="note">Le graphique : la première barre est la variation du PIB, les quatre autres sont les contributions, qui s'additionnent pour la donner. Une barre sous 0 a tiré le PIB vers le bas. Fais glisser le point d'une barre à l'autre.</p>`,
+          visuel: V.contrib,
           lignes: [
             [r`États-Unis, 2009, en pleine récession : le PIB réel recule de 2,8 %. On décompose ce recul (figure 13.8).`, r`-2{,}8 = \underbrace{-1{,}06}_{C} \; \underbrace{-\,3{,}52}_{I} \; \underbrace{+\,0{,}64}_{G} \; \underbrace{+\,1{,}14}_{X-M}`],
             [r`L'investissement pèse moins d'un cinquième du PIB, la consommation environ 70 %. Pourtant l'effet de l'investissement est plus de trois fois plus fort.`, r`\dfrac{3{,}52}{1{,}06} \approx 3{,}3`],
@@ -324,7 +444,10 @@ export default {
           texte: r`<p class="idee">Les économies alternent entre de bonnes et de mauvaises périodes. C'est vrai des sociétés industrialisées comme des sociétés agraires.</p>
             <p>Le graphique du cours montre l'Inde de 1961 à 2014 : la croissance de l'agriculture fait des bonds bien plus grands que celle du PIB. L'agriculture indienne est environ deux fois plus volatile que le PIB dans son ensemble. Sa part dans l'économie est passée de 43 % en 1960 à 17 % en 2014.</p>
             <p>Plus loin dans le passé, en Grande-Bretagne entre 1550 et 1700, l'agriculture menait le PIB : entre 1552 et 1553 elle bondit de 41 % et le PIB de 17 %. L'année suivante elle recule de 16 % et l'économie de 8 %.</p>
-            <p class="note">« Volatile » : qui varie beaucoup d'une année à l'autre.</p>` },
+            <p><b>Lire le graphique.</b> Deux taux de croissance sur la même échelle. L'agriculture (en bleu) va de −13 % à +16 %, le PIB (en pointillé) de −5 % à +10 % : la courbe qui fait les plus grands bonds est la plus volatile. Les creux coïncident : 1965, 1979, 2002 sont des sécheresses où l'agriculture s'effondre et le PIB recule ou ralentit avec elle.</p>
+            <p>Après 2000, le PIB croît plus vite que l'agriculture presque chaque année : c'est pour cela que la part de l'agriculture dans l'économie diminue, et que ses chocs pèsent moins sur le PIB.</p>
+            <p class="note">« Volatile » : qui varie beaucoup d'une année à l'autre.</p>`,
+          visuel: V.inde },
         { titre: "Qu'est-ce qu'un choc ?",
           texte: r`<div class="regle"><b>Choc :</b> un évènement inattendu (comme un climat extrême) qui engendre une fluctuation du PIB.</div>
             <p>Dans une économie agricole, la météo, les guerres et les maladies font les bonnes et les mauvaises années. Les ménages savent que ces aléas existent et s'y préparent.</p>
@@ -556,7 +679,11 @@ export default {
             <p>L'investissement choisi est une meilleure réponse au choix de l'autre. Pour passer du mauvais équilibre au bon, il faut que chaque entreprise croie que l'autre va investir.</p>
             <div class="regle">La <b>confiance des entreprises</b> coordonne les entreprises afin d'investir simultanément.</div>
             <p>Le pessimisme se confirme tout seul : si chacun pense que les autres n'investiront pas, personne n'investit. L'optimisme aussi.</p>
-            <p>Le graphique du cours (zone euro, 1996-2012) le montre : l'indice de confiance des industries suit de près la croissance de la demande hors investissement ($C + G + X - M$) et celle de l'investissement. En 2009, la confiance et l'investissement plongent ensemble.</p>` },
+            <p>Le graphique du cours (zone euro, 1996-2012) le montre : l'indice de confiance des industries suit de près la croissance de la demande hors investissement ($C + G + X - M$) et celle de l'investissement. En 2009, la confiance et l'investissement plongent ensemble.</p>
+            <p><b>Lire le graphique.</b> Trois courbes : deux taux de croissance (en %) et un indice de confiance (en points, négatif quand les industriels pessimistes sont plus nombreux que les optimistes). Repère les mêmes bosses et les mêmes creux : 2000 et 2007 en haut, 2002-2003 et surtout 2009 en bas. En 2009, la demande hors investissement recule d'environ 2,6 %, l'investissement de près de 15 %, et la confiance tombe à près de −29.</p>
+            <p class="note">Sur la diapositive, la confiance se lit sur l'axe de <b>droite</b> (de −30 à +20), les deux croissances sur l'axe de gauche (de −15 à +10). Ici, les trois courbes partagent un seul axe : la confiance y paraît donc plus agitée que sur la figure du cours.</p>
+            <div class="piege"><b>Piège.</b> Les courbes bougent ensemble, mais le graphique seul ne dit pas qui cause quoi. C'est le cours qui donne le mécanisme : chaque entreprise investit si elle croit que les autres investiront.</div>`,
+          visuel: V.confiance },
         { titre: 'Qui est volatil, qui ne l\'est pas ?',
           texte: r`<p>L'avantage à coordonner l'investissement rend les cycles <b>auto-entretenus</b>. Les firmes répondent positivement à l'augmentation de la demande dans l'économie.</p>
             <div class="regle">L'investissement est donc <b>plus volatil que le PIB</b>.</div>
@@ -569,6 +696,14 @@ export default {
             { nom: 'PIB', detail: "Il fluctue moins que l'investissement, et plus que la consommation." },
             { nom: 'Consommation', detail: "Moins volatile que le PIB dans les pays riches, grâce au lissage. C'est moins net dans les pays à revenu intermédiaire (Mexique, Afrique du Sud), peut-être parce que les contraintes de crédit y sont plus fortes." },
           ] } },
+        { titre: "Lire la volatilité : l'investissement américain",
+          texte: r`<p>Sur la diapositive 27, le cours trace la croissance du PIB, de la consommation et de l'investissement au Royaume-Uni et aux États-Unis. Ici, les États-Unis, avec le PIB et l'investissement.</p>
+            <p><b>Lire le graphique.</b> Les deux courbes montent et descendent <b>en même temps</b> : l'investissement suit le cycle. Mais pas avec la même ampleur :</p>
+            <ul><li>le PIB reste entre −3 % et +7 % ;</li>
+            <li>l'investissement va de −13 % (2009) à +16 % (1984). En 1975, le PIB recule d'à peine 0,6 %, l'investissement de 8,5 %.</li></ul>
+            <p>C'est ce que veut dire « plus volatil que le PIB ». Au Royaume-Uni, même image : en 2009, l'investissement recule d'environ 16 %, le PIB d'environ 5 %.</p>
+            <p class="note">La consommation, que le cours trace aussi, colle au PIB et bouge un peu moins que lui : c'est le lissage.</p>`,
+          visuel: V.volat },
         { titre: 'À toi',
           question: { enonce: r`Dans le jeu du cours, A est persuadée que B n'investira pas. Que fait A ?`, choix: [`Elle n'investit pas : 10 vaut mieux que $-40$`, `Elle investit : 100 vaut mieux que 10`, `Elle investit : 80 vaut mieux que $-40$`], bonne: 0,
             pourquoi: [r`Si B n'investit pas, A gagne 10 en n'investissant pas et perd 40 en investissant. Le pessimisme de A se réalise.`,
@@ -609,7 +744,16 @@ export default {
             <ul><li>des augmentations prononcées pendant les crises économiques ;</li>
             <li>une tendance générale à la baisse après les années 1970 ;</li>
             <li>une inflation généralement plus élevée dans les pays pauvres que dans les pays riches. Depuis 2000 : 6,0 % en moyenne en Afrique subsaharienne, 6,6 % en Asie du Sud, 2,2 % dans les pays riches de l'OCDE.</li></ul>
-            <p class="note">La règle générale (récession, donc inflation basse) a des exceptions : après un choc pétrolier, crise et forte inflation vont ensemble.</p>` },
+            <p class="note">La règle générale (récession, donc inflation basse) a des exceptions : après un choc pétrolier, crise et forte inflation vont ensemble.</p>
+            <p><b>Lire le graphique</b> (Royaume-Uni). Il mesure un taux : la hausse des prix sur un an. Sous 0, les prix baissent (déflation) : 1922-1923 (−14 %) et une partie des années 1930. Les pics : fin de la Première Guerre mondiale (27 % en 1918), 1975 (24 %), 1980 (16 %). Depuis le début des années 1990, l'inflation reste basse, entre 1 et 5 %.</p>`,
+          visuel: V.inflRU },
+        { titre: "Les tendances mondiales de l'inflation",
+          texte: r`<p>La diapositive 31 trace l'inflation de six groupes de pays depuis 1960. La courbe des pays riches de l'OCDE est retracée ici ; les points blancs marquent les pics les plus hauts des autres régions.</p>
+            <ul><li><b>Des augmentations prononcées pendant les crises économiques</b> : 1974 et 1980, les deux chocs pétroliers (près de 14 % et 12,5 % dans les pays riches, 23 % en Amérique latine et en Asie du Sud en 1974) ; 1990 en Amérique latine (21 %), 1994 en Afrique subsaharienne (29 %).</li>
+            <li><b>Une tendance générale à la baisse après les années 1970</b> : la courbe des pays riches passe de 10-14 % à environ 2 % à partir du milieu des années 1990.</li>
+            <li><b>Une inflation généralement plus élevée dans les pays pauvres</b> : depuis 2000, 6,0 % en moyenne en Afrique subsaharienne et 6,6 % en Asie du Sud, contre 2,2 % dans les pays riches de l'OCDE.</li></ul>
+            <div class="piege"><b>Piège.</b> Quand la courbe passe de 12 % à 4 %, l'inflation baisse, pas les prix : ils montent encore, moins vite.</div>`,
+          visuel: V.inflMonde },
         { titre: "L'indice des prix à la consommation",
           texte: r`<div class="regle"><b>Indice des prix à la consommation (IPC) :</b> une mesure du niveau général des prix payés par les consommateurs pour acquérir des biens et services, incluant les taxes sur la consommation.</div>
             <ul><li>Il repose sur un <b>panier représentatif</b> de ce qu'achète un ménage ordinaire : nourriture, logement, habillement, transports, loisirs, santé.</li>
@@ -981,5 +1125,218 @@ export default {
     { id: 'inf13', notion: 'inflation', ouverte: true, enonce: r`Le prix de ta barre chocolatée préférée passe de 0,50 € à 0,55 € en un an. Peut-on en conclure qu'il y a de l'inflation ? Comment le vérifier ?`,
       modele: r`Non, pas à partir d'un seul prix. L'inflation est une augmentation du niveau général des prix. La barre chocolatée a peut-être simplement renchéri par rapport aux autres biens, à cause d'un changement de l'offre ou de la demande sur ce marché. Pour le vérifier, il faut regarder un panier représentatif de tous les biens et services achetés par les ménages et comparer son prix à un an d'intervalle : c'est ce que fait l'indice des prix à la consommation. L'inflation se mesure par la variation de l'IPC.`,
       attendu: [r`Non : l'inflation concerne le <b>niveau général</b> des prix, pas un seul prix.`, r`Un prix isolé peut monter pour des raisons propres à son marché (prix relatif).`, r`La vérification : un <b>panier représentatif</b>, l'<b>IPC</b>, dont la variation mesure l'inflation.`] },
+    /* ---------- Lire un graphique (questions posées sur une figure du cours) ---------- */
+    { id: 'gcy1', notion: 'cycle', visuel: muet(V.croissRU), enonce: r`D'après ce graphique, quel épisode est la récession la plus violente au Royaume-Uni depuis 1875 ?`,
+      choix: ['La fin de la Première Guerre mondiale (1919-1921)', 'La Grande Dépression (1931)', 'La crise financière mondiale (2009)'], bonne: 0,
+      pourquoi: [r`La croissance tombe à environ −10 % en 1919 et en 1921 : c'est le creux le plus profond de la courbe.`,
+        r`En 1931, le PIB recule d'environ 5 % : une très grave récession, mais deux fois moins profonde que celle de 1919-1921.`,
+        r`En 2009, le recul est d'environ 4,6 % : le plus fort depuis 1945, pas depuis 1875.`] },
+    { id: 'gcy2', notion: 'cycle', visuel: muet(V.croissRU), enonce: r`En 2009, la courbe descend à environ −4,6 %. Que s'est-il passé ?`,
+      choix: ['Le PIB réel britannique a baissé d\'environ 4,6 % par rapport à 2008', 'Le PIB a continué d\'augmenter, car il reste bien plus élevé qu\'en 1875', 'Le taux de chômage a augmenté de 4,6 points'], bonne: 0,
+      pourquoi: [r`Le graphique mesure un taux de croissance : une valeur négative veut dire que la production a baissé d'une année sur l'autre. C'est une récession.`,
+        r`Tu confonds niveau et taux de croissance. Le niveau du PIB est bien plus haut qu'en 1875, mais la courbe dit comment il varie d'une année à l'autre : en 2009, il recule.`,
+        r`Ce graphique ne mesure pas le chômage. Le chômage britannique est sur un autre graphique, et il a monté d'environ 2 points en 2009.`] },
+    { id: 'gcy3', notion: 'cycle', visuel: muet(V.croissRU), enonce: r`De 1950 à 1973, la courbe oscille presque toujours entre 1 % et 7 %, sans passer sous 0. Que peut-on dire de la production ?`,
+      choix: ['Elle augmente presque chaque année, plus ou moins vite selon les années', 'Elle baisse chaque fois que la courbe redescend', 'Elle stagne, puisque la courbe ne montre aucune tendance à la hausse'], bonne: 0,
+      pourquoi: [r`Tant que le taux de croissance est positif, la production augmente. Les oscillations disent seulement qu'elle accélère ou ralentit.`,
+        r`Une courbe qui redescend de 5 % à 2 % décrit une croissance qui ralentit : la production augmente encore, moins vite. Elle ne baisse que sous 0.`,
+        r`Un taux de croissance stable et positif veut dire une production qui monte chaque année. Pas de tendance du taux, ce n'est pas une production qui stagne.`] },
+    { id: 'gcy4', notion: 'cycle', visuel: muet(V.chomRU), enonce: r`Quand le taux de chômage britannique atteint-il son niveau record ?`,
+      choix: ['Au début des années 1930, pendant la Grande Dépression', 'Au milieu des années 1980', 'En 1921, juste après la Première Guerre mondiale'], bonne: 0,
+      pourquoi: [r`Le pic est vers 1932, à environ 15 % : le plus haut point de la courbe.`,
+        r`Le chômage dépasse 11 % entre 1982 et 1986 : c'est le deuxième sommet, sous celui des années 1930.`,
+        r`En 1921, le chômage bondit à environ 11 %, mais il ira plus haut dix ans plus tard.`] },
+    { id: 'gcy5', notion: 'cycle', visuel: muet(V.chomRU), enonce: r`Pendant les deux guerres mondiales (1914-1918 et 1939-1945), le chômage tombe presque à 0. Quelle explication est cohérente avec le cours ?`,
+      choix: [`La production tourne à plein pour l'effort de guerre : les entreprises ont besoin de tous les travailleurs`, 'Les guerres sont des récessions, et le chômage baisse pendant les récessions', 'Le taux de chômage était mal mesuré, il ne faut pas tenir compte de ces années'], bonne: 0,
+      pourquoi: [r`C'est le lien du cours : quand la production augmente, le chômage baisse. Pendant les guerres, la demande de l'État fait tourner l'économie à plein.`,
+        r`Double erreur : la production augmente pendant les guerres (la croissance atteint 11 % en 1940), et le chômage <b>monte</b> pendant les récessions.`,
+        r`Rien ne permet de rejeter ces données : le cours dit justement que le chômage est resté très faible pendant les deux guerres.`] },
+    { id: 'gcy6', notion: 'cycle', visuel: muet(V.chomRU), enonce: r`Le chômage passe d'environ 5 % en 1979 à près de 12 % en 1985-1986, alors que la croissance du PIB est redevenue positive dès 1982. Que montre ce décalage ?`,
+      choix: ['Le chômage réagit avec retard : il reste élevé après la reprise de la croissance', 'Une croissance positive fait monter le chômage', 'Le chômage et la production n\'ont aucun lien'], bonne: 0,
+      pourquoi: [r`Les récessions de 1980-1981 font monter le chômage, qui ne redescend qu'à partir de 1987. Le cours note le même décalage au début des années 1990.`,
+        r`Ce serait l'inverse de la loi d'Okun. Le chômage a monté à cause des récessions de 1980-1981, et il reste haut un moment après la reprise.`,
+        r`Les deux grandes vagues de chômage (années 1930, années 1980) suivent de grandes récessions : le lien existe, avec un décalage.`] },
+    { id: 'gcy7', notion: 'cycle', ouverte: true, visuel: muet(V.croissRU),
+      enonce: r`Décrivez l'évolution de la croissance du PIB britannique de 1875 à 2014 et repérez les principales récessions. Expliquez ce que ce graphique montre de la nature du cycle économique.`,
+      modele: r`Constat : la croissance du PIB britannique est positive la plupart des années (environ 2 % en moyenne), mais elle est irrégulière. On compte environ deux années de croissance négative par décennie, et quelques chutes violentes : −10 % en 1919-1921, −5 % en 1931 et en 1944-1945, −4,6 % en 2009 ; après 1950, les fluctuations sont plus faibles jusqu'à la crise de 2008.
+Mécanisme : c'est le cycle économique, l'alternance de périodes de croissance rapide et lente, voire négative. Une récession est une période où la production décroît (définition du NBER) ou reste sous son niveau potentiel.
+Conséquence : chaque récession fait monter le chômage (15 % en 1932, 12 % au milieu des années 1980), ce qui réduit fortement le bien-être.`,
+      attendu: [r`Constat chiffré : croissance surtout positive (environ 2 % par an) mais irrégulière, près de deux années de croissance négative par décennie.`, r`Les grands creux datés : fin de la Première Guerre mondiale, Grande Dépression, fin de la Seconde, 2009.`, r`Définition du cycle économique (alternance de croissance rapide et lente ou négative).`, r`Définition de la récession (production qui décroît ou sous son potentiel) et distinction niveau / taux de croissance.`, r`Conséquence : hausse du chômage et baisse du bien-être.`] },
+
+    { id: 'gok1', notion: 'okun', visuel: graphOkun("États-Unis : droite d'Okun et année 2009", [droiteOkun(0, { nom: 'droite estimée' })], { reperes: [{ x: -2.5, y: 3.5, nom: '2009', dessus: true }] }),
+      enonce: r`Le point de 2009 est nettement au-dessus de la droite. Comment le lire ?`,
+      choix: ['Le chômage a augmenté plus que ce que prévoyait la loi d\'Okun', 'Le chômage a augmenté moins que prévu', 'La croissance a été plus forte que prévu'], bonne: 0,
+      pourquoi: [r`À une croissance de −2,5 %, la droite associe environ +2 points de chômage ; le point est à +3,5 points. Plus haut veut dire plus de chômage que prévu.`,
+        r`Ce serait un point sous la droite, comme l'Allemagne en 2009.`,
+        r`La croissance se lit à l'horizontale et n'est pas « prévue » par la droite : la droite prévoit le chômage à partir de la croissance.`] },
+    { id: 'gok2', notion: 'okun', visuel: graphOkun("Deux droites d'Okun", [droiteOkun(0, { nom: 'pays A', nomEn: .9 }), droiteOkun(3, { nom: 'pays B', nomEn: .9, pointille: true, nomDessous: true })]),
+      enonce: r`Dans quel pays le chômage réagit-il le plus aux variations de la croissance ?`,
+      choix: ['Le pays A, dont la droite est la plus pentue', 'Le pays B, dont la droite est presque plate', 'On ne peut pas savoir sans connaître le taux de chômage des deux pays'], bonne: 0,
+      pourquoi: [r`La pente est le coefficient d'Okun : de combien de points varie le chômage pour 1 % de croissance. Ici, A ressemble aux États-Unis ($-0{,}37$).`,
+        r`Une droite plate veut dire que le chômage bouge à peine quand la croissance change : c'est le cas du Japon ($-0{,}02$).`,
+        r`La question porte sur la <b>réaction</b> du chômage, c'est-à-dire la pente. Le niveau du chômage n'est pas nécessaire.`] },
+    { id: 'gok3', notion: 'okun', visuel: graphOkun("États-Unis : droite d'Okun (1961-2019)", [droiteOkun(0, { nom: 'droite estimée' })]),
+      enonce: r`D'après cette droite, que devient le chômage américain une année de croissance nulle ?`,
+      choix: [`Il augmente d'environ 1 point`, 'Il reste stable', `Il baisse d'environ 1 point`], bonne: 0,
+      pourquoi: [r`À une croissance de 0, la droite coupe l'axe vertical vers +1,1 : c'est l'ordonnée à l'origine $\alpha \approx 1{,}08$. Il faut une croissance positive pour simplement stabiliser le chômage.`,
+        r`Piège classique : croissance nulle ne veut pas dire chômage stable. La droite coupe l'axe au-dessus de 0.`,
+        r`Tu as lu le signe à l'envers : la droite est au-dessus de 0 quand la croissance est nulle.`] },
+    { id: 'gok4', notion: 'okun', visuel: graphOkun("Allemagne : droite d'Okun et année 2009", [droiteOkun(2, { nom: 'droite estimée' })], { reperes: [{ x: -5.7, y: .2, nom: '2009' }] }),
+      enonce: r`En 2009, le PIB allemand chute d'environ 5,7 % mais le point est sous la droite, presque sur l'axe. Quelle explication donne le cours ?`,
+      choix: [`Les heures de travail ont été réduites au lieu de licencier : très peu d'Allemands ont perdu leur emploi`, `Le PIB allemand a en fait augmenté en 2009`, `La loi d'Okun prévoit un chômage stable quand le PIB baisse`],  bonne: 0,
+      pourquoi: [r`Le gouvernement et les accords entre entreprises et salariés ont réparti la baisse d'activité sur tous : c'est une forme de co-assurance.`,
+        r`Le point est à gauche de l'axe vertical : la croissance est négative, le PIB a bien chuté.`,
+        r`La droite allemande prévoit environ +1,5 point de chômage pour −5,7 % de croissance. Le point est sous la droite : c'est un écart à la loi.`] },
+    { id: 'gok5', notion: 'okun', visuel: graphOkun("États-Unis : droite d'Okun (1961-2019)", [droiteOkun(0, { nom: 'droite estimée' })]),
+      enonce: r`Cette droite descend. Quelle affirmation peut-on en tirer ?`,
+      choix: [`En moyenne, les années de forte croissance sont des années où le chômage baisse`, `Chaque point de croissance en plus fera baisser le chômage d'exactement 0,37 point l'an prochain`, `La hausse du chômage est la cause des récessions`], bonne: 0,
+      pourquoi: [r`C'est une corrélation négative tirée du passé : une régularité moyenne, qui ne dit pas tout d'une année précise.`,
+        r`Le coefficient est une moyenne du passé, pas une certitude : les points s'écartent de la droite ($R^2 = 0{,}60$).`,
+        r`Corrélation n'est pas causalité. Le cours lit la relation dans l'autre sens : la production décroît, donc le chômage augmente.`] },
+    { id: 'gok6', notion: 'okun', ouverte: true,
+      visuel: graphOkun("L'année 2009 dans six économies, et la droite d'Okun des États-Unis", [droiteOkun(0, { nom: 'droite des États-Unis', pointille: true, nomEn: .55 })], { nuages: [{ pts: OKUN.map(o => [o[5][0], o[5][1], o[0]]), nom: 'année 2009' }] }),
+      enonce: r`Décrivez la relation entre croissance et chômage que représente la droite, puis comparez la situation de 2009 dans les six pays. Expliquez pourquoi l'Espagne et l'Allemagne s'écartent de la loi d'Okun, et quelles en sont les conséquences pour les ménages.`,
+      modele: r`Constat : la droite descend. C'est la loi d'Okun : la croissance du PIB est négativement corrélée aux variations du chômage (coefficient d'environ −0,37 aux États-Unis). En 2009, tous les pays ont une croissance faible ou négative et leur chômage monte, mais très inégalement : +6,6 points en Espagne pour −3,8 % de PIB, à peine +0,2 point en Allemagne pour −5,7 %.
+Mécanisme : la production décroît, donc le travail demandé baisse et le chômage augmente. L'ampleur dépend des institutions : en Allemagne, on a réduit les heures de travail au lieu de licencier (co-assurance) ; en Espagne, la crise a été absorbée par des licenciements.
+Conséquence : là où le chômage monte, le revenu et le bien-être des ménages chutent ; là où la co-assurance joue, la consommation se maintient, ce qui limite l'amplification de la récession.`,
+      attendu: [r`Énoncer la loi d'Okun (corrélation négative croissance / variation du chômage) et lire la pente.`, r`Comparer les points de 2009 avec des chiffres (Espagne, Allemagne).`, r`Au-dessus de la droite : plus de chômage que prévu ; en dessous : moins.`, r`Allemagne : réduction des heures de travail, co-assurance.`, r`Conséquence : chômage, baisse du bien-être, effet sur la consommation et l'amplification du choc.`] },
+
+    { id: 'gco1', notion: 'composantes', visuel: muet(V.contrib), enonce: r`Quelle composante a le plus contribué au recul du PIB américain en 2009 ?`,
+      choix: [`L'investissement (I)`, 'La consommation (C)', 'Les exportations nettes (X − M)'], bonne: 0,
+      pourquoi: [r`Sa barre est la plus basse : environ −3,5 points, plus que tout le recul du PIB (−2,8 %).`,
+        r`La consommation a contribué négativement, mais d'environ 1 point seulement.`,
+        r`Sa barre est au-dessus de 0 : les exportations nettes ont soutenu le PIB (les importations se sont effondrées).`] },
+    { id: 'gco2', notion: 'composantes', visuel: muet(V.contrib), enonce: r`Que dit la barre des dépenses publiques (G) ?`,
+      choix: [`Elles ont freiné la récession : leur contribution est positive`, `Elles ont aggravé la récession, car l'État a dépensé plus`, `Elles n'ont joué aucun rôle, car leur barre est petite`], bonne: 0,
+      pourquoi: [r`Une barre au-dessus de 0 a tiré le PIB vers le haut : l'État a soutenu la demande quand la demande privée s'effondrait. Sur la diapositive, le tableau affiche $-0{,}64$ : c'est une coquille (la somme ne ferait pas $-2{,}8$).`,
+        r`Dépenser plus augmente la demande agrégée : c'est un soutien, pas une aggravation.`,
+        r`Petite ne veut pas dire nulle : environ +0,6 point, dans le bon sens.`] },
+    { id: 'gco3', notion: 'composantes', visuel: muet(V.contrib), enonce: r`La consommation pèse environ 70 % du PIB américain, l'investissement moins de 20 %. Pourtant la barre de I est trois fois plus longue que celle de C. Pourquoi ?`,
+      choix: [`L'investissement a baissé, en pourcentage, beaucoup plus fortement que la consommation`, `L'investissement pèse en réalité plus que la consommation dans le PIB`, `La consommation a augmenté en 2009`], bonne: 0,
+      pourquoi: [r`Une contribution est la variation de la composante multipliée par sa part. Avec une part quatre fois plus petite, il faut une chute bien plus forte pour peser trois fois plus.`,
+        r`Non : la consommation reste la plus grande composante (environ 70 %). C'est la variation qui fait la différence.`,
+        r`La barre de C est sous 0 : la consommation a baissé.`] },
+    { id: 'gco4', notion: 'composantes', visuel: muet(V.parts), enonce: r`Dans quelle économie l'investissement dépasse-t-il la consommation ?`,
+      choix: ['En Chine', 'Aux États-Unis', 'Dans la zone euro'], bonne: 0,
+      pourquoi: [r`En Chine, la barre I (47 %) dépasse la barre C (37 %) : c'est l'exception du cours.`,
+        r`Aux États-Unis, C pèse 68 % et I 19 % : la consommation domine.`,
+        r`Dans la zone euro, C pèse 56 % et I 20 %.`] },
+    { id: 'gco5', notion: 'composantes', visuel: muet(V.parts), enonce: r`Dans la zone euro, les exportations valent 43,9 % du PIB. Pourtant les exportations nettes n'en représentent qu'environ 3 %. Comment le lire sur le graphique ?`,
+      choix: [`Les importations (barre M) sont presque aussi grandes que les exportations : seule la différence X − M compte dans le PIB`, `Les exportations ne sont pas comptées dans le PIB`, `Il y a une erreur : X − M devrait valoir 43,9 %`], bonne: 0,
+      pourquoi: [r`$43{,}9 - 40{,}5 = 3{,}4$. Les pays européens exportent et importent beaucoup, mais l'écart est faible.`,
+        r`Les exportations sont incluses dans le PIB ; on retire les importations, déjà comptées dans C, I et G.`,
+        r`On ne peut pas ignorer M : les importations sont soustraites, $Y = C + I + G + X - M$.`] },
+
+    { id: 'gch1', notion: 'chocs', visuel: muet(V.inde), enonce: r`Laquelle des deux séries est la plus volatile ?`,
+      choix: [`La croissance de l'agriculture`, 'La croissance du PIB', 'Elles sont aussi volatiles l\'une que l\'autre'], bonne: 0,
+      pourquoi: [r`Elle va d'environ −13 % à +16 % ; le PIB reste entre −5 % et +10 %. Le cours dit que l'agriculture indienne est environ deux fois plus volatile que le PIB.`,
+        r`Le PIB croît plus vite en moyenne après 2000, mais la volatilité, c'est l'ampleur des variations d'une année à l'autre, pas le niveau moyen.`,
+        r`Les bonds de la courbe agricole sont bien plus grands, surtout en 1965, 1979 et 1988.`] },
+    { id: 'gch2', notion: 'chocs', visuel: muet(V.inde), enonce: r`En 1979, une sécheresse fait reculer l'agriculture d'environ 13 % et le PIB d'environ 5 %. De quel type de choc s'agit-il ?`,
+      choix: [`Un aléa qui frappe toute l'économie en même temps`, 'Un aléa qui ne frappe qu\'un ménage', `Un choc permanent, puisque le PIB recule`], bonne: 0,
+      pourquoi: [r`Une sécheresse touche tous les agriculteurs à la fois, et à travers eux le PIB. La co-assurance entre voisins est alors moins efficace, mais plus nécessaire.`,
+        r`Un aléa propre à un ménage (une maladie du bétail d'une famille) ne ferait pas reculer le PIB du pays.`,
+        r`Dès l'année suivante, les deux courbes rebondissent (+13 % et +7 %) : le choc est transitoire.`] },
+    { id: 'gch3', notion: 'chocs', visuel: muet(V.inde), enonce: r`Après 2000, la croissance du PIB est presque chaque année au-dessus de celle de l'agriculture. Que devient la part de l'agriculture dans l'économie indienne ?`,
+      choix: ['Elle diminue', 'Elle augmente', 'Elle reste constante'], bonne: 0,
+      pourquoi: [r`Une composante qui croît moins vite que le total voit sa part baisser. Le cours le confirme : de 43 % en 1960 à 17 % en 2014.`,
+        r`Il faudrait que l'agriculture croisse plus vite que le PIB.`,
+        r`La part ne resterait constante que si les deux croissaient au même rythme.`] },
+    { id: 'gch4', notion: 'chocs', ouverte: true, visuel: muet(V.inde),
+      enonce: r`Comparez l'évolution de la croissance de l'agriculture et de celle du PIB en Inde. Expliquez pourquoi les chocs agricoles se transmettent au PIB, et comment les ménages ruraux peuvent s'en protéger.`,
+      modele: r`Constat : la croissance agricole est bien plus volatile que celle du PIB (de −13 % à +16 %, contre −5 % à +10 %) et ses creux coïncident avec ceux du PIB : 1965, 1979 (−13 % et −5 %), 2002.
+Mécanisme : ce sont des chocs, des évènements inattendus comme une sécheresse. Ils frappent tous les ménages agricoles en même temps, et l'agriculture pèse lourd dans le PIB (43 % en 1960), donc le PIB recule avec elle. Sa part baissant (17 % en 2014), ces chocs pèsent de moins en moins.
+Conséquence : face à un choc, les ménages pratiquent l'auto-assurance (épargner les bonnes années) et la co-assurance (famille, voisins, État). Mais quand le choc touche tout le monde, la co-assurance est moins efficace, alors qu'elle est encore plus nécessaire.`,
+      attendu: [r`Constat chiffré : agriculture plus volatile, creux communs (1965, 1979, 2002).`, r`Définition du choc et choc qui frappe toute l'économie.`, r`Poids de l'agriculture dans le PIB, qui diminue au fil du temps.`, r`Auto-assurance et co-assurance.`, r`Co-assurance moins efficace mais plus nécessaire quand le choc est commun.`] },
+
+    { id: 'gli1', notion: 'lissage', visuel: VIE, enonce: r`Entre le premier emploi et la promotion, la consommation est au-dessus du revenu. Que fait la personne ?`,
+      choix: ['Elle emprunte', 'Elle épargne', 'Elle vit sur son épargne de retraite'], bonne: 0,
+      pourquoi: [r`Consommer plus que son revenu suppose de financer l'écart : elle emprunte, en comptant sur la promotion à venir.`,
+        r`Elle épargne après la promotion, quand le revenu dépasse la consommation : elle rembourse alors sa dette.`,
+        r`C'est la dernière phase, après la retraite. En début de carrière, elle n'a pas encore d'épargne.`] },
+    { id: 'gli2', notion: 'lissage', visuel: VIE, enonce: r`La consommation monte dès le premier emploi, bien avant la promotion. Pourquoi ?`,
+      choix: [`La personne anticipe son revenu futur et lisse sa consommation sur toute sa vie`, 'Son revenu courant a augmenté au même moment', 'Elle est contrainte par le crédit'], bonne: 0,
+      pourquoi: [r`Les ménages font des projets à partir de leurs anticipations : sachant que la promotion viendra, elle ajuste son niveau de vie à l'avance.`,
+        r`Le revenu (en bleu) ne monte qu'à la promotion : la consommation change avant lui.`,
+        r`Un ménage contraint ne pourrait pas consommer plus que son revenu : sa consommation suivrait le revenu.`] },
+    { id: 'glm1', notion: 'limites', visuel: MENAGES, enonce: r`Deux ménages apprennent la même hausse future de leur revenu. Le ménage B (en pointillé) ne consomme plus qu'au moment où le revenu augmente. Lequel est contraint par le crédit ?`,
+      choix: ['Le ménage B', 'Le ménage A', 'Les deux'], bonne: 0,
+      pourquoi: [r`Sa consommation suit exactement son revenu : il ne peut pas emprunter pour dépenser à l'avance.`,
+        r`A consomme plus dès l'annonce, avant d'avoir le revenu : il emprunte, donc il a accès au crédit.`,
+        r`A emprunte dès l'annonce, il n'est donc pas contraint.`] },
+    { id: 'glm2', notion: 'limites', visuel: VOLONTE, enonce: r`Le ménage apprend que son revenu va baisser. Sa consommation (en pointillé) reste au niveau du revenu jusqu'à la chute, puis tombe avec lui. Quelle limite du lissage illustre-t-il ?`,
+      choix: ['La volonté défaillante', 'La contrainte de crédit', 'La co-assurance'], bonne: 0,
+      pourquoi: [r`Il pourrait épargner dès l'annonce (cela n'engage que lui), mais il ne tient pas ce plan, et le regrettera.`,
+        r`Épargner ne demande aucun crédit : la contrainte de crédit empêche d'emprunter, pas d'épargner.`,
+        r`La co-assurance est un soutien venu des autres ; le graphique montre un ménage qui ne lisse pas lui-même.`] },
+
+    { id: 'giv1', notion: 'investissement', visuel: muet(V.confiance), enonce: r`Que se passe-t-il en 2009 sur ce graphique ?`,
+      choix: [`La confiance des industries et l'investissement plongent ensemble`, `L'investissement augmente, car les entreprises profitent de la crise pour s'équiper`, 'Seule la demande hors investissement recule fortement'], bonne: 0,
+      pourquoi: [r`La confiance tombe vers −29 et l'investissement recule de près de 15 % : les deux creux coïncident.`,
+        r`La courbe de l'investissement est au plus bas en 2009.`,
+        r`La demande hors investissement recule d'environ 2,6 % : bien moins que l'investissement.`] },
+    { id: 'giv2', notion: 'investissement', visuel: muet(V.confiance), enonce: r`En 2009, la demande hors investissement recule d'environ 2,6 %, l'investissement de près de 15 %. Quelle notion du cours ce contraste illustre-t-il ?`,
+      choix: [`L'investissement est plus volatil que le reste de la demande`, 'La consommation est plus volatile que l\'investissement', 'Le lissage de l\'investissement par les entreprises'], bonne: 0,
+      pourquoi: [r`Les entreprises ne lissent pas : elles reportent leurs projets dès que la demande future paraît faible.`,
+        r`C'est l'inverse : la consommation, lissée par les ménages, bouge peu.`,
+        r`Les entreprises ne lissent pas leur investissement, elles l'ajustent aux chocs pour maximiser leurs profits.`] },
+    { id: 'giv3', notion: 'investissement', visuel: muet(V.confiance), enonce: r`L'indice de confiance et l'investissement montent et descendent ensemble. Que peut-on en conclure ?`,
+      choix: [`Le graphique montre une corrélation ; c'est le cours qui fournit le mécanisme (la confiance coordonne les décisions d'investir)`, `Le graphique prouve à lui seul que la confiance cause l'investissement`, 'Rien : deux courbes qui bougent ensemble n\'ont jamais de lien'], bonne: 0,
+      pourquoi: [r`Une corrélation ne suffit pas à prouver une cause (les deux réagissent aussi à la demande). Le jeu de coordination explique pourquoi la confiance compte.`,
+        r`Corrélation n'est pas causalité : le graphique seul ne dit pas qui entraîne qui.`,
+        r`Trop fort dans l'autre sens : une corrélation n'est pas une preuve, mais elle peut refléter un lien que la théorie explique.`] },
+    { id: 'giv4', notion: 'investissement', visuel: muet(V.volat), enonce: r`Quelle lecture de ce graphique est correcte ?`,
+      choix: [`Les deux courbes suivent le même cycle, mais l'investissement varie beaucoup plus fortement que le PIB`, `L'investissement et le PIB évoluent en sens contraire`, `L'investissement est plus stable que le PIB, puisqu'il revient toujours vers 5 %`], bonne: 0,
+      pourquoi: [r`Creux communs (1958, 1975, 1982, 1991, 2009), mais l'investissement va de −13 % à +16 % quand le PIB reste entre −3 % et +7 %.`,
+        r`Les creux et les pics coïncident : ils évoluent dans le même sens.`,
+        r`La volatilité se lit à l'ampleur des écarts : ceux de l'investissement sont bien plus grands.`] },
+    { id: 'giv5', notion: 'investissement', visuel: muet(V.volat), enonce: r`D'environ combien l'investissement américain recule-t-il en 2009 ?`,
+      choix: ['−13 %', '−3 %', '−30 %'], bonne: 0,
+      pourquoi: [r`Le creux de la courbe pleine en 2009 est un peu au-dessus de −15 %, vers −13 %.`,
+        r`−3 % est le recul du PIB (en pointillé) : l'investissement plonge beaucoup plus.`,
+        r`La graduation descend à −15 : la courbe ne va pas jusqu'à −30 %.`] },
+    { id: 'giv6', notion: 'investissement', visuel: muet(V.volat), enonce: r`Les entreprises deviennent soudain pessimistes sur la demande future. D'après le cours et ce graphique, à quoi faut-il s'attendre ?`,
+      choix: [`Un recul de l'investissement bien plus fort que celui du PIB, qui entraîne la demande à la baisse`, `Une hausse de l'investissement, pour préparer la reprise`, `Aucun effet : l'investissement ne dépend que du taux d'intérêt`], bonne: 0,
+      pourquoi: [r`Les décisions d'investissement dépendent des anticipations de demande future : le pessimisme se confirme tout seul (cercle vicieux).`,
+        r`Chaque entreprise n'investit que si elle pense que les autres le feront. Le pessimisme fait l'inverse.`,
+        r`Le cours insiste sur les anticipations de demande et la confiance ; le taux d'intérêt joue peu en pratique.`] },
+    { id: 'giv7', notion: 'investissement', ouverte: true, visuel: muet(V.confiance),
+      enonce: r`Décrivez l'évolution de l'investissement, de la demande hors investissement et de la confiance des industries dans la zone euro entre 1996 et 2012. Expliquez le lien entre ces courbes et quelles conséquences il a sur le PIB.`,
+      modele: r`Constat : les trois courbes ont les mêmes phases : hausse jusqu'en 2000, creux en 2002-2003, reprise jusqu'en 2007, effondrement en 2009 puis rechute en 2012. L'investissement varie beaucoup plus que la demande : −15 % contre −2,6 % en 2009, quand la confiance tombe à près de −29.
+Mécanisme : l'investissement dépend des anticipations de demande future. Investir est un jeu de coordination : une entreprise n'investit que si elle pense que les autres le feront. La confiance des entreprises coordonne ces décisions ; quand elle s'effondre, personne n'investit (cercle vicieux).
+Conséquence : l'investissement est plus volatil que le PIB et rend les cycles auto-entretenus : sa chute réduit la demande, les revenus et l'emploi, ce qui confirme le pessimisme initial.`,
+      attendu: [r`Constat chiffré : mêmes phases, 2009 très marqué, investissement plus volatil.`, r`Investissement fondé sur les anticipations de demande future.`, r`Jeu de coordination, deux équilibres de Nash, rôle de la confiance.`, r`Cercle vertueux / vicieux, cycles auto-entretenus.`, r`Prudence : corrélation, le mécanisme vient du cours.`] },
+
+    { id: 'ginf1', notion: 'inflation', visuel: muet(V.inflRU), enonce: r`À combien l'inflation britannique culmine-t-elle au milieu des années 1970 ?`,
+      choix: ['Environ 24 %', 'Environ 12 %', 'Environ 50 %'], bonne: 0,
+      pourquoi: [r`Le pic de 1975 monte à mi-chemin entre les graduations 20 et 30 : le cours parle de près de 25 % par an, après le premier choc pétrolier.`,
+        r`12 % est bien sous le sommet : c'est l'ordre de grandeur du début des années 1970 (environ 10 %), avant le pic.`,
+        r`La graduation s'arrête à 30 % : la courbe ne monte jamais à 50 %.`] },
+    { id: 'ginf2', notion: 'inflation', visuel: muet(V.inflRU), enonce: r`Au début des années 1920, la courbe descend jusqu'à environ −14 %. Que signifie une valeur négative ?`,
+      choix: [`Les prix baissent : c'est une déflation`, 'Les prix augmentent moins vite qu\'avant', 'La production baisse de 14 %'], bonne: 0,
+      pourquoi: [r`Le graphique mesure la variation du niveau des prix. Négative, elle veut dire que le niveau général des prix diminue.`,
+        r`Ce serait une inflation qui baisse mais reste positive. Sous 0, les prix baissent vraiment.`,
+        r`Ce graphique mesure les prix (IPC), pas la production.`] },
+    { id: 'ginf3', notion: 'inflation', visuel: muet(V.inflRU), enonce: r`Entre 1980 et 1983, l'inflation britannique passe d'environ 16 % à environ 6 %. Les prix ont-ils baissé ?`,
+      choix: ['Non : ils augmentent encore chaque année, mais moins vite', 'Oui, de 10 %', 'Oui, puisque la courbe descend'], bonne: 0,
+      pourquoi: [r`Une inflation de 6 % reste une hausse des prix. Les prix ne baissent que si l'inflation est négative.`,
+        r`10 est un écart entre deux taux (des points), pas une baisse des prix.`,
+        r`La courbe est un taux de variation : qu'elle descende veut dire que les prix montent moins vite, pas qu'ils baissent.`] },
+    { id: 'ginf4', notion: 'inflation', visuel: muet(V.inflMonde), enonce: r`Quelle tendance montre la courbe des pays riches de l'OCDE depuis 1980 ?`,
+      choix: ['Une baisse générale, jusqu\'à environ 2 %', 'Une hausse continue', 'Une stabilité autour de 10 %'], bonne: 0,
+      pourquoi: [r`De plus de 12 % en 1980, elle descend vers 2 % dans les années 1990 et 2000 : c'est la « tendance générale à la baisse après les années 1970 » du cours.`,
+        r`Après le pic de 1980, la courbe ne fait que redescendre, avec un petit rebond en 2008.`,
+        r`Les 10 % correspondent aux années 1970, pas à la période suivante.`] },
+    { id: 'ginf5', notion: 'inflation', visuel: muet(V.inflRU), enonce: r`En 1975, le PIB britannique recule (croissance d'environ −1,5 %) alors que l'inflation est à son sommet. Pourquoi est-ce une exception à la règle du cours ?`,
+      choix: [`D'habitude l'inflation est plus basse en récession ; après un choc pétrolier, récession et forte inflation vont ensemble`, `D'habitude l'inflation est plus forte en récession ; ici elle devrait être encore plus haute`, `Ce n'en est pas une : l'inflation est toujours forte quand le chômage est élevé`], bonne: 0,
+      pourquoi: [r`Le prof : l'inflation est généralement plus basse pendant les récessions. Le choc pétrolier de 1973 fait monter les prix en même temps que la production recule.`,
+        r`La règle est inverse : récession et chômage élevé vont d'ordinaire avec une inflation basse (années 1930).`,
+        r`Dans les années 1930, chômage record et prix en baisse : l'inflation n'est pas toujours forte quand le chômage est élevé.`] },
+    { id: 'ginf6', notion: 'inflation', ouverte: true, visuel: muet(V.inflRU),
+      enonce: r`Décrivez les grandes phases de l'inflation au Royaume-Uni depuis 1875. Expliquez pourquoi elle est négative dans les années 1920-1930 et très forte dans les années 1970, et concluez sur le lien entre inflation et cycle économique.`,
+      modele: r`Constat : l'inflation oscille autour de 0 avant 1914, culmine à 27 % en 1918, devient fortement négative en 1922-1923 (−14 %) et reste faible ou négative dans les années 1930. Elle remonte ensuite, culmine à 24 % en 1975 et 16 % en 1980, puis reste basse depuis le début des années 1990.
+Mécanisme : l'inflation est la hausse du niveau général des prix, généralement plus basse en récession quand le chômage est élevé : c'est le cas de l'entre-deux-guerres (chômage record en 1932, déflation). Les années 1970 sont l'exception : les chocs pétroliers de 1973 et 1979 font monter les prix alors que la production recule.
+Conséquence : l'inflation varie avec le cycle, mais un choc sur les prix (pétrole) peut associer récession et forte inflation, ce qui rend la politique économique plus difficile.`,
+      attendu: [r`Les phases datées et chiffrées (1918, 1922-1923, années 1930, 1975, 1980, depuis 1990).`, r`Définitions : inflation, déflation ; distinguer baisse de l'inflation et baisse des prix.`, r`Règle du cours : inflation plus basse en récession (années 1930).`, r`Exception des chocs pétroliers (1973, 1979).`, r`Conclusion sur le lien entre inflation et cycle.`] },
   ],
 };

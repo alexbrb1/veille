@@ -1,7 +1,65 @@
 // Unité 14 : chômage et politique fiscale (séances 10 et 11).
 // Sources : diapositives « Unité 14 » du cours (vocabulaire et notations du prof), manuel CORE L'Économie, unité 14.
-import { fr, tirer } from '../../outils.js';
+import { fr, nb, tirer, serie } from '../../outils.js';
 const r = String.raw;
+
+/* ---------- Graphiques de données du cours ----------
+   Valeurs arrondies relevées à l'œil sur les figures des diapositives (CORE L'Économie, unité 14). */
+const an = x => String(Math.floor(x + 1e-9));
+const val = (v, u = ' %') => (v < -.004 ? '−' : '') + nb(Math.abs(v), 1) + u;
+const legende = v => `<small>${v.titre}. ${v.source}.</small>`;
+const muetSpec = v => ({ ...v, lecture: () => legende(v) });
+// La même figure sans point, sans réglage et sans valeur affichée : pour une question où l'on doit lire soi-même.
+const muet = (v, plus = {}) => ({ ...v, point: undefined, params: undefined, lecture: () => legende(v), ...plus });
+const creneau = (vals, k, n) => x => { const i = Math.round(x) - 1, g = x - i - .65, l = .7 / n; return i >= 0 && i < vals.length && g >= k * l + .02 && g <= (k + 1) * l - .02 ? vals[i] : 0; };
+const categories = noms => x => (Math.abs(x - Math.round(x)) < 1e-6 && noms[Math.round(x) - 1]) || '';
+
+// Figure 14.1 (diapositive 5) : croissance du PIB des États-Unis et recettes publiques en % du PIB, 1870-2015.
+// Avant 1951, presque chaque année est relevée ; après, seulement les pics et les creux (droites entre eux).
+const CROISS_US = serie([[1871, 4.8], [1872, 4.3], [1873, 5.2], [1874, -.6], [1875, 5.4], [1876, 1.3], [1877, 3.5], [1878, 4.5], [1879, 12.8], [1880, 12.3],
+  [1881, 3.8], [1882, 6.7], [1883, 2.8], [1884, 2], [1885, .9], [1886, 3.2], [1887, 4.6], [1888, -.4], [1889, 6.4], [1890, 1.6], [1891, 4.3], [1892, 10.1],
+  [1893, -4.9], [1894, -3], [1895, 12.6], [1896, -2], [1897, 10], [1898, 2.2], [1899, 9.5], [1900, 2.9], [1901, 11.7], [1902, 1.2], [1903, 5.1], [1904, -1.2],
+  [1905, 8.4], [1906, 12], [1907, 2], [1908, -8.6], [1909, 12.8], [1910, 1.2], [1911, 4.1], [1912, 4.9], [1913, 4.1], [1914, -8], [1916, 14.3], [1917, -2.6],
+  [1918, 9.4], [1919, 1.2], [1920, -.6], [1921, -2.3], [1923, 13.7], [1924, 3], [1925, 2.5], [1926, 6.8], [1927, 1], [1928, 1.2], [1929, 6.3], [1930, -8.8],
+  [1931, -6.7], [1932, -13.5], [1933, -7.8], [1934, 11.2], [1935, 9.4], [1936, 13.5], [1937, 4.9], [1938, -3.5], [1939, 8.3], [1940, 9.3], [1942, 19.7],
+  [1945, 0], [1946, -12], [1947, -1.3], [1948, 4.3], [1949, -.4], [1950, 9], [1955, 7.5], [1958, -.7], [1959, 7.2], [1964, 6.3], [1965, 6.9], [1970, .1],
+  [1973, 5.9], [1974, -.4], [1975, -.3], [1978, 5.8], [1980, -.2], [1982, -2], [1984, 7.5], [1991, -.1], [1999, 5], [2001, 1], [2008, .5], [2009, -3],
+  [2010, 2.6], [2015, 2.7]]);
+const SECTEUR_PUBLIC_US = serie([[1870, 8.3], [1880, 5.9], [1890, 6.4], [1900, 7.2], [1902, 8], [1915, 7.5], [1918, 10.6], [1922, 12.8], [1928, 12.8],
+  [1929, 10], [1931, 11.8], [1933, 16], [1934, 17.3], [1936, 14.5], [1938, 17.2], [1940, 16.2], [1941, 19.1], [1942, 24], [1944, 22.5], [1945, 23],
+  [1947, 21], [1949, 20.4], [1950, 23], [1955, 23.3], [1960, 25.3], [1964, 26.3], [1965, 25.1], [1969, 29.2], [1972, 27.8], [1975, 29.5], [1980, 29.5],
+  [1985, 29.2], [1990, 30], [1995, 31.2], [2000, 32.7], [2003, 28.9], [2006, 31.2], [2008, 29.5], [2010, 28.4], [2012, 28.8], [2015, 32]]);
+// Figure 14.15 (diapositive 35) : dette publique du Royaume-Uni en % du PIB, 1700-2014 (pics et creux principaux).
+const DETTE_RU = serie([[1700, 16], [1710, 28], [1712, 45], [1720, 44], [1723, 59.5], [1730, 60], [1740, 49], [1750, 76], [1760, 62.6], [1764, 103.5],
+  [1770, 97.6], [1778, 83], [1784, 141], [1790, 111], [1800, 154.6], [1802, 131], [1805, 170], [1812, 133], [1815, 166], [1819, 193], [1822, 220],
+  [1826, 165.5], [1828, 190.6], [1835, 185.6], [1842, 156.5], [1845, 182], [1852, 140], [1854, 155], [1860, 120], [1870, 86], [1875, 63.5], [1880, 70],
+  [1890, 51], [1900, 38], [1903, 44.6], [1913, 31], [1917, 123], [1919, 154], [1920, 134], [1922, 188], [1925, 182.5], [1928, 169.5], [1932, 194],
+  [1937, 157.7], [1940, 172.6], [1946, 268], [1948, 219], [1950, 197], [1955, 152.5], [1960, 118], [1965, 101], [1970, 73.4], [1975, 50], [1977, 59.5],
+  [1980, 47], [1985, 45.5], [1990, 24], [1992, 25.4], [1995, 41.5], [2000, 30.7], [2003, 31.6], [2007, 37.8], [2010, 72], [2014, 83.4]]);
+// Figure 14.16 (diapositive 36) : France et Allemagne, 1980, 1982, 1983. Solde budgétaire T − G en % du PIB, croissance du PIB,
+// croissance des exportations et des importations par rapport à 1979. France 1982 : croissance du PIB prise dans le texte du manuel (2,4 %).
+const RELANCE = { noms: ['solde T − G', 'PIB', 'exportations', 'importations'], annees: [1980, 1982, 1983],
+  fr: [[0, 1.7, 1.6, 12.2], [-3.1, 2.4, 4, 19.9], [-3.6, 1.3, 9.4, 13.4]], de: [[0, 1.6, 5, 9.5], [0, -.5, 19, 11], [.2, 1.7, 15.4, 9.8]] };
+
+const V = {
+  us141: { type: 'courbe', titre: 'États-Unis, 1870-2015 : croissance du PIB et taille du secteur public (en %)', source: "D'après CORE L'Économie, figure 14.1 (diapositive 5) ; données : Maddison Project, BEA, Banque mondiale, Wallis (2000). Avant 1951, presque chaque année est relevée ; après, seulement les pics et les creux",
+    x: [1870, 2015], y: [-20, 40], etiX: an, axes: ['', 'en %'],
+    courbes: [{ f: CROISS_US, nom: 'croissance du PIB', nomEn: .3, nomDessous: true }, { f: SECTEUR_PUBLIC_US, nom: 'recettes publiques (% du PIB)', nomEn: .97 }],
+    point: { x: 1932, pas: 1, min: 1871 },
+    lecture: ({ x }) => `${an(x)} : croissance du PIB ${val(CROISS_US(x))}, recettes publiques ${val(SECTEUR_PUBLIC_US(x), ' % du PIB')}${legende(V.us141)}` },
+  dette: { type: 'courbe', titre: 'Dette publique du Royaume-Uni, 1700-2014 (en % du PIB)', source: "D'après CORE L'Économie, figure 14.15 (diapositive 35) ; données : Thomas et Dimsdale (2017), Banque d'Angleterre. Principaux pics et creux relevés",
+    x: [1700, 2014], y: [0, 300], etiX: an, axes: ['', '% du PIB'], aire: true,
+    courbes: [{ f: DETTE_RU, nom: 'dette publique', nomEn: .6 }], point: { x: 1946, pas: 1 },
+    lecture: ({ x }) => `${an(x)} : dette publique d'environ ${val(DETTE_RU(x), ' % du PIB')}${legende(V.dette)}` },
+  relance: { type: 'courbe', titre: 'Succès et échecs de la relance budgétaire française (1980-1983)', source: "D'après CORE L'Économie, figure 14.16 (diapositive 36) ; données : OCDE. Barre bleue : France ; barre blanche : Allemagne. Exportations et importations : croissance par rapport à 1979. France 1982 : la barre du PIB, illisible sur la diapositive, reprend le texte du manuel (2,4 %)",
+    x: [.5, 4.5], y: [-5, 21], axes: ['', '% (solde : % du PIB)'], etiX: categories(['solde T − G', 'PIB', 'exportations', 'importations']), aire: true,
+    courbes: [{ f: (x, p) => creneau(RELANCE.fr[p.a], 0, 2)(x) }, { f: (x, p) => creneau(RELANCE.de[p.a], 1, 2)(x) }],
+    params: [{ id: 'a', nom: 'année : 0 = 1980 (pas de relance), 1 = 1982 (relance), 2 = 1983 (après)', min: 0, max: 2, pas: 1, val: 1 }],
+    lecture: ({ p }) => `${RELANCE.annees[p.a]} · France : ${RELANCE.noms.map((n, i) => `${n} ${val(RELANCE.fr[p.a][i], '')}`).join(', ')}<small>Allemagne : ${RELANCE.noms.map((n, i) => `${n} ${val(RELANCE.de[p.a][i], '')}`).join(', ')}. ${V.relance.titre}. ${V.relance.source}.</small>` },
+};
+// Une année de la figure 14.16, sans réglage ni valeur affichée (questions).
+const relanceAnnee = a => muetSpec({ ...V.relance, params: undefined, titre: `${V.relance.titre} : l'année ${RELANCE.annees[a]}`,
+  courbes: [{ f: creneau(RELANCE.fr[a], 0, 2) }, { f: creneau(RELANCE.de[a], 1, 2) }] });
 
 /* ---------- Graphiques du modèle du multiplicateur ---------- */
 const D45 = { f: x => x, nom: '45° : Y = AD' };
@@ -136,6 +194,14 @@ const visRatio = {
   lecture: ({ n, u, p }) => r`Après ${n} an${n > 1 ? 's' : ''} : dette $${fr(100 * (1 + p.gd / 100) ** n, 0)}$, PIB $${fr(100 * (1 + p.gy / 100) ** n, 0)}$, ratio $${fr(u, 0)}\,\%$<small>${p.gy > p.gd ? r`Le PIB augmente plus vite que la dette : le ratio baisse, sans que la dette ait besoin de diminuer.` : p.gy < p.gd ? r`La dette augmente plus vite que le PIB : le ratio monte.` : r`Dette et PIB avancent au même rythme : le ratio reste à 100 %.`}</small>`,
 };
 
+// Figure 14.17 (diapositive 38, côté offre) : courbe des salaires et courbe des prix. Forme qualitative, échelle du salaire arbitraire.
+const visOffre = {
+  type: 'courbe', titre: 'Le marché du travail, côté offre (forme qualitative)', source: "D'après CORE L'Économie, figure 14.17 (diapositive 38). L'échelle du salaire réel est arbitraire",
+  x: [8.5, 10.2], y: [.6, 1.8], axes: ['Emploi N', 'Salaire réel'],
+  courbes: [{ f: x => (x < 10 ? .85 + .075 / (10 - x) : NaN), nom: 'courbe des salaires', nomEn: .78 }, { f: () => 1, nom: 'courbe des prix', pointille: true, nomEn: .3, nomDessous: true }],
+  reperes: [{ x: 9.5, y: 1, nom: 'A', dessus: true }, { x: 10, y: .75, nom: 'N = 10', dessus: true }],
+  lecture: () => `Équilibre A : emploi de 9,5 pour une population active de 10, soit un chômage d'équilibre de 5 %<small>À droite de A, le chômage est plus faible : les salariés obtiennent des salaires plus élevés, au-dessus de ce que permet la courbe des prix. Le marché du travail, côté offre. D'après CORE L'Économie, figure 14.17 (diapositive 38). Échelle du salaire réel arbitraire.</small>`,
+};
 // Chômage cyclique : Y = N, offre de travail 10, équilibre du marché du travail à 9,5 (multiplicateur de 2).
 const visChomage = {
   type: 'courbe', x: [8.5, 10.2], y: [8.5, 10.2], axes: ['Production Y = emploi N', 'Demande agrégée AD'],
@@ -147,6 +213,14 @@ const visChomage = {
   reperes: p => { const y = 2 * p.a; return [{ x: 9.5, y: 9.5, nom: 'A (normale)', dessus: true }, ...(Math.abs(y - 9.5) > 1e-9 ? [{ x: y, y, nom: y < 9.5 ? 'C (récession)' : 'B (expansion)' }] : [])]; },
   lecture: ({ p }) => { const n = 2 * p.a, e = Math.round((9.5 - n) * 100) / 10; return r`Production $Y = ${fr(n, 1)}$, donc emploi $N = ${fr(n, 1)}$. Chômage : $10 - ${fr(n, 1)} = ${fr(10 - n, 1)}$, soit $${fr((10 - n) * 10, 0)}\,\%$<small>${e > 0 ? r`Récession : le chômage dépasse son niveau d'équilibre (5 %) de $${fr(e, 0)}$ point${e > 1 ? 's' : ''}. C'est le chômage cyclique.` : e < 0 ? r`Expansion : le chômage passe sous son niveau d'équilibre (5 %).` : r`Demande normale : l'économie est à l'équilibre du marché du travail, chômage de 5 %, aucun chômage cyclique.`}</small>`; },
 };
+
+/* ---------- Diagrammes figés pour les questions de lecture (aucune valeur affichée) ---------- */
+const SRC_MODELE = "Modèle du multiplicateur, d'après CORE L'Économie, unité 14 (diapositives 9 à 13 et 28 à 30). Valeurs illustratives";
+const diag = (titre, courbes, plus = {}) => muetSpec({ type: 'courbe', titre, source: SRC_MODELE, x: [0, 20], y: [0, 20], axes: AXES, courbes: [...courbes, D45], ...plus });
+const conso = (titre, courbes) => muetSpec({ type: 'courbe', titre, source: "Fonction de consommation $C = c_0 + c_1 Y$, d'après CORE L'Économie, unité 14 (diapositive 7). Valeurs illustratives", x: [0, 100], y: [0, 130], axes: ['Revenu Y', 'Consommation C'], courbes });
+const ad = (a, c, nom, plus = {}) => ({ f: x => a + c * x, nom, nomDessous: true, ...plus });
+const eq = (a, c, nom, dessus) => { const y = a / (1 - c); return { x: y, y, nom, dessus }; };
+const investFig = (titre, courbes, reperes = []) => muetSpec({ type: 'courbe', titre, source: "Fonction d'investissement agrégée, d'après CORE L'Économie, unité 14 (diapositive 21). Échelle illustrative", x: [0, 30], y: [0, 6], axes: ['Investissement', "Taux d'intérêt (%)"], courbes, reperes });
 
 export default {
   id: 'budget',
@@ -171,6 +245,14 @@ export default {
             { nom: 'Le rôle du gouvernement', detail: 'Dépenses publiques, impôts, stimulus fiscal, austérité, dette.' },
             { nom: 'Demande agrégée et chômage', detail: "Le lien entre la production et l'emploi : le chômage cyclique." },
           ] } },
+        { titre: 'Lire la figure 14.1',
+          texte: r`<p>Le graphique d'ouverture du prof met deux séries sur la même échelle, en % :</p>
+            <ul><li>la <b>croissance du PIB</b> américain, un taux de variation d'une année sur l'autre ;</li>
+            <li>la <b>taille du secteur public</b>, mesurée par les recettes publiques en % du PIB (un niveau, qui ne fluctue presque pas).</li></ul>
+            <p><b>Ce qu'on voit.</b> Avant 1945, la croissance fait des bonds énormes : −8,6 % en 1908, −13,5 % en 1932, +20 % en 1942, −12 % en 1946. Après 1950, elle reste à peu près entre −3 % et +9 %. Dans le même temps, les recettes publiques passent d'environ 7 % du PIB vers 1900 à plus de 20 % après la Seconde Guerre mondiale, puis à environ 30 %.</p>
+            <p><b>Ce que ça signifie.</b> L'économie est devenue plus stable au moment où l'État est devenu plus gros. Le reste de l'unité explique un mécanisme possible : des dépenses publiques importantes et stables, et des stabilisateurs automatiques (impôts proportionnels, allocations chômage).</p>
+            <div class="piege"><b>Piège.</b> Deux évolutions simultanées ne prouvent pas que l'une cause l'autre. Le graphique montre une corrélation ; le modèle propose le mécanisme.</div>`,
+          visuel: V.us141 },
         { titre: 'La consommation a deux composantes',
           texte: r`<p class="idee">Une partie de ce que les ménages dépensent ne dépend pas de leur revenu du moment. L'autre partie le suit.</p>
             <div class="regle">$$C = c_0 + c_1 Y$$</div>
@@ -694,7 +776,13 @@ export default {
             <ol><li>Un grand stock de dette relativement au PIB <b>peut poser un problème</b>, car l'État doit verser des intérêts sur sa dette.</li>
             <li>Cependant, il n'y a <b>pas d'échéance</b> où le gouvernement doit payer tout son stock de dette. Il peut <b>refinancer</b> en émettant de nouvelles obligations quand les anciennes arrivent à maturité.</li>
             <li>Un taux d'endettement <b>perpétuellement croissant</b> n'est pas soutenable, mais <b>aucune règle</b> ne détermine à quel seuil exactement cela devient problématique.</li></ol>
-            <p>Illustration du cours, le Royaume-Uni de 1700 à 2014 : la dette a dépassé 250 % du PIB après la Seconde Guerre mondiale, puis est redescendue autour de 50 % dans les années 1980. Les deux grandes guerres l'ont fait bondir, la crise financière de 2008 aussi (plus de 80 % du PIB).</p>` },
+            <p>Illustration du cours, le Royaume-Uni de 1700 à 2014 : la dette a dépassé 250 % du PIB après la Seconde Guerre mondiale, puis est redescendue autour de 50 % dans les années 1980. Les deux grandes guerres l'ont fait bondir, la crise financière de 2008 aussi (plus de 80 % du PIB).</p>
+            <p><b>Lire le graphique.</b> Il mesure un <b>ratio</b> : la dette divisée par le PIB. Trois phases à repérer :</p>
+            <ul><li><b>Les guerres font monter la dette</b> : guerres du 18e siècle, guerres napoléoniennes (environ 220 % vers 1820), Première Guerre mondiale (de 30 % à près de 190 %), Seconde (près de 270 % en 1946).</li>
+            <li><b>Les longues baisses</b> : de 1820 à 1913, puis de 1946 à 1990 (jusqu'à environ 25 %). Pour qu'un ratio baisse, il n'est pas nécessaire de rembourser : il suffit que le PIB grandisse plus vite que la dette (croissance, inflation) ou que l'équilibre budgétaire primaire soit positif.</li>
+            <li><b>La remontée après 2008</b> : la récession fait baisser le PIB et creuse le déficit (stabilisateurs automatiques, plan de relance).</li></ul>
+            <p class="note">Un ratio de 268 % n'a pas empêché l'État britannique de refinancer sa dette : c'est l'idée 2 du cours.</p>`,
+          visuel: V.dette },
         { titre: 'Le ratio dette-PIB',
           texte: r`<div class="regle">Le niveau d'endettement d'un gouvernement se mesure relativement à la taille de l'économie : c'est le ratio <b>dette-à-PIB</b>.</div>
             <p>L'endettement peut diminuer de trois façons :</p>
@@ -749,13 +837,13 @@ export default {
             <li>Le commerce extérieur <b>limite l'utilisation du stimulus fiscal</b> si la propension marginale à importer est élevée : une partie de la demande créée profite aux producteurs étrangers.</li></ol>` },
         { titre: 'La relance française de 1982',
           texte: r`<p class="idee">Le graphique du cours compare la France et l'Allemagne en 1980, 1982 et 1983. Il montre un stimulus qui fuit par les importations.</p>
-            <p>D'après le manuel, le multiplicateur a été très faible. Si les grandes économies européennes avaient relancé en même temps, le résultat aurait été différent : chacune aurait profité des importations des autres.</p>`,
-          visuel: { type: 'schema', forme: 'etapes', titre: 'Ce que montre le graphique', items: [
-            { nom: '1980 : pas de relance', detail: 'Les budgets français et allemand sont proches de l\'équilibre.' },
-            { nom: '1982 : la France relance seule', detail: 'Hausse des dépenses publiques et baisse des impôts. Le solde budgétaire français $(T - G)$ devient négatif : près de 3 % du PIB de déficit. La croissance passe de 1,6 % à 2,4 %.' },
-            { nom: 'Les importations françaises bondissent', detail: 'Les ménages dépensent plus, mais surtout en biens étrangers. Les exportations allemandes augmentent fortement.' },
-            { nom: "1983 : l'effet retombe", detail: "La croissance française revient à 1,2 %, sous la croissance allemande, et le déficit s'est encore creusé. Le gouvernement passe ensuite à l'austérité." },
-          ] } },
+            <p>D'après le manuel, le multiplicateur a été très faible. Si les grandes économies européennes avaient relancé en même temps, le résultat aurait été différent : chacune aurait profité des importations des autres.</p>
+            <p><b>Lire le graphique.</b> Change d'année avec le curseur. Barre bleue : France ; barre blanche : Allemagne. Attention, les exportations et les importations sont mesurées <b>par rapport à 1979</b>.</p>
+            <ul><li><b>1980, pas de relance</b> : les deux soldes budgétaires sont à l'équilibre.</li>
+            <li><b>1982, la France relance seule</b> : son solde $T - G$ plonge à environ −3 % du PIB (hausse des dépenses, baisse des impôts). Sa croissance passe de 1,6 % à 2,4 % (manuel). Mais ses importations bondissent (+18 à +20 % depuis 1979), et ce sont les exportations allemandes qui décollent (+17 à +19 %), pas les françaises (+4 %).</li>
+            <li><b>1983, l'effet retombe</b> : croissance française de 1,2 %, sous l'allemande ; le déficit dépasse 3 %. Le gouvernement passe ensuite à l'austérité.</li></ul>
+            <p class="note">Le manuel cite dans son texte des chiffres un peu différents de la figure (importations françaises +17,9 %, exportations allemandes +17,1 % en 1982) : l'ordre de grandeur est le même.</p>`,
+          visuel: V.relance },
         { titre: 'Deux modèles, deux horizons',
           texte: r`<p class="idee">Pour relier production et chômage, on met côte à côte deux modèles.</p>
             <p>La <b>fonction de production</b> relie l'emploi $N$ et la production $Y$. Le manuel prend la plus simple : $Y = N$ (chaque travailleur produit une unité). Lire la production, c'est donc lire l'emploi.</p>
@@ -764,6 +852,14 @@ export default {
             { nom: 'Côté offre', points: ['Modèle du marché du travail (courbe des salaires et courbe des prix)', 'Moyen terme', 'Les salaires et les prix peuvent changer', 'Le stock de capital, la technologie et les institutions sont donnés'] },
             { nom: 'Côté demande', points: ['Modèle du multiplicateur', 'Court terme', 'Les prix et les salaires sont fixes', 'La demande agrégée fixe la production et l\'emploi'] },
           ] } },
+        { titre: "Le côté offre : l'équilibre du marché du travail",
+          texte: r`<p>Le graphique du haut de la diapositive 38 est le modèle du marché du travail. On le lit ainsi :</p>
+            <ul><li><b>Axe horizontal</b> : l'emploi $N$. La population active vaut 10 : au-delà, plus personne à embaucher.</li>
+            <li><b>Courbe des salaires</b> (montante) : plus l'emploi est élevé, donc plus le chômage est faible, plus le salaire réel que les entreprises doivent verser pour que leurs salariés travaillent bien est haut. Elle s'envole près de 10.</li>
+            <li><b>Courbe des prix</b> (horizontale) : le salaire réel que permet la fixation des prix par les entreprises.</li></ul>
+            <p>Leur intersection A donne l'équilibre du marché du travail : un emploi de 9,5, donc un <b>chômage d'équilibre</b> de 0,5 sur 10, soit 5 %. C'est le niveau autour duquel la demande agrégée fait fluctuer l'économie, sur l'écran suivant.</p>
+            <p class="note">La forme est qualitative : seules les valeurs 9,5 et 10 viennent de la figure. Sur la diapositive, une ligne pointillée « productivité du travail » passe au-dessus de la courbe des prix.</p>`,
+          visuel: visOffre },
         { titre: 'Le chômage cyclique',
           texte: r`<div class="regle">Les fluctuations de la demande agrégée autour de l'équilibre du marché du travail provoquent un <b>chômage cyclique</b>.</div>
             <p>Définition du manuel : c'est l'augmentation du chômage au-dessus du chômage d'équilibre, causée par une baisse de la demande agrégée associée au cycle économique.</p>
@@ -1090,5 +1186,215 @@ export default {
     { id: 'li13', notion: 'limites', ouverte: true, enonce: r`Pourquoi le commerce extérieur limite-t-il l'utilisation du stimulus fiscal ? Illustrez avec un exemple du cours.`,
       modele: r`Quand la propension marginale à importer est élevée, une grande partie de la demande créée par le stimulus se porte sur des biens étrangers. Les importations sont une fuite du flux circulaire : le multiplicateur est faible et le stimulus profite aux partenaires commerciaux. C'est ce que montre la relance française de 1982 : les importations françaises ont bondi, les exportations allemandes ont fortement augmenté, la croissance française n'a progressé que brièvement, et le déficit budgétaire s'est creusé. Une relance menée en même temps par plusieurs pays aurait eu plus d'effet.`,
       attendu: [r`Le mécanisme : propension marginale à importer élevée, donc <b>fuite</b> de la demande vers l'étranger.`, r`Conséquence : multiplicateur faible, stimulus peu efficace.`, r`L'exemple : France 1982, hausse des importations, gain de croissance bref, déficit creusé.`] },
+    /* ---------- Lire un graphique (questions posées sur une figure ou un diagramme du cours) ---------- */
+    { id: 'gco1', notion: 'conso', visuel: conso('Deux fonctions de consommation', [{ f: x => 20 + .6 * x, nom: 'C₁', nomEn: .95, nomDessous: true }, { f: x => 20 + .8 * x, nom: 'C₂', nomEn: .95, pointille: true }]),
+      enonce: r`Les deux droites partent du même point, mais $C_2$ est plus pentue que $C_1$. Qu'est-ce qui distingue les ménages représentés par $C_2$ ?`,
+      choix: ['Une propension marginale à consommer plus élevée', 'Une consommation autonome plus élevée', 'Un revenu plus élevé'], bonne: 0,
+      pourquoi: [r`La pente de la fonction de consommation est la PMC $c_1$. Plus pentue : chaque euro de revenu en plus est davantage consommé (ménages contraints par le crédit, par exemple).`,
+        r`La consommation autonome $c_0$ est le point de départ sur l'axe vertical : il est le même pour les deux droites.`,
+        r`Le revenu se lit à l'horizontale : chaque droite couvre tous les revenus. Ce qui change, c'est la pente.`] },
+    { id: 'gco2', notion: 'conso', visuel: conso('Deux fonctions de consommation', [{ f: x => 10 + .6 * x, nom: 'C₁', nomEn: .95, nomDessous: true }, { f: x => 30 + .6 * x, nom: 'C₂', nomEn: .95, pointille: true }]),
+      enonce: r`Quel événement peut faire passer les ménages de la droite $C_1$ à la droite $C_2$ ?`,
+      choix: ['Les ménages deviennent plus optimistes sur leurs revenus futurs', 'Le revenu courant des ménages augmente', 'La propension marginale à consommer augmente'], bonne: 0,
+      pourquoi: [r`Les anticipations de revenus futurs sont dans la consommation autonome $c_0$ : la droite monte parallèlement, sans changer de pente.`,
+        r`Une hausse du revenu courant fait glisser <b>le long</b> de la droite (vers la droite), elle ne déplace pas la droite.`,
+        r`Une PMC plus forte rendrait la droite plus pentue. Ici les deux droites sont parallèles.`] },
+    { id: 'gco3', notion: 'conso', visuel: conso('Une fonction de consommation', [{ f: x => 20 + .6 * x, nom: 'C', nomEn: .95, nomDessous: true }]),
+      enonce: r`D'après ce graphique, que vaut la consommation autonome $c_0$ ?`,
+      choix: ['$20$', '$0{,}6$', '$80$'], bonne: 0,
+      pourquoi: [r`C'est l'ordonnée à l'origine : la consommation quand le revenu vaut 0, lue sur l'axe vertical.`,
+        r`$0{,}6$ est la pente, la PMC. Elle ne se lit pas sur l'axe mais dans l'inclinaison de la droite.`,
+        r`80 est la consommation quand le revenu vaut 100 : $20 + 0{,}6 \times 100$. Ce n'est pas la partie autonome.`] },
+    { id: 'gco4', notion: 'conso', visuel: conso('Une fonction de consommation', [{ f: x => 20 + .6 * x, nom: 'C', nomEn: .95, nomDessous: true }]),
+      enonce: r`Le revenu passe de 50 à 100. Que se passe-t-il sur ce graphique ?`,
+      choix: [`On se déplace le long de la droite : la consommation passe de 50 à 80`, `La droite se déplace vers le haut`, `On se déplace le long de la droite : la consommation passe de 50 à 100`], bonne: 0,
+      pourquoi: [r`$20 + 0{,}6 \times 50 = 50$ et $20 + 0{,}6 \times 100 = 80$ : la consommation monte de $0{,}6 \times 50 = 30$.`,
+        r`Une variation du revenu courant est un mouvement le long de la courbe. Seule la consommation autonome déplace la droite.`,
+        r`La consommation ne monte pas autant que le revenu : la PMC vaut 0,6, une partie de la hausse est épargnée.`] },
+
+    { id: 'geq1', notion: 'equilibre', visuel: diag('Demande agrégée et droite à 45°', [ad(4, .6, 'AD', { nomEn: .9 })]),
+      enonce: r`D'après ce diagramme, quelle est la production d'équilibre ?`,
+      choix: ['$10$', '$4$', '$2{,}5$'], bonne: 0,
+      pourquoi: [r`L'équilibre est à l'intersection de AD et de la droite à 45° : $Y = 4 / (1 - 0{,}6) = 10$.`,
+        r`4 est la demande autonome, là où AD coupe l'axe vertical. L'équilibre est plus loin, à l'intersection.`,
+        r`2,5 est le multiplicateur $1/(1 - 0{,}6)$, pas une production.`] },
+    { id: 'geq2', notion: 'equilibre', visuel: diag("Un déplacement de la demande agrégée", [ad(6, .6, 'AD', { nomEn: .95, pointille: true, nomDessous: false }), ad(4.5, .6, "AD'", { nomEn: .95 })], { x: [0, 20], reperes: [eq(6, .6, 'A', true), eq(4.5, .6, 'Z')] }),
+      enonce: r`La droite passe de AD (pointillé) à AD', parallèle et plus basse. Quel changement peut l'expliquer ?`,
+      choix: [`Une baisse de l'investissement ou de la consommation autonome`, 'Une baisse de la propension marginale à consommer', 'Une hausse des dépenses publiques'], bonne: 0,
+      pourquoi: [r`Ce sont des composantes autonomes : elles déplacent AD parallèlement. L'équilibre glisse de A à Z.`,
+        r`Une PMC plus faible changerait la pente : la droite pivoterait autour de son point de départ, elle ne descendrait pas parallèlement.`,
+        r`Une hausse de G ferait monter AD, pas descendre.`] },
+    { id: 'geq3', notion: 'equilibre', visuel: diag('Deux droites de demande agrégée', [ad(4, .5, 'AD₁', { nomEn: .95 }), ad(4, .75, 'AD₂', { nomEn: .7, pointille: true, nomDessous: false })]),
+      enonce: r`$AD_1$ et $AD_2$ partent du même point, mais $AD_2$ est plus pentue. Qu'est-ce qui a changé ?`,
+      choix: ['La propension marginale à consommer est plus élevée avec $AD_2$', `L'investissement est plus élevé avec $AD_2$`, 'Le taux d\'imposition est plus élevé avec $AD_2$'], bonne: 0,
+      pourquoi: [r`La pente de AD est la PMC (sans État ni étranger) : plus elle est forte, plus la droite est pentue et plus le multiplicateur est grand.`,
+        r`Plus d'investissement déplacerait la droite vers le haut, parallèlement : le point de départ changerait.`,
+        r`Un impôt plus élevé est une fuite : il rendrait la droite <b>moins</b> pentue.`] },
+    { id: 'geq4', notion: 'equilibre', visuel: diag('Demande agrégée et droite à 45°', [ad(4, .6, 'AD', { nomEn: .9 })], { reperes: [{ x: 5, y: 5, nom: 'Y = 5' }, eq(4, .6, 'A', true)] }),
+      enonce: r`Si les entreprises produisaient seulement $Y = 5$, la droite AD serait au-dessus de la droite à 45°. Que se passe-t-il ?`,
+      choix: [`La demande dépasse la production : les entreprises, qui fournissent ce qu'on leur demande, produisent plus, jusqu'au point A`, `La production dépasse la demande : les entreprises produisent moins`, `Rien : $Y = 5$ est aussi un équilibre`], bonne: 0,
+      pourquoi: [r`À $Y = 5$, la demande vaut $4 + 0{,}6 \times 5 = 7$ : plus que ce qui est produit. La production augmente jusqu'à $Y = AD$, en A.`,
+        r`C'est l'inverse : AD au-dessus de la droite à 45° veut dire demande supérieure à la production.`,
+        r`L'équilibre est le seul point où $Y = AD$ : l'intersection des deux droites.`] },
+
+    { id: 'gmu1', notion: 'multiplicateur', visuel: diag("Une baisse de l'investissement de 1,5", [ad(6, .6, 'avant', { nomEn: .95, pointille: true, nomDessous: false }), ad(4.5, .6, 'après', { nomEn: .95 })], { reperes: [eq(6, .6, 'A', true), eq(4.5, .6, 'Z')] }),
+      enonce: r`L'investissement baisse de 1,5 et l'équilibre passe de A à Z. Lis la production en A et en Z : que vaut le multiplicateur ?`,
+      choix: ['Environ $2{,}5$', '$1{,}5$', '$0{,}6$'], bonne: 0,
+      pourquoi: [r`A est vers 15, Z vers 11,25 : la production baisse de 3,75, soit $3{,}75 / 1{,}5 = 2{,}5$ fois la baisse initiale. C'est $1/(1 - 0{,}6)$.`,
+        r`1,5 est la baisse initiale de la demande. Le multiplicateur est le rapport entre la baisse totale de Y et cette baisse initiale.`,
+        r`0,6 est la PMC, la pente de AD. Le multiplicateur vaut $1/(1 - 0{,}6)$.`] },
+    { id: 'gmu2', notion: 'multiplicateur', visuel: diag('Deux économies au même équilibre', [ad(3, .8, 'AD₁', { nomEn: .95, nomDessous: false }), ad(7.5, .5, 'AD₂', { nomEn: .95, pointille: true })], { reperes: [eq(3, .8, 'A', true)] }),
+      enonce: r`Les deux économies sont au même équilibre A. Dans laquelle une même baisse de l'investissement ferait-elle le plus baisser la production ?`,
+      choix: ['Celle de $AD_1$, la droite la plus pentue', 'Celle de $AD_2$, la droite la moins pentue', 'La baisse serait la même, puisque l\'équilibre est le même'], bonne: 0,
+      pourquoi: [r`Pente 0,8 : multiplicateur $1/(1 - 0{,}8) = 5$. Pente 0,5 : multiplicateur 2. Plus AD est pentue, plus le multiplicateur est grand.`,
+        r`Une droite peu pentue veut dire une PMC faible : chaque tour de dépense s'éteint vite, le multiplicateur est petit.`,
+        r`L'effet d'un choc dépend de la pente, pas du point de départ.`] },
+    { id: 'gmu3', notion: 'multiplicateur', visuel: diag('Demande agrégée et droite à 45°', [ad(6, .6, 'AD', { nomEn: .9 })], { reperes: [eq(6, .6, 'A', true)] }),
+      enonce: r`L'économie est en A, avec une PMC de 0,6. L'investissement augmente de 1. Où sera le nouvel équilibre ?`,
+      choix: [r`Vers $Y = 17{,}5$`, r`Vers $Y = 16$`, r`Vers $Y = 21$`], bonne: 0,
+      pourquoi: [r`A est à $Y = 15$. Le multiplicateur vaut $1/(1 - 0{,}6) = 2{,}5$ : $15 + 2{,}5 \times 1 = 17{,}5$. La droite AD monte de 1, l'équilibre glisse le long de la droite à 45°.`,
+        r`Tu as oublié le multiplicateur : la hausse de I déclenche des tours de dépense qui s'ajoutent.`,
+        r`Tu as multiplié par 6 : le multiplicateur vaut 2,5, pas 6.`] },
+
+    { id: 'gri1', notion: 'richesse', visuel: diag('La Grande Dépression dans le modèle du multiplicateur', [ad(8, .5, '1929', { pointille: true, nomEn: .95, nomDessous: false }), ad(7, .5, 'baisse de I', { nomEn: .5, nomDessous: false }), ad(6, .5, 'baisse de c₀', { nomEn: .25 })], { reperes: [eq(8, .5, 'A', true), eq(7, .5, 'B'), eq(6, .5, 'C')] }),
+      enonce: r`Dans le schéma du cours, l'économie passe de A à B, puis de B à C. Qu'est-ce qui provoque le passage de B à C ?`,
+      choix: [`Une baisse de la consommation autonome : incertitude après le krach, pessimisme, crise bancaire`, `Une baisse de la propension marginale à consommer`, `Une hausse des impôts`], bonne: 0,
+      pourquoi: [r`De A à B, l'investissement baisse. De B à C, les ménages réduisent leur consommation autonome pour reconstituer leur richesse cible (épargne de précaution) : AD descend encore, parallèlement.`,
+        r`Les droites restent parallèles : la pente (la PMC) ne change pas.`,
+        r`Le cours n'invoque pas les impôts : la deuxième baisse vient de la consommation des ménages.`] },
+
+    { id: 'gin1', notion: 'investissement', visuel: investFig("Deux fonctions d'investissement", [{ f: x => 4 - (x - 16) / 2, nom: 'après', nomEn: .62 }, { f: x => 4 - (x - 10) / 2, pointille: true, nom: 'avant', nomEn: .3 }]),
+      enonce: r`La fonction d'investissement passe de la droite pointillée à la droite pleine. Qu'est-ce qui peut l'expliquer ?`,
+      choix: ['Une hausse des profits attendus', `Une baisse du taux d'intérêt`, `Une hausse du taux d'intérêt`], bonne: 0,
+      pourquoi: [r`À taux d'intérêt égal, les entreprises investissent davantage : toute la droite se déplace vers la droite (effet sur l'offre, comme une baisse du risque d'expropriation).`,
+        r`Un changement du taux d'intérêt fait glisser <b>le long</b> de la droite ; il ne la déplace pas.`,
+        r`Même remarque : on se déplacerait le long de la droite, et vers moins d'investissement.`] },
+    { id: 'gin2', notion: 'investissement', visuel: investFig("La fonction d'investissement agrégée", [{ f: x => 4 - (x - 10) / 2, nom: 'investissement', nomEn: .5 }]),
+      enonce: r`Le taux d'intérêt baisse de 4 % à 3 %. D'après la droite, que devient l'investissement ?`,
+      choix: [`Il augmente un peu, d'environ 10 à 12`, 'Il double, de 10 à 20', 'Il baisse'], bonne: 0,
+      pourquoi: [r`La droite est très pentue : une forte baisse du taux ne déplace l'investissement que de 2. En pratique, l'investissement est peu sensible au taux d'intérêt.`,
+        r`D'après la droite, même un taux de 1 % ne porterait l'investissement qu'à 16 ; pour atteindre 20, il faudrait un taux négatif.`,
+        r`Un taux plus bas rend l'emprunt moins cher : l'investissement augmente.`] },
+
+    { id: 'get1', notion: 'etat', visuel: diag('Les fuites aplatissent la demande agrégée', [ad(4, .8, 'sans impôts ni importations', { pointille: true, nomEn: .6, nomDessous: false }), ad(4, .5, 'avec impôts et importations', { nomEn: .98 })]),
+      enonce: r`Pourquoi la droite pleine est-elle moins pentue que la droite pointillée ?`,
+      choix: [`Les impôts et les importations sont des fuites : chaque euro de revenu en plus est moins dépensé en production nationale`, `L'État dépense davantage`, `Les exportations ont baissé`], bonne: 0,
+      pourquoi: [r`La pente devient $c_1(1 - t) - m$ : une part du revenu part en impôts, une autre à l'étranger. Le multiplicateur est plus faible.`,
+        r`Des dépenses publiques plus fortes déplaceraient AD vers le haut ; elles ne changent pas sa pente.`,
+        r`Les exportations sont exogènes : elles déplacent AD, sans changer sa pente.`] },
+    { id: 'get2', notion: 'etat', visuel: muet(V.us141), enonce: r`Que deviennent les fluctuations de la croissance américaine après 1950 ?`,
+      choix: ['Elles sont beaucoup plus faibles qu\'avant 1945', 'Elles sont plus fortes', 'Elles disparaissent : la croissance est constante'], bonne: 0,
+      pourquoi: [r`Avant 1945, la courbe va de −13 % à +20 % ; après 1950, elle reste à peu près entre −3 % et +9 %.`,
+        r`C'est l'inverse : les plus grands bonds sont avant 1945 (Grande Dépression, guerres).`,
+        r`Il reste des récessions (1958, 1982, 1991, 2009), simplement moins violentes.`] },
+    { id: 'get3', notion: 'etat', visuel: muet(V.us141), enonce: r`Comment évolue la taille du secteur public (recettes publiques en % du PIB) ?`,
+      choix: [`D'environ 7 % vers 1900 à environ 30 % à partir des années 1970`, `D'environ 30 % vers 1900 à environ 7 % aujourd'hui`, 'Elle reste stable autour de 20 %'], bonne: 0,
+      pourquoi: [r`La courbe des recettes publiques monte par paliers : vers 10 % après 1918, plus de 20 % après la Seconde Guerre mondiale, environ 30 % ensuite.`,
+        r`Tu as lu le temps à l'envers : la courbe monte de gauche à droite.`,
+        r`20 % n'est atteint qu'après la Seconde Guerre mondiale ; la courbe ne cesse ensuite de monter.`] },
+    { id: 'get4', notion: 'etat', visuel: muet(V.us141), enonce: r`Ce graphique prouve-t-il que la hausse du secteur public a stabilisé l'économie américaine ?`,
+      choix: [`Non : il montre une corrélation ; le modèle de la demande agrégée propose un mécanisme qui la rend plausible`, `Oui : les deux évolutions sont simultanées, donc l'une cause l'autre`, `Non : il montre que l'État a déstabilisé l'économie`], bonne: 0,
+      pourquoi: [r`Le cours le dit : une corrélation ne prouve pas une cause. D'autres changements ont eu lieu en même temps. Le modèle explique comment un gros État stabilise (G stable et exogène, stabilisateurs automatiques).`,
+        r`Corrélation n'est pas causalité.`,
+        r`Le graphique va plutôt dans l'autre sens : moins de fluctuations quand l'État grossit.`] },
+
+    { id: 'gst1', notion: 'stabilisation', visuel: diag('Une récession venue du secteur privé', [ad(8, .5, 'AD de départ', { pointille: true, nomEn: .6, nomDessous: false }), ad(6, .5, 'AD après la baisse de c₀', { nomEn: .98 })], { x: [0, 24], y: [0, 24], reperes: [eq(8, .5, 'A', true), eq(6, .5, 'récession')] }),
+      enonce: r`La consommation autonome baisse : l'économie passe de A ($Y = 16$) à $Y = 12$. Le multiplicateur vaut 2. De combien le gouvernement doit-il augmenter $G$ pour revenir en A ?`,
+      choix: ['$2$', '$4$', '$1$'], bonne: 0,
+      pourquoi: [r`Il manque 4 de production ; avec un multiplicateur de 2, une hausse de G de $4 / 2 = 2$ suffit : c'est un stimulus fiscal.`,
+        r`4 est l'écart de production. Grâce au multiplicateur, il faut moins de dépense publique que cela.`,
+        r`Avec 1, la production ne remonterait que de 2, jusqu'à 14.`] },
+    { id: 'gst2', notion: 'stabilisation', visuel: diag("Récession et politique d'austérité", [ad(8, .5, 'AD', { pointille: true, nomEn: .55, nomDessous: false }), ad(6, .5, "AD (c₀ plus faible)", { nomEn: .98 }), ad(5, .5, "AD (c₀ et G plus faibles)", { nomEn: .42 })], { x: [0, 24], y: [0, 24], reperes: [eq(8, .5, 'A', true), eq(6, .5, 'B', true), eq(5, .5, 'C')] }),
+      enonce: r`Que représente le passage de B à C ?`,
+      choix: [`Une politique d'austérité : en réduisant G pendant la récession, l'État fait encore baisser la production`, `Un stimulus fiscal qui ramène l'économie vers A`, `Le jeu des stabilisateurs automatiques`], bonne: 0,
+      pourquoi: [r`De A à B, la consommation autonome baisse. De B à C, la dépense publique baisse aussi : la demande agrégée descend encore. L'austérité renforce la récession.`,
+        r`Un stimulus ferait <b>monter</b> AD ; ici elle descend.`,
+        r`Les stabilisateurs automatiques amortissent une récession ; ils ne la creusent pas.`] },
+    { id: 'gst3', notion: 'stabilisation', visuel: diag('Tous les ménages épargnent davantage', [ad(8, .5, 'avant', { pointille: true, nomEn: .55, nomDessous: false }), ad(6, .5, 'après', { nomEn: .98 })], { x: [0, 24], y: [0, 24], reperes: [eq(8, .5, 'A', true), eq(6, .5, 'B')] }),
+      enonce: r`Inquiets, tous les ménages réduisent leur consommation pour épargner davantage. Que montre le diagramme ?`,
+      choix: [`AD descend, la production et le revenu baissent : c'est le paradoxe de l'épargne`, `Le revenu augmente, car l'épargne finance l'investissement`, `Rien ne change : épargner est un choix individuel`], bonne: 0,
+      pourquoi: [r`La dépense des uns est le revenu des autres : la tentative agrégée d'épargner plus fait baisser le revenu agrégé (de A à B).`,
+        r`Dans le modèle, l'investissement est fixé indépendamment : moins de consommation, c'est moins de demande.`,
+        r`Ce qui est vrai pour un ménage ne l'est pas pour l'économie entière : c'est l'erreur de composition.`] },
+
+    { id: 'gde1', notion: 'dette', visuel: muet(V.dette), enonce: r`Quand la dette britannique atteint-elle ses deux plus hauts niveaux ?`,
+      choix: ['Vers 1820 et vers 1946, après de longues guerres', 'Vers 1913 et vers 2014', 'Vers 1750 et vers 1990'], bonne: 0,
+      pourquoi: [r`Environ 220 % du PIB vers 1820 (guerres napoléoniennes) et près de 270 % en 1946 (Seconde Guerre mondiale).`,
+        r`1913 est au contraire un creux (environ 30 %), et 2014 est à environ 80 %.`,
+        r`Vers 1990, la dette est à son plus bas depuis le 18e siècle (environ 25 %).`] },
+    { id: 'gde2', notion: 'dette', visuel: muet(V.dette), enonce: r`De 1946 à 1990, le ratio passe d'environ 270 % à environ 25 % du PIB. Quelle lecture est correcte ?`,
+      choix: [`Le ratio a baissé, ce qui ne veut pas dire que la dette a été remboursée : le PIB a pu grandir plus vite qu'elle`, `La dette en livres a été divisée par dix`, `L'État a cessé d'emprunter dès 1946`], bonne: 0,
+      pourquoi: [r`C'est un ratio : il baisse si le PIB augmente plus vite que la dette (croissance, inflation) ou si le budget primaire est en surplus.`,
+        r`Tu confonds le ratio et le montant : le graphique ne donne pas la dette en livres.`,
+        r`Rien ne le montre : un ratio peut baisser même si l'État continue d'emprunter.`] },
+    { id: 'gde3', notion: 'dette', visuel: muet(V.dette), enonce: r`Après 2008, le ratio remonte d'environ 40 % à plus de 80 % du PIB. Quel mécanisme du cours l'explique ?`,
+      choix: [`La récession creuse le déficit (moins d'impôts, plus d'allocations, plan de relance) et fait baisser le PIB`, `Une politique d'austérité qui a fait baisser les dépenses publiques`, `Une forte inflation`], bonne: 0,
+      pourquoi: [r`Le déficit primaire est procyclique : il se creuse en récession, et le PIB, au dénominateur, recule. Les deux font monter le ratio.`,
+        r`Une baisse des dépenses réduirait le déficit ; elle n'explique pas la hausse de la dette.`,
+        r`Une inflation élevée ferait <b>baisser</b> le ratio, en réduisant la valeur réelle de la dette.`] },
+    { id: 'gde4', notion: 'dette', visuel: muet(V.dette), enonce: r`À combien la dette britannique culmine-t-elle juste après la Seconde Guerre mondiale ?`,
+      choix: ['Environ 270 % du PIB', 'Environ 100 % du PIB', 'Environ 27 % du PIB'], bonne: 0,
+      pourquoi: [r`Le pic de 1946 dépasse 250 % et approche la graduation 300.`,
+        r`100 % est franchi vers 1917 et retrouvé vers 1965, à la descente.`,
+        r`27 % est l'ordre de grandeur du creux de 1990, pas du pic.`] },
+
+    { id: 'gli1', notion: 'limites', visuel: relanceAnnee(1), enonce: r`En 1982, de combien les importations françaises ont-elles augmenté par rapport à 1979 ?`,
+      choix: ['Environ 20 %', 'Environ 4 %', 'Environ 11 %'], bonne: 0,
+      pourquoi: [r`La barre bleue des importations touche presque 20. Le texte du manuel donne 17,9 %.`,
+        r`4 % est la croissance des exportations françaises.`,
+        r`11 % est la barre blanche : les importations allemandes.`] },
+    { id: 'gli2', notion: 'limites', visuel: relanceAnnee(1), enonce: r`En 1982, la France relance seule. Qui en profite le plus, d'après le graphique ?`,
+      choix: [`Les producteurs allemands : leurs exportations bondissent`, 'Les producteurs français : leurs exportations bondissent', 'Personne : les échanges ne bougent pas'], bonne: 0,
+      pourquoi: [r`La barre blanche des exportations approche 19 % : une partie de la demande créée par la relance française part à l'étranger.`,
+        r`Les exportations françaises n'augmentent que d'environ 4 %.`,
+        r`Les importations françaises augmentent d'environ 20 % : les échanges bougent beaucoup.`] },
+    { id: 'gli3', notion: 'limites', visuel: relanceAnnee(1), enonce: r`Le solde budgétaire $T - G$ de la France est d'environ −3 % du PIB en 1982. Que signifie ce signe ?`,
+      choix: [`Un déficit : les dépenses dépassent les recettes d'environ 3 % du PIB`, `Un surplus de 3 % du PIB`, `Une dette de 3 % du PIB`], bonne: 0,
+      pourquoi: [r`$T - G < 0$ : les dépenses $G$ dépassent les recettes $T$. C'est le coût du stimulus fiscal.`,
+        r`Un surplus correspondrait à $T - G > 0$.`,
+        r`Le solde est un flux annuel ; la dette est le stock accumulé, bien plus grand.`] },
+    { id: 'gli4', notion: 'limites', visuel: muetSpec({ ...visChomage, params: undefined, titre: 'Demande agrégée faible et chômage', source: "D'après CORE L'Économie, figure 14.18 (diapositive 39). Offre de travail : 10 ; équilibre du marché du travail : 9,5",
+        courbes: [{ f: x => 4.6 + .5 * x, nom: 'AD (faible)', nomDessous: true }, { f: x => 4.75 + .5 * x, pointille: true }, D45], reperes: [{ x: 9.5, y: 9.5, nom: 'A (normale)', dessus: true }, { x: 9.2, y: 9.2, nom: 'C' }] }),
+      enonce: r`En C, la production (donc l'emploi) vaut environ 9,2 pour une population active de 10. Le chômage d'équilibre est de 5 %. Quelle part du chômage est cyclique ?`,
+      choix: ['3 points', '8 points', '5 points'], bonne: 0,
+      pourquoi: [r`Chômage en C : $(10 - 9{,}2) / 10 = 8\,\%$. Il dépasse le chômage d'équilibre de $8 - 5 = 3$ points : c'est le chômage cyclique.`,
+        r`8 % est le chômage total. Une partie (5 %) existerait même avec une demande normale.`,
+        r`5 % est le chômage d'équilibre, celui du point A.`] },
+    { id: 'gli5', notion: 'limites', visuel: muetSpec(visOffre), enonce: r`Sur ce graphique, que représente l'écart entre l'emploi en A (9,5) et la population active (10) ?`,
+      choix: [`Le chômage d'équilibre, soit 5 %`, 'Le chômage cyclique', 'Les personnes qui ne veulent pas travailler'], bonne: 0,
+      pourquoi: [r`C'est le chômage qui subsiste à l'équilibre du marché du travail : $0{,}5 / 10 = 5\,\%$.`,
+        r`Le chômage cyclique vient d'une demande agrégée trop faible : c'est l'écart supplémentaire, quand l'économie est sous A.`,
+        r`La population active ne compte que des personnes qui travaillent ou cherchent un emploi.`] },
+
+    { id: 'get5', notion: 'etat', ouverte: true, visuel: muet(V.us141),
+      enonce: r`Décrivez l'évolution de la croissance du PIB et de la taille du secteur public aux États-Unis depuis 1870. Expliquez par quels mécanismes un secteur public plus important peut stabiliser l'économie. Peut-on parler de causalité ?`,
+      modele: r`Constat : avant 1945, la croissance américaine est très instable (−8,6 % en 1908, −13,5 % en 1932, +20 % en 1942, −12 % en 1946) ; après 1950, elle reste à peu près entre −3 % et +9 %. Dans le même temps, les recettes publiques passent d'environ 7 % du PIB à plus de 20 % après 1945, puis à environ 30 %.
+Mécanisme : dans le modèle du multiplicateur, les dépenses publiques sont importantes et exogènes, elles ne chutent pas avec la confiance du secteur privé. Les impôts proportionnels réduisent le multiplicateur (pente de AD plus faible), et les allocations chômage aident les ménages à lisser leur consommation : ce sont des stabilisateurs automatiques.
+Conséquence et limite : un gros État amortit les chocs de demande. Mais le graphique ne montre qu'une corrélation ; c'est le modèle qui fournit le mécanisme.`,
+      attendu: [r`Constat chiffré : forte volatilité avant 1945, plus faible après ; hausse des recettes publiques de 7 % à 30 % du PIB.`, r`Dépenses publiques importantes et exogènes.`, r`Impôts proportionnels : multiplicateur plus faible, AD moins pentue.`, r`Allocations chômage, stabilisateurs automatiques, lissage.`, r`Corrélation n'est pas causalité.`] },
+    { id: 'gmu4', notion: 'multiplicateur', ouverte: true, visuel: diag("Une baisse de l'investissement de 1,5 (PMC de 0,6)", [ad(6, .6, 'avant', { nomEn: .95, pointille: true, nomDessous: false }), ad(4.5, .6, 'après', { nomEn: .95 })], { reperes: [eq(6, .6, 'A', true), eq(4.5, .6, 'Z')] }),
+      enonce: r`Décrivez ce que montre le diagramme. Expliquez le processus du multiplicateur et ses conséquences sur l'emploi.`,
+      modele: r`Constat : l'investissement baisse de 1,5, la droite AD descend parallèlement et l'équilibre passe de A ($Y = 15$) à Z ($Y = 11{,}25$) : la production baisse de 3,75, soit 2,5 fois la baisse initiale.
+Mécanisme : c'est l'effet multiplicateur, dû au flux circulaire de dépense, de revenu et de production. Moins d'investissement, c'est moins de revenu pour ceux qui produisaient les équipements ; ils consomment moins (60 % de leur perte de revenu), ce qui réduit le revenu d'autres ménages, et ainsi de suite. Multiplicateur : $1/(1 - 0{,}6) = 2{,}5$.
+Conséquence : la production baisse plus que le choc initial ; les entreprises ont besoin de moins de travail, le chômage augmente (chômage cyclique). Plus la PMC est forte, plus la récession est amplifiée.`,
+      attendu: [r`Lecture : déplacement parallèle de AD, de A à Z, baisse de Y de 3,75 pour 1,5.`, r`Flux circulaire, tours successifs de dépense.`, r`Formule du multiplicateur : $1/(1 - c_1) = 2{,}5$.`, r`Conséquence sur l'emploi : chômage cyclique.`, r`Rôle de la PMC dans l'ampleur de l'effet.`] },
+    { id: 'gde5', notion: 'dette', ouverte: true, visuel: muet(V.dette),
+      enonce: r`Décrivez l'évolution de la dette publique britannique depuis 1700. Expliquez pourquoi elle monte fortement à certaines périodes et comment elle a pu baisser après 1946. Une dette élevée est-elle forcément un problème ?`,
+      modele: r`Constat : la dette publique britannique monte par bonds pendant les guerres : environ 220 % du PIB vers 1820, près de 190 % après 1918, près de 270 % en 1946. Elle baisse ensuite lentement (environ 25 % vers 1990) puis remonte après 2008, à plus de 80 %.
+Mécanisme : un déficit (flux) s'ajoute à la dette (stock). En guerre ou en récession, les dépenses dépassent les recettes. Le ratio dette-PIB peut baisser sans remboursement : si le budget primaire est en surplus, si le PIB croît plus vite que la dette, ou si l'inflation réduit la valeur réelle de la dette.
+Conséquence : une dette élevée oblige à payer des intérêts, mais l'État peut la refinancer ; un ratio qui monte sans fin n'est pas soutenable, sans seuil précis. Le risque est la crise de la dette, quand les prêteurs jugent ses obligations risquées.`,
+      attendu: [r`Constat chiffré et daté (1820, 1946, 1990, après 2008).`, r`Déficit = flux, dette = stock ; guerres et récessions creusent le déficit.`, r`Trois façons de faire baisser le ratio dette-PIB.`, r`Intérêts, refinancement, pas de seuil précis de soutenabilité.`, r`Risque de crise de la dette.`] },
+    { id: 'gli6', notion: 'limites', ouverte: true, visuel: relanceAnnee(1),
+      enonce: r`Le graphique montre l'année 1982 de la relance française. En 1980, les soldes budgétaires étaient à l'équilibre ; en 1983, la croissance française retombe à 1,2 %. Expliquez pourquoi cette relance a peu soutenu la croissance française, et concluez sur le dilemme d'un pays qui relance seul.`,
+      modele: r`Constat : en 1982, le solde budgétaire français passe à environ −3 % du PIB (stimulus fiscal), la croissance passe de 1,6 % à 2,4 % puis retombe à 1,2 % en 1983. Les importations françaises bondissent (environ +20 % depuis 1979) alors que les exportations françaises n'augmentent que de 4 % ; les exportations allemandes, elles, progressent d'environ 19 %.
+Mécanisme : la demande créée par la relance fuit vers l'étranger. Avec une propension marginale à importer élevée, la pente de AD est faible et le multiplicateur aussi : une grande partie de la hausse de dépense profite aux producteurs étrangers.
+Conclusion : relancer seul coûte un déficit (et de la dette) pour un faible gain de croissance, mais ne rien faire laisse la récession durer. Une relance coordonnée entre partenaires aurait été plus efficace, chacun profitant des importations des autres.`,
+      attendu: [r`Constat chiffré : déficit de 3 %, importations françaises en forte hausse, exportations allemandes aussi.`, r`Propension marginale à importer : fuite de la demande.`, r`Multiplicateur faible, AD moins pentue.`, r`Coût : déficit et dette pour peu de croissance.`, r`Dilemme et coordination entre pays.`] },
+    { id: 'gst4', notion: 'stabilisation', ouverte: true, visuel: diag("Récession et politique d'austérité", [ad(8, .5, 'AD', { pointille: true, nomEn: .55, nomDessous: false }), ad(6, .5, "AD (c₀ plus faible)", { nomEn: .98 }), ad(5, .5, "AD (c₀ et G plus faibles)", { nomEn: .42 })], { x: [0, 24], y: [0, 24], reperes: [eq(8, .5, 'A', true), eq(6, .5, 'B', true), eq(5, .5, 'C')] }),
+      enonce: r`Expliquez le passage de A à B puis de B à C sur ce diagramme. Quelles sont les conséquences pour la production et le chômage ? Concluez sur le dilemme du gouvernement entre stimulus et austérité.`,
+      modele: r`Constat : de A à B, la consommation autonome baisse (ménages pessimistes) : AD descend et la production passe de 16 à 12. De B à C, le gouvernement réduit aussi ses dépenses : AD descend encore et la production tombe à 10.
+Mécanisme : chaque baisse de demande autonome est amplifiée par le multiplicateur (ici 2). L'austérité, qui réduit G ou augmente les impôts pour améliorer le budget, provoque une réduction supplémentaire de la demande agrégée : elle renforce la récession et le chômage cyclique.
+Conclusion : un stimulus fiscal (hausse de G, baisse d'impôts) ramènerait l'économie vers A, mais il creuse le déficit et la dette. Le cours conclut : relancer en récession, puis inverser le stimulus pendant le boom pour éviter une crise de la dette.`,
+      attendu: [r`A → B : baisse de la consommation autonome ; B → C : baisse de G.`, r`Multiplicateur qui amplifie chaque baisse.`, r`Austérité : réduction supplémentaire de AD, plus de chômage.`, r`Stimulus fiscal comme alternative, et son coût (déficit, dette).`, r`Inverser le stimulus dans le boom.`] },
   ],
 };
