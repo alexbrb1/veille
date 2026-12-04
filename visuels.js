@@ -93,7 +93,7 @@ function cadre(el, spec, glisse) {
   return { svg: el.querySelector('svg'), plan: el.querySelector('.plan-niveaux'), lecture: el.querySelector('.lecture'), p, zone };
 }
 function suivre(svg, bouger) {
-  svg.addEventListener('pointerdown', ev => { svg.setPointerCapture(ev.pointerId); bouger(ev); svg.onpointermove = bouger; });
+  svg.addEventListener('pointerdown', ev => { ev.preventDefault(); svg.setPointerCapture(ev.pointerId); bouger(ev); svg.onpointermove = bouger; }); // preventDefault : pas de sélection de texte en glissant
   const fin = () => svg.onpointermove = null;
   svg.addEventListener('pointerup', fin); svg.addEventListener('pointercancel', fin);
 }
