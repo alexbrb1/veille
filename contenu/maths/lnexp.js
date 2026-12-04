@@ -4,6 +4,12 @@ import { fr, nb, tirer, entier } from '../../outils.js';
 const r = String.raw;
 
 const ln = x => (x > 0 ? Math.log(x) : NaN);
+// Petites écritures pour les questions à valeurs tirées au hasard.
+const pgcd = (a, b) => (b ? pgcd(b, a % b) : Math.abs(a));
+const p = n => (n < 0 ? `(${n})` : `${n}`);            // nombre, entre parenthèses s'il est négatif
+const xp = k => (k === 1 ? 'x' : `x^{${k}}`);           // x^k, sans écrire x^{1}
+const ep = k => (k === 1 ? 'e' : `e^{${k}}`);           // e^k, sans écrire e^{1}
+const fq = (n, d) => { const g = pgcd(n, d); return d / g === 1 ? `${n / g}` : `${n / g}/${d / g}`; }; // exposant n/d simplifié
 const courbeLn = (plus = {}) => ({
   type: 'courbe', x: [0, 22], y: [-2, 3.6],
   courbes: [{ f: ln, nom: 'y = ln(x)', nomDessous: true }],
@@ -64,10 +70,10 @@ export default {
             <li>$q$ <b>impair</b> (racine cubique…) : tout réel convient. Exemple : $x^{1/3}$ est définie sur $\mathbb{R}$.</li>
             <li>Exposant <b>négatif</b> : on divise, donc $x \neq 0$. Exemple : $x^{-1/2} = \dfrac{1}{\sqrt{x}}$ est définie sur $]0\,;+\infty[$.</li></ul>` },
         { titre: 'À toi',
-          question: { enonce: r`$16^{1/2}$ est égal à :`, choix: ['$8$', '$4$', '$32$'], bonne: 1,
-            pourquoi: [r`Tu as divisé 16 par 2. L'exposant $\tfrac12$ est une racine carrée, pas une division par 2.`,
-              r`$16^{1/2} = \sqrt{16} = 4$, car $4^2 = 16$.`,
-              r`Tu as multiplié 16 par 2. L'exposant $\tfrac12$ est une racine carrée : $\sqrt{16} = 4$.`] } },
+          question: { enonce: r`$8^{2/3}$ est égal à :`, choix: ['$4$', r`$\dfrac{16}{3}$`, '$2$'], bonne: 0,
+            pourquoi: [r`Le dénominateur 3 est une racine cubique : $8^{1/3} = 2$. Le numérateur 2 est un carré : $2^2 = 4$.`,
+              r`Tu as multiplié 8 par $\tfrac23$. L'exposant n'est pas un coefficient : $8^{2/3} = \big(8^{1/3}\big)^2 = 2^2 = 4$.`,
+              r`$2 = 8^{1/3}$ : tu t'es arrêté à la racine cubique. Il reste à élever au carré : $2^2 = 4$.`] } },
       ],
       formules: [
         { tex: r`x^{r}\,x^{s} = x^{r+s} \qquad \dfrac{x^{r}}{x^{s}} = x^{r-s}`, quand: 'Produit et quotient de puissances du même nombre.', mots: 'puissance produit quotient exposant' },
@@ -125,10 +131,10 @@ export default {
           ],
           visuel: courbeLn({ point: { x: Math.E ** 3, min: .15 } }) },
         { titre: 'À toi',
-          question: { enonce: r`$\ln(e^{5})$ est égal à :`, choix: [r`$e^{5}$`, r`$5$`, r`$\ln(5)$`], bonne: 1,
-            pourquoi: [r`$\ln$ et l'exponentielle s'annulent l'une l'autre : il ne reste que la puissance, soit 5.`,
-              r`$\ln(e^5)$ est la puissance à laquelle élever $e$ pour obtenir $e^5$ : c'est 5.`,
-              r`Le $e$ n'a pas disparu tout seul : $\ln(e^5)$ demande « $e$ puissance combien donne $e^5$ ? ». Réponse : 5.`] } },
+          question: { enonce: r`$\ln(e^{3}) + \ln(1) + \ln\!\left(\dfrac{1}{e}\right)$ est égal à :`, choix: ['$2$', '$3$', '$4$'], bonne: 0,
+            pourquoi: [r`$\ln(e^3) = 3$, $\ln(1) = 0$ et $\ln\!\left(\dfrac1e\right) = \ln(e^{-1}) = -1$ : total $3 + 0 - 1 = 2$.`,
+              r`Tu as pris $\ln(1) = 1$. Or $e^{0} = 1$, donc $\ln(1) = 0$. Avec $\ln\!\left(\dfrac1e\right) = -1$, le total est $3 + 0 - 1 = 2$.`,
+              r`Tu as pris $\ln\!\left(\dfrac1e\right) = 1$. Or $\dfrac1e = e^{-1}$, donc son logarithme vaut $-1$ : total $3 + 0 - 1 = 2$.`] } },
       ],
       formules: [
         { tex: r`\ln(x) = y \iff e^{\,y} = x`, quand: 'La définition : elle sert à passer de ln à exp et inversement.', mots: 'définition logarithme ln exp' },
@@ -185,10 +191,10 @@ export default {
             [r`Comme $0{,}8 < 1$, la demande baisse proportionnellement moins que le prix n'augmente : elle est <b>peu sensible</b> au prix.`, ''],
           ] },
         { titre: 'À toi',
-          question: { enonce: r`Pour $a > 0$ et $b > 0$, $\ln(ab)$ est égal à :`, choix: [r`$\ln(a) + \ln(b)$`, r`$\ln(a)\,\ln(b)$`, r`$\ln(a) - \ln(b)$`], bonne: 0,
-            pourquoi: [r`Le logarithme transforme un produit en somme.`,
-              r`Le produit est à l'intérieur du logarithme, il ressort en <b>somme</b> : $\ln(ab) = \ln(a) + \ln(b)$.`,
-              r`La différence correspond au quotient : $\ln(a) - \ln(b) = \ln(a/b)$. Pour un produit, c'est une somme.`] } },
+          question: { enonce: r`$\ln(12) - \ln(3)$ est égal à :`, choix: [r`$2\ln(2)$`, r`$\ln(9)$`, r`$\dfrac{\ln(12)}{\ln(3)}$`], bonne: 0,
+            pourquoi: [r`Une différence de logarithmes est le logarithme du quotient : $\ln\!\left(\dfrac{12}{3}\right) = \ln(4) = \ln(2^2) = 2\ln(2)$.`,
+              r`Tu as soustrait à l'intérieur : $\ln(12 - 3)$. La différence de deux logarithmes est le logarithme du <b>quotient</b> : $\ln(4) = 2\ln(2)$.`,
+              r`On ne divise pas les logarithmes : $\dfrac{\ln(12)}{\ln(3)}$ vaut $\log_3(12)$. La différence donne $\ln\!\left(\dfrac{12}{3}\right) = \ln(4) = 2\ln(2)$.`] } },
       ],
       formules: [
         { tex: r`\ln(ab) = \ln(a) + \ln(b)`, quand: 'Transformer un produit en somme.', mots: 'produit somme ln propriété' },
@@ -249,10 +255,10 @@ export default {
             <div class="piege"><b>Piège.</b> $e^{x}$ n'est jamais nul ni négatif. Les équations $e^{x} = 0$ et $e^{x} = -2$ n'ont <b>aucune solution</b>.</div>`,
           visuel: false },
         { titre: 'À toi',
-          question: { enonce: r`$e^{\ln(12)}$ est égal à :`, choix: [r`$12$`, r`$\ln(12)$`, r`$e^{12}$`], bonne: 0,
-            pourquoi: [r`exp et ln sont réciproques : $e^{\ln(x)} = x$.`,
-              r`Le logarithme ne reste pas : exp le défait entièrement, $e^{\ln(12)} = 12$.`,
-              r`C'est l'inverse : exp défait le ln, il ne reste que 12.`] } },
+          question: { enonce: r`$e^{\ln(5) + 1}$ est égal à :`, choix: [r`$5e$`, r`$6$`, r`$5 + e$`], bonne: 0,
+            pourquoi: [r`Une somme en exposant donne un produit : $e^{\ln(5)} \times e^{1} = 5 \times e = 5e$.`,
+              r`Le $+1$ est dans l'exposant : il donne un facteur $e^{1} = e$, pas $+1$. $e^{\ln(5) + 1} = 5 \times e \approx 13{,}6$.`,
+              r`Une somme en exposant donne un <b>produit</b> : $e^{a + b} = e^{a} \times e^{b}$, donc $5 \times e$, pas $5 + e$.`] } },
       ],
       formules: [
         { tex: r`e^{a+b} = e^{a}\,e^{b} \qquad (e^{a})^{b} = e^{ab}`, quand: 'Règles de calcul sur les exposants.', mots: 'exposant exp règles produit' },
@@ -318,10 +324,10 @@ export default {
             reperes: p => [{ x: Math.log(2) / (p.r / 100), y: 2, nom: 'doublement', dessus: true }],
             lecture: ({ p }) => r`Au taux de ${p.r} %, le capital double en $\dfrac{\ln(2)}{${fr(p.r / 100)}} \approx ${fr(Math.log(2) / (p.r / 100), 1)}$ ans.` } },
         { titre: 'À toi',
-          question: { enonce: r`L'équation $e^{2x} = 5$ a pour solution :`, choix: [r`$x = \dfrac{\ln(5)}{2}$`, r`$x = \ln(5) - 2$`, r`$x = \dfrac{5}{2}$`], bonne: 0,
-            pourquoi: [r`On prend le logarithme : $2x = \ln(5)$, puis on divise par 2.`,
-              r`Après le logarithme on obtient $2x = \ln(5)$. Le 2 <b>multiplie</b> $x$ : on divise par 2, on ne soustrait pas.`,
-              r`Il manque le logarithme. On ne peut pas « faire tomber » l'exponentielle : $e^{2x} = 5$ donne $2x = \ln(5)$.`] } },
+          question: { enonce: r`L'équation $e^{2x - 1} = 5$ a pour solution :`, choix: [r`$x = \dfrac{\ln(5) + 1}{2}$`, r`$x = \dfrac{\ln(5) - 1}{2}$`, r`$x = 3$`], bonne: 0,
+            pourquoi: [r`On prend le logarithme : $2x - 1 = \ln(5)$, puis $2x = \ln(5) + 1$, et on divise par 2.`,
+              r`Erreur de signe : de $2x - 1 = \ln(5)$ on tire $2x = \ln(5) + 1$ (le $-1$ passe de l'autre côté en $+1$).`,
+              r`Il manque le logarithme : $e^{2x - 1} = 5$ donne $2x - 1 = \ln(5)$, pas $2x - 1 = 5$.`] } },
       ],
       formules: [
         { tex: r`e^{u} = k \iff u = \ln(k) \quad (k > 0)`, quand: 'Résoudre une équation où l\'inconnue est en exposant.', mots: 'équation résoudre exp exposant' },
@@ -379,10 +385,10 @@ export default {
             <ul><li>Faux : $\big(e^{3x}\big)' = 3x\,e^{3x-1}$</li><li>Faux : $\big(e^{3x}\big)' = e^{3x}$ (on a oublié $u'$)</li><li>Juste : $\big(e^{3x}\big)' = 3\,e^{3x}$</li></ul></div>
             <p>L'exponentielle se recopie telle quelle, on la multiplie seulement par la dérivée de son exposant.</p>` },
         { titre: 'À toi',
-          question: { enonce: r`La dérivée de $f(x) = e^{2x}$ est :`, choix: [r`$f'(x) = 2\,e^{2x}$`, r`$f'(x) = e^{2x}$`, r`$f'(x) = 2x\,e^{2x-1}$`], bonne: 0,
-            pourquoi: [r`$u = 2x$, $u' = 2$, donc $(e^{u})' = u'\,e^{u} = 2\,e^{2x}$.`,
-              r`Il manque la dérivée de l'exposant : $u = 2x$ donne $u' = 2$, à mettre devant.`,
-              r`C'est la règle des puissances $x^n$, qui ne s'applique pas ici : la variable est en exposant. L'exponentielle se recopie, multipliée par $u' = 2$.`] } },
+          question: { enonce: r`La dérivée de $f(x) = e^{x^{2}}$ est :`, choix: [r`$f'(x) = 2x\,e^{x^{2}}$`, r`$f'(x) = e^{x^{2}}$`, r`$f'(x) = x^{2}\,e^{x^{2} - 1}$`], bonne: 0,
+            pourquoi: [r`$u = x^2$ et $u' = 2x$, donc $(e^{u})' = u'\,e^{u} = 2x\,e^{x^{2}}$.`,
+              r`Il manque la dérivée de l'exposant : $u = x^2$ donne $u' = 2x$, à mettre devant.`,
+              r`C'est la règle des puissances, qui ne s'applique pas quand la variable est en exposant. L'exponentielle se recopie, multipliée par $u' = 2x$.`] } },
       ],
       formules: [
         { tex: r`\big(e^{x}\big)' = e^{x} \qquad \big(e^{u}\big)' = u'\,e^{u}`, quand: 'Dériver une exponentielle.', mots: 'dérivée exp exponentielle' },
@@ -467,10 +473,10 @@ export default {
             [r`Le coût suit lui aussi une exponentielle, mais avec un taux plus faible (0,32 au lieu de 0,4). Il double en $\dfrac{\ln(2)}{0{,}32} \approx 2{,}17$ ans, alors que le volume double en $\dfrac{\ln(2)}{0{,}4} \approx 1{,}73$ an.`, ''],
           ] },
         { titre: 'À toi',
-          question: { enonce: r`Si une quantité est multipliée chaque année par 1,05, alors elle suit :`, choix: ['une croissance linéaire', 'une croissance exponentielle', 'une croissance constante'], bonne: 1,
-            pourquoi: [r`Linéaire, ce serait <b>ajouter</b> la même quantité chaque année. Ici on <b>multiplie</b> : $Q_0 \times 1{,}05^{\,t}$.`,
-              r`Multiplier par un même facteur à chaque période donne $Q_0 \times 1{,}05^{\,t}$ : la variable est en exposant.`,
-              r`La quantité change chaque année, et de plus en plus vite : $Q_0 \times 1{,}05^{\,t}$ est une exponentielle.`] } },
+          question: { enonce: r`Une quantité est multipliée par 1,05 chaque année : $Q(t) = Q_0 \times 1{,}05^{\,t}$. On l'écrit $Q(t) = Q_0\,e^{kt}$. Le taux $k$ vaut :`, choix: [r`$\ln(1{,}05) \approx 0{,}0488$`, r`$0{,}05$`, r`$1{,}05$`], bonne: 0,
+            pourquoi: [r`Définition 4.6 : $1{,}05^{\,t} = e^{t\ln(1{,}05)}$, donc $k = \ln(1{,}05) \approx 0{,}0488$.`,
+              r`$0{,}05$ est le taux annuel. En écriture exponentielle, c'est $\ln(1{,}05) \approx 0{,}0488$, un peu moins : $e^{0{,}05} \approx 1{,}0513$ dépasse 1,05.`,
+              r`$1{,}05$ est le facteur multiplicatif, la base. Pour passer en base $e$ : $1{,}05^{\,t} = e^{t\ln(1{,}05)}$.`] } },
       ],
       formules: [
         { tex: r`A(t) = P\,e^{rt}`, quand: 'Capital P placé au taux r (en décimal) en capitalisation continue, après t années.', mots: 'capitalisation continue capital taux placement' },
@@ -489,47 +495,74 @@ export default {
   /* ==================================================================== */
   questions: [
     // Puissances
-    { id: 'p1', notion: 'puissances', enonce: r`$27^{1/3}$ est égal à :`, choix: ['$9$', '$3$', '$81$'], bonne: 1,
-      pourquoi: [r`Tu as divisé 27 par 3. L'exposant $\tfrac13$ est une racine cubique.`, r`$3^3 = 27$, donc $27^{1/3} = 3$.`, r`Tu as multiplié par 3. L'exposant $\tfrac13$ est une racine cubique : $27^{1/3} = 3$.`] },
-    { id: 'p2', notion: 'puissances', enonce: r`Pour $x > 0$, $x^{1/2} \times x^{3/2}$ est égal à :`, choix: [r`$x^{2}$`, r`$x^{3/4}$`, r`$x^{3}$`], bonne: 0,
-      pourquoi: [r`On additionne les exposants : $\tfrac12 + \tfrac32 = 2$.`, r`Tu as multiplié les exposants. Dans un produit de puissances, on les <b>additionne</b>.`, r`$\tfrac12 + \tfrac32 = \tfrac42 = 2$, pas 3.`] },
-    { id: 'p3', notion: 'puissances', enonce: r`$100^{-1/2}$ est égal à :`, choix: [r`$\dfrac{1}{10}$`, r`$-10$`, r`$-50$`], bonne: 0,
-      pourquoi: [r`$100^{-1/2} = \dfrac{1}{100^{1/2}} = \dfrac{1}{\sqrt{100}} = \dfrac{1}{10}$.`, r`Un exposant négatif ne rend pas le résultat négatif : il fait passer au dénominateur.`, r`L'exposant ne se multiplie pas avec le nombre. $-\tfrac12$ signifie « inverse de la racine carrée ».`] },
-    { id: 'p4', notion: 'puissances', enonce: r`La fonction $f(x) = x^{1/2}$ est définie sur :`, choix: [r`$\mathbb{R}$`, r`$[0\,;+\infty[$`, r`$]0\,;+\infty[$`], bonne: 1,
-      pourquoi: [r`$x^{1/2} = \sqrt{x}$ : on ne peut pas prendre la racine carrée d'un nombre négatif.`, r`$x^{1/2} = \sqrt{x}$, définie pour $x \ge 0$, zéro compris.`, r`Zéro est autorisé : $\sqrt{0} = 0$. On n'exclut 0 que si l'exposant est négatif.`] },
-    { id: 'p5', notion: 'puissances', enonce: r`La fonction $f(x) = x^{2/3}$ est définie sur :`, choix: [r`$\mathbb{R}$`, r`$[0\,;+\infty[$`, r`$]0\,;+\infty[$`], bonne: 0,
-      pourquoi: [r`Le dénominateur de l'exposant est 3, impair : la racine cubique existe pour tout réel, donc $D_f = \mathbb{R}$.`, r`Ce serait le cas avec un dénominateur <b>pair</b>, comme $x^{1/2}$. Ici le dénominateur est 3, impair : les nombres négatifs conviennent aussi.`, r`On n'exclut 0 que si l'exposant est négatif. Et le dénominateur 3 est impair : tout réel convient.`] },
-    { id: 'p6', notion: 'puissances', enonce: r`La fonction $h(x) = x^{-1/2}$ est définie sur :`, choix: [r`$]0\,;+\infty[$`, r`$[0\,;+\infty[$`, r`$\mathbb{R}$`], bonne: 0,
-      pourquoi: [r`$x^{-1/2} = \dfrac{1}{\sqrt{x}}$ : il faut $x \ge 0$ pour la racine et $x \neq 0$ pour diviser.`, r`En 0 on diviserait par $\sqrt{0} = 0$ : l'exposant négatif exclut 0.`, r`Le dénominateur de l'exposant est 2, pair : la racine carrée d'un nombre négatif n'existe pas.`] },
+    { id: 'p1', notion: 'puissances', enonce: r`$8^{-2/3}$ est égal à :`, choix: [r`$\dfrac{1}{4}$`, r`$-4$`, r`$4$`], bonne: 0,
+      pourquoi: [r`$8^{1/3} = 2$, puis $2^2 = 4$, et l'exposant négatif fait passer au dénominateur : $8^{-2/3} = \dfrac{1}{4}$.`,
+        r`Un exposant négatif ne rend pas le nombre négatif : il donne l'<b>inverse</b>. $8^{-2/3} = \dfrac{1}{8^{2/3}} = \dfrac{1}{4}$.`,
+        r`$4 = 8^{2/3}$ : tu as oublié le signe moins de l'exposant, qui fait prendre l'inverse.`],
+      correction: [[r`L'exposant négatif donne l'inverse.`, r`8^{-2/3} = \dfrac{1}{8^{2/3}}`], [r`Le dénominateur 3 est une racine cubique, le numérateur 2 un carré.`, r`8^{2/3} = \big(8^{1/3}\big)^{2} = 2^{2} = 4`], [r`Donc :`, r`8^{-2/3} = \dfrac{1}{4}`]] },
+    { id: 'p2', notion: 'puissances', enonce: r`Pour $x > 0$, $\dfrac{x^{5/3}\,\sqrt{x}}{x^{2/3}}$ est égal à :`, choix: [r`$x^{3/2}$`, r`$x^{5/4}$`, r`$x^{17/6}$`], bonne: 0,
+      pourquoi: [r`$\sqrt{x} = x^{1/2}$, puis $\tfrac53 + \tfrac12 - \tfrac23 = 1 + \tfrac12 = \tfrac32$.`,
+        r`Tu as multiplié puis divisé les exposants : $\tfrac53 \times \tfrac12 \div \tfrac23 = \tfrac54$. Pour un produit on <b>additionne</b> les exposants, pour un quotient on les <b>soustrait</b>.`,
+        r`Tu as ajouté l'exposant du dénominateur : $\tfrac53 + \tfrac12 + \tfrac23 = \tfrac{17}{6}$. Diviser par $x^{2/3}$, c'est soustraire $\tfrac23$.`],
+      correction: [[r`On écrit la racine comme une puissance.`, r`\sqrt{x} = x^{1/2}`], [r`Produit : on additionne ; quotient : on soustrait.`, r`\dfrac{5}{3} + \dfrac{1}{2} - \dfrac{2}{3} = 1 + \dfrac{1}{2} = \dfrac{3}{2}`], [r`Donc :`, r`x^{3/2}`]] },
+    { id: 'p3', notion: 'puissances', enonce: r`$\left(\dfrac{1}{16}\right)^{-3/4}$ est égal à :`, choix: [r`$8$`, r`$\dfrac{1}{8}$`, r`$-8$`], bonne: 0,
+      pourquoi: [r`L'exposant négatif inverse la fraction : $\left(\tfrac{1}{16}\right)^{-3/4} = 16^{3/4} = (16^{1/4})^3 = 2^3 = 8$.`,
+        r`$\dfrac{1}{8} = \left(\dfrac{1}{16}\right)^{3/4}$ : tu as oublié le signe moins, qui fait prendre l'inverse.`,
+        r`Un exposant négatif ne change pas le signe du résultat : il inverse. L'inverse de $\tfrac{1}{16}$ est 16, et $16^{3/4} = 8$.`],
+      correction: [[r`L'exposant négatif inverse la fraction.`, r`\left(\dfrac{1}{16}\right)^{-3/4} = 16^{3/4}`], [r`Racine quatrième, puis cube.`, r`16^{1/4} = 2 \qquad 2^{3} = 8`]] },
+    { id: 'p4', notion: 'puissances', enonce: r`La fonction $f(x) = (3 - x)^{1/2}$ est définie pour :`, choix: [r`$x \le 3$`, r`$x \ge 3$`, r`$x \ge 0$`], bonne: 0,
+      pourquoi: [r`L'exposant $\tfrac12$ est une racine carrée (dénominateur 2, pair) : il faut $3 - x \ge 0$, soit $x \le 3$.`,
+        r`Erreur de sens : $3 - x \ge 0$ donne $3 \ge x$. Pour $x = 4$, $3 - x = -1$ et $\sqrt{-1}$ n'existe pas.`,
+        r`C'est la condition pour $x^{1/2}$. Ici la racine porte sur $3 - x$ : c'est lui qui doit être positif ou nul. Pour $x = 5$, par exemple, $3 - x < 0$.`] },
+    { id: 'p5', notion: 'puissances', enonce: r`D'après la Définition 4.1 du cours, la fonction $f(x) = x^{4/6}$ est définie sur :`, choix: [r`$\mathbb{R}$`, r`$[0\,;+\infty[$`, r`$]0\,;+\infty[$`], bonne: 0,
+      pourquoi: [r`La définition demande d'écrire l'exposant sous forme <b>irréductible</b> : $\tfrac46 = \tfrac23$. Le dénominateur 3 est impair : $D_f = \mathbb{R}$.`,
+        r`Le dénominateur 6 est pair, mais la fraction n'est pas irréductible : $\tfrac46 = \tfrac23$, de dénominateur 3, impair. Tout réel convient.`,
+        r`On n'exclut 0 que si l'exposant est négatif. Et après simplification, $\tfrac46 = \tfrac23$ a un dénominateur impair : $D_f = \mathbb{R}$.`] },
+    { id: 'p6', notion: 'puissances', enonce: r`La fonction $h(x) = x^{-3/2}$ est définie sur :`, choix: [r`$]0\,;+\infty[$`, r`$\mathbb{R} \setminus \{0\}$`, r`$[0\,;+\infty[$`], bonne: 0,
+      pourquoi: [r`Dénominateur 2, pair : il faut $x \ge 0$. Exposant négatif : $h(x) = \dfrac{1}{x^{3/2}}$, donc $x \neq 0$.`,
+        r`L'exposant négatif exclut bien 0, mais le dénominateur 2 est pair : $x^{3/2} = (\sqrt{x})^3$ n'existe pas pour $x < 0$.`,
+        r`En 0 on diviserait par $0^{3/2} = 0$ : l'exposant négatif exclut 0 (Définition 4.1).`] },
     { id: 'pg1', notion: 'puissances', gen: () => {
-      const a = entier(2, 5), b = entier(2, 4);
-      if (a * b === a + b) return ({ enonce: r`Pour $x > 0$, $(x^{3})^{4}$ est égal à :`, choix: [r`$x^{12}$`, r`$x^{7}$`, r`$x^{81}$`], bonne: 0,
-        pourquoi: [r`Puissance d'une puissance : on multiplie, $3 \times 4 = 12$.`, r`Tu as additionné les exposants. Pour une puissance de puissance, on les multiplie.`, r`Tu as calculé $3^4$. On multiplie simplement les exposants : $3 \times 4$.`] });
-      return { enonce: r`Pour $x > 0$, $(x^{${a}})^{${b}}$ est égal à :`, choix: [r`$x^{${a * b}}$`, r`$x^{${a + b}}$`, r`$x^{${a ** b}}$`], bonne: 0,
-        pourquoi: [r`Puissance d'une puissance : on multiplie les exposants, $${a} \times ${b} = ${a * b}$.`, r`Tu as additionné les exposants. On les additionne pour un <b>produit</b> $x^{${a}} \times x^{${b}}$ ; pour une puissance de puissance, on les multiplie.`, r`Tu as calculé $${a}^{${b}}$. On multiplie simplement les exposants : $${a} \times ${b} = ${a * b}$.`] };
+      let a, b, c;
+      do { a = entier(2, 5); b = entier(2, 4); c = entier(1, 9); } while (new Set([a * b - c, a + b - c, a * b + c]).size < 3 || a * b === c || a + b === c);
+      return { enonce: r`Pour $x > 0$, $\dfrac{(x^{${a}})^{${b}}}{${xp(c)}}$ est égal à :`, choix: [`$${xp(a * b - c)}$`, `$${xp(a + b - c)}$`, `$${xp(a * b + c)}$`], bonne: 0,
+        pourquoi: [r`Puissance de puissance : on multiplie, $${a} \times ${b} = ${a * b}$. Puis quotient : on soustrait, $${a * b} - ${c} = ${a * b - c}$.`,
+          r`Tu as additionné ${a} et ${b}. Pour une puissance de puissance, $(x^{${a}})^{${b}}$, on <b>multiplie</b> les exposants.`,
+          r`Diviser par $${xp(c)}$, c'est <b>soustraire</b> ${c} à l'exposant, pas l'ajouter.`] };
     } },
     { id: 'pg2', notion: 'puissances', gen: () => {
-      const [n, p, q, bon, d1, d2] = tirer([[8, 2, 3, 4, 16, 6], [16, 3, 4, 8, 12, 64], [27, 2, 3, 9, 18, 6], [64, 2, 3, 16, 32, 8], [32, 3, 5, 8, 6, 96], [81, 3, 4, 27, 9, 243], [125, 2, 3, 25, 5, 10]]);
-      return { enonce: r`$${n}^{${p}/${q}}$ est égal à :`, choix: [`$${bon}$`, `$${d1}$`, `$${d2}$`], bonne: 0,
-        pourquoi: [r`$${n}^{1/${q}} = ${Math.round(n ** (1 / q))}$, puis on élève à la puissance ${p} : $${Math.round(n ** (1 / q))}^{${p}} = ${bon}$.`,
-          r`Ce n'est pas le bon calcul. On prend d'abord la racine ${q}-ième de ${n}, soit ${Math.round(n ** (1 / q))}, puis on l'élève à la puissance ${p}.`,
-          r`Ce n'est pas le bon calcul. On prend d'abord la racine ${q}-ième de ${n}, soit ${Math.round(n ** (1 / q))}, puis on l'élève à la puissance ${p}.`],
-        correction: [[r`Le dénominateur de l'exposant est une racine.`, r`${n}^{1/${q}} = ${Math.round(n ** (1 / q))}`], [r`Le numérateur est une puissance.`, r`${n}^{${p}/${q}} = ${Math.round(n ** (1 / q))}^{${p}} = ${bon}`]] };
+      const [n, pw, q] = tirer([[8, 2, 3], [16, 3, 4], [27, 2, 3], [32, 3, 5], [81, 3, 4], [125, 2, 3], [4, 3, 2], [9, 3, 2]]), r0 = Math.round(n ** (1 / q)), bon = r0 ** pw;
+      const rac = q === 2 ? 'racine carrée' : q === 3 ? 'racine cubique' : `racine ${q}-ième`;
+      return { enonce: r`$${n}^{-${pw}/${q}}$ est égal à :`, choix: [r`$\dfrac{1}{${bon}}$`, `$-${bon}$`, `$${bon}$`], bonne: 0,
+        pourquoi: [r`$${n}^{1/${q}} = ${r0}$, $${r0}^{${pw}} = ${bon}$, et l'exposant négatif donne l'inverse : $\dfrac{1}{${bon}}$.`,
+          r`Un exposant négatif ne rend pas le résultat négatif : il donne l'<b>inverse</b>, $\dfrac{1}{${bon}}$.`,
+          r`$${bon} = ${n}^{${pw}/${q}}$ : tu as oublié le signe moins de l'exposant, qui fait prendre l'inverse.`],
+        correction: [[`L'exposant négatif donne l'inverse.`, r`${n}^{-${pw}/${q}} = \dfrac{1}{${n}^{${pw}/${q}}}`], [`${rac[0].toUpperCase() + rac.slice(1)}, puis puissance ${pw}.`, r`${n}^{1/${q}} = ${r0} \qquad ${r0}^{${pw}} = ${bon}`]] };
     } },
     { id: 'pg3', notion: 'puissances', gen: () => {
-      let a, b; do { a = entier(2, 7); b = entier(2, 7); } while (a * b === a + b);
-      return { enonce: r`Pour $x > 0$, $x^{${a}} \times x^{${b}}$ est égal à :`, choix: [r`$x^{${a + b}}$`, r`$x^{${a * b}}$`, r`$2x^{${a + b}}$`], bonne: 0,
-        pourquoi: [r`Produit de puissances du même nombre : on additionne, $${a} + ${b} = ${a + b}$.`, r`Tu as multiplié les exposants : c'est la règle de $(x^{${a}})^{${b}}$. Pour un produit, on les additionne.`, r`Il n'y a aucun 2 à ajouter : $x^{${a}} \times x^{${b}}$, c'est $x$ multiplié ${a + b} fois par lui-même.`] };
+      const a = tirer([1, 3, 5, 7]), b = entier(1, 4);
+      return { enonce: r`Pour $x > 0$, $\sqrt{${xp(a)}} \times ${xp(b)}$ est égal à :`, choix: [`$x^{${fq(a + 2 * b, 2)}}$`, (a + b) === 2 ? '$x$' : `$x^{${fq(a + b, 2)}}$`, `$${xp(2 * a + b)}$`], bonne: 0,
+        pourquoi: [r`$\sqrt{${xp(a)}} = x^{${a}/2}$, puis on additionne : $\dfrac{${a}}{2} + ${b} = \dfrac{${a + 2 * b}}{2}$.`,
+          r`La racine ne porte que sur $${xp(a)}$, pas sur $${xp(b)}$ : seul l'exposant ${a} est divisé par 2.`,
+          r`Une racine carrée est un exposant $\tfrac12$ : on <b>divise</b> l'exposant par 2, on ne le multiplie pas.`] };
     } },
 
-    { id: 'p7', notion: 'puissances', enonce: r`Pour $x > 0$, $\sqrt[3]{x^{2}}$ s'écrit aussi :`, choix: [r`$x^{2/3}$`, r`$x^{3/2}$`, r`$x^{6}$`], bonne: 0,
-      pourquoi: [r`La racine cubique est l'exposant $\tfrac13$ : $(x^{2})^{1/3} = x^{2/3}$.`, r`La fraction est inversée : l'indice de la racine (3) va au <b>dénominateur</b> de l'exposant.`, r`Tu as multiplié 2 par 3. Une racine cubique est un exposant $\tfrac13$ : on multiplie 2 par $\tfrac13$.`] },
-    { id: 'p8', notion: 'puissances', enonce: r`Pour $x > 0$, $\dfrac{1}{x^{4}}$ s'écrit aussi :`, choix: [r`$x^{-4}$`, r`$x^{1/4}$`, r`$-x^{4}$`], bonne: 0,
-      pourquoi: [r`Passer au dénominateur change le signe de l'exposant.`, r`$x^{1/4}$ est la racine quatrième de $x$. L'inverse se note avec un exposant <b>négatif</b>.`, r`Le signe moins va dans l'exposant, pas devant : $-x^{4}$ est un nombre négatif, alors que $\dfrac{1}{x^{4}}$ est positif.`] },
+    { id: 'p7', notion: 'puissances', enonce: r`Pour $x > 0$, $\dfrac{\sqrt[3]{x^{2}}}{\sqrt{x}}$ s'écrit aussi :`, choix: [r`$x^{1/6}$`, r`$x^{4/3}$`, r`$x^{7/6}$`], bonne: 0,
+      pourquoi: [r`$\sqrt[3]{x^2} = x^{2/3}$ et $\sqrt{x} = x^{1/2}$ ; quotient : $\tfrac23 - \tfrac12 = \tfrac16$.`,
+        r`Tu as divisé les exposants : $\tfrac23 \div \tfrac12 = \tfrac43$. Pour un quotient de puissances, on les <b>soustrait</b>.`,
+        r`Tu as additionné les exposants : $\tfrac23 + \tfrac12 = \tfrac76$. Diviser par $x^{1/2}$, c'est <b>soustraire</b> $\tfrac12$.`],
+      correction: [[r`On écrit les racines comme des puissances.`, r`\sqrt[3]{x^{2}} = x^{2/3} \qquad \sqrt{x} = x^{1/2}`], [r`Quotient : on soustrait les exposants.`, r`\dfrac{2}{3} - \dfrac{1}{2} = \dfrac{4 - 3}{6} = \dfrac{1}{6}`]] },
+    { id: 'p8', notion: 'puissances', enonce: r`Pour $x > 0$, $\dfrac{1}{\sqrt[4]{x^{3}}}$ s'écrit aussi :`, choix: [r`$x^{-3/4}$`, r`$x^{-4/3}$`, r`$-x^{3/4}$`], bonne: 0,
+      pourquoi: [r`$\sqrt[4]{x^3} = x^{3/4}$, et passer au dénominateur change le signe de l'exposant.`,
+        r`La fraction est inversée : l'indice de la racine (4) va au <b>dénominateur</b> de l'exposant, la puissance (3) au numérateur.`,
+        r`Le signe moins va dans l'exposant, pas devant : $-x^{3/4}$ est négatif, alors que $\dfrac{1}{\sqrt[4]{x^{3}}}$ est positif.`] },
     { id: 'pg4', notion: 'puissances', gen: () => {
-      let a, b; do { a = entier(3, 7); b = entier(2, 6); } while (a === b);
-      return { enonce: r`Pour $x > 0$, $x^{${a}} \times x^{-${b}}$ est égal à :`, choix: [r`$x^{${a - b}}$`, r`$x^{${a + b}}$`, r`$x^{-${a * b}}$`], bonne: 0,
-        pourquoi: [r`On additionne les exposants en gardant leur signe : $${a} + (-${b}) = ${a - b}$.`, r`Tu as oublié le signe moins du second exposant : $${a} + (-${b}) = ${a - b}$, pas ${a + b}.`, r`Tu as multiplié les exposants. Pour un produit de puissances du même nombre, on les <b>additionne</b>.`] };
+      let a, b, c;
+      do { a = entier(1, 4); b = entier(2, 4); c = entier(2, 9); } while (new Set([c - a * b, c - a + b, c + a * b]).size < 3 || c - a * b === 0 || c - a + b === 0);
+      return { enonce: r`Pour $x > 0$, $(x^{-${a}})^{${b}} \times ${xp(c)}$ est égal à :`, choix: [`$${xp(c - a * b)}$`, `$${xp(c - a + b)}$`, `$${xp(c + a * b)}$`], bonne: 0,
+        pourquoi: [r`$(x^{-${a}})^{${b}} = x^{-${a * b}}$ (on multiplie), puis $-${a * b} + ${c} = ${c - a * b}$.`,
+          r`Tu as additionné $-${a}$ et ${b}. Pour une puissance de puissance, on <b>multiplie</b> : $-${a} \times ${b} = -${a * b}$.`,
+          r`Tu as perdu le signe moins : $(x^{-${a}})^{${b}} = x^{-${a * b}}$, pas $x^{${a * b}}$.`] };
     } },
 
     // Le logarithme
@@ -537,49 +570,80 @@ export default {
       pourquoi: [r`$\ln(x)$ n'existe pas pour $x \le 0$ : aucune puissance de $e$ ne donne un nombre négatif ou nul.`, r`Il faut $x$ strictement positif.`, r`Zéro est exclu : $\ln(0)$ n'existe pas, car $e^y$ ne vaut jamais 0.`] },
     { id: 'l2', notion: 'logarithme', source: 'prof', num: 402, enonce: r`$\ln(e^{5})$ est égal à :`, choix: [r`$e^{5}$`, r`$5$`, r`$\ln(5)$`], bonne: 1,
       pourquoi: [r`ln défait l'exponentielle : il ne reste que la puissance, 5.`, r`$\ln(e^{k}) = k$.`, r`$\ln(e^5)$ demande « $e$ puissance combien donne $e^5$ ? ». Réponse : 5.`] },
-    { id: 'l3', notion: 'logarithme', enonce: r`$\ln(1)$ est égal à :`, choix: ['$0$', '$1$', '$e$'], bonne: 0,
-      pourquoi: [r`$e^0 = 1$, donc $\ln(1) = 0$.`, r`C'est $\ln(e)$ qui vaut 1. Pour obtenir 1, il faut élever $e$ à la puissance 0.`, r`$\ln(1)$ est la puissance qui donne 1 : c'est 0.`] },
-    { id: 'l4', notion: 'logarithme', enonce: r`Si $0 < x < 1$, alors $\ln(x)$ est :`, choix: ['strictement négatif', 'strictement positif', 'non défini'], bonne: 0,
-      pourquoi: [r`$\ln$ est croissante et $\ln(1) = 0$ : avant 1, elle est négative.`, r`$\ln(x)$ n'est positif qu'à partir de $x > 1$.`, r`$\ln$ est définie pour tout $x > 0$, donc aussi entre 0 et 1. Elle y est négative.`] },
-    { id: 'l5', notion: 'logarithme', enonce: r`$\log_2(8)$ est égal à :`, choix: ['$3$', '$4$', '$16$'], bonne: 0,
-      pourquoi: [r`$2^3 = 8$.`, r`$2^4 = 16$, pas 8. Et 8 divisé par 2 n'est pas la question posée.`, r`Tu as multiplié. $\log_2(8)$ demande à quelle puissance élever 2 pour obtenir 8.`] },
-    { id: 'l6', notion: 'logarithme', enonce: r`Quand $x$ tend vers $0$ par valeurs positives, $\ln(x)$ tend vers :`, choix: [r`$-\infty$`, r`$0$`, r`$+\infty$`], bonne: 0,
-      pourquoi: [r`La courbe plonge le long de l'axe vertical.`, r`C'est $\ln(1)$ qui vaut 0. Près de 0, la courbe plonge vers $-\infty$.`, r`$+\infty$ est la limite quand $x$ tend vers $+\infty$.`] },
+    { id: 'l3', notion: 'logarithme', enonce: r`$\ln\big(\sqrt{e}\big) + \ln\!\left(\dfrac{1}{e^{2}}\right)$ est égal à :`, choix: [r`$-\dfrac{3}{2}$`, r`$\dfrac{5}{2}$`, r`$-1$`], bonne: 0,
+      pourquoi: [r`$\sqrt{e} = e^{1/2}$ et $\dfrac{1}{e^2} = e^{-2}$ : on obtient $\tfrac12 - 2 = -\tfrac32$.`,
+        r`$\ln\!\left(\dfrac{1}{e^{2}}\right) = \ln(e^{-2}) = -2$, pas $+2$ : l'inverse donne un exposant négatif.`,
+        r`$\ln(\sqrt{e})$ vaut $\tfrac12$, pas 1 : $\sqrt{e} = e^{1/2}$.`],
+      correction: [[r`On écrit tout en puissances de $e$.`, r`\sqrt{e} = e^{1/2} \qquad \dfrac{1}{e^{2}} = e^{-2}`], [r`$\ln(e^k) = k$.`, r`\dfrac{1}{2} + (-2) = -\dfrac{3}{2}`]] },
+    { id: 'l4', notion: 'logarithme', enonce: r`Pour quelles valeurs de $x$ le nombre $\ln(x - 2)$ est-il strictement négatif ?`, choix: [r`$2 < x < 3$`, r`$x < 3$`, r`$0 < x < 1$`], bonne: 0,
+      pourquoi: [r`Il faut $x - 2 > 0$ pour que le logarithme existe, et $\ln(x - 2) < 0$ quand $0 < x - 2 < 1$ : donc $2 < x < 3$.`,
+        r`Tu as oublié la condition d'existence : $\ln(x - 2)$ n'existe que si $x > 2$. Pour $x = 1$, $\ln(-1)$ n'a pas de sens.`,
+        r`C'est la condition pour $\ln(x)$. Ici c'est $x - 2$ qui doit être entre 0 et 1, donc $x$ entre 2 et 3.`] },
+    { id: 'l5', notion: 'logarithme', enonce: r`$\log_{4}(8)$ est égal à :`, choix: [r`$\dfrac{3}{2}$`, r`$2$`, r`$3$`], bonne: 0,
+      pourquoi: [r`On cherche $y$ tel que $4^{y} = 8$. Comme $4 = 2^2$ et $8 = 2^3$ : $2^{2y} = 2^3$, donc $y = \tfrac32$. Vérification : $4^{3/2} = (\sqrt{4})^3 = 8$.`,
+        r`Tu as divisé 8 par 4. Le logarithme demande à quelle <b>puissance</b> élever 4 pour obtenir 8 : $4^2 = 16$, c'est trop.`,
+        r`$3 = \log_{2}(8)$ : c'est en base 2. En base 4, $4^3 = 64$.`],
+      correction: [[r`Définition 4.2.`, r`\log_{4}(8) = y \iff 4^{y} = 8`], [r`Avec la formule de changement de base.`, r`\log_{4}(8) = \dfrac{\ln(8)}{\ln(4)} = \dfrac{3\ln(2)}{2\ln(2)} = \dfrac{3}{2}`]] },
+    { id: 'l6', notion: 'logarithme', enonce: r`À la calculatrice, $\ln(0{,}001)$ vaut environ :`, choix: [r`$-6{,}91$`, r`$0$, car $\ln(x)$ tend vers 0 quand $x$ tend vers 0`, r`rien : il n'existe pas, car $0{,}001 < 1$`], bonne: 0,
+      pourquoi: [r`$\ln(0{,}001) = \ln(10^{-3}) = -3\ln(10) \approx -6{,}91$. Près de 0, $\ln$ plonge vers $-\infty$.`,
+        r`Quand $x$ tend vers 0 par valeurs positives, $\ln(x)$ tend vers $-\infty$, pas vers 0. C'est $\ln(1)$ qui vaut 0.`,
+        r`$\ln$ est définie pour tout $x > 0$, donc aussi entre 0 et 1. Elle y est simplement négative.`] },
     { id: 'lg1', notion: 'logarithme', gen: () => {
-      const k = tirer([-4, -3, -2, 2, 3, 4, 6, 7, 8, 9]);
-      return { enonce: r`$\ln(e^{${k}})$ est égal à :`, choix: [`$${k}$`, r`$e^{${k}}$`, r`$${k}\,e$`], bonne: 0,
-        pourquoi: [r`$\ln(e^{k}) = k$ : le logarithme redonne la puissance.`, r`ln défait l'exponentielle, il ne reste que l'exposant ${k}.`, r`Le $e$ disparaît complètement : $\ln(e^{${k}})$ est la puissance à laquelle élever $e$ pour obtenir $e^{${k}}$.`] };
+      let a, b; do { a = entier(2, 9); b = entier(1, 6); } while (a === b);
+      const eb = b === 1 ? 'e' : `e^{${b}}`;
+      return { enonce: r`$\ln\big(e^{${a}}\big) + \ln\!\left(\dfrac{1}{${eb}}\right)$ est égal à :`, choix: [`$${a - b}$`, `$${a + b}$`, `$${ep(a - b)}$`], bonne: 0,
+        pourquoi: [r`$\ln(e^{${a}}) = ${a}$ et $\dfrac{1}{${eb}} = e^{-${b}}$, donc $\ln(e^{-${b}}) = -${b}$. Total : $${a - b}$.`,
+          r`$\ln\!\left(\dfrac{1}{${eb}}\right) = -${b}$, pas $+${b}$ : l'inverse donne un exposant négatif.`,
+          r`Le logarithme défait l'exponentielle : le résultat est un simple nombre, $${a} - ${b} = ${a - b}$, sans $e$.`] };
     } },
     { id: 'lg2', notion: 'logarithme', gen: () => {
-      let b, k; do { b = tirer([2, 3, 5, 10]); k = entier(2, 4); } while (new Set([k, b ** k / b, b * k]).size < 3 || b ** k > 1000);
-      const N = b ** k;
-      return { enonce: r`$\log_{${b}}(${fr(N)})$ est égal à :`, choix: [`$${k}$`, `$${fr(N / b)}$`, `$${b * k}$`], bonne: 0,
-        pourquoi: [r`$${b}^{${k}} = ${fr(N)}$.`, r`Tu as divisé ${nb(N)} par ${b}. Le logarithme demande à quelle <b>puissance</b> élever ${b} pour obtenir ${nb(N)}.`, r`On cherche l'exposant $y$ tel que $${b}^{y} = ${fr(N)}$ : c'est ${k}.`] };
+      const b = tirer([2, 3, 5, 10]), k = b === 10 ? tirer([1, 3]) : tirer([1, 3, 5]), N = b ** k, bk = k === 1 ? `${b}` : `${b}^{${k}}`;
+      return { enonce: r`$\log_{${b}}\big(\sqrt{${fr(N)}}\big)$ est égal à :`, choix: [r`$\dfrac{${k}}{2}$`, `$${k}$`, `$${2 * k}$`], bonne: 0,
+        pourquoi: [r`$${fr(N)} = ${bk}$, donc $\sqrt{${fr(N)}} = ${b}^{${k}/2}$ et $\log_{${b}}\big(${b}^{${k}/2}\big) = \dfrac{${k}}{2}$.`,
+          r`$${k} = \log_{${b}}(${fr(N)})$ : tu as oublié la racine. Une racine carrée divise l'exposant par 2.`,
+          r`Une racine carrée <b>divise</b> l'exposant par 2 (c'est un exposant $\tfrac12$), elle ne le multiplie pas.`],
+        correction: [[`On écrit ${nb(N)} comme une puissance de ${b}.`, r`\sqrt{${fr(N)}} = \big(${bk}\big)^{1/2} = ${b}^{${k}/2}`], [`Définition 4.2.`, r`\log_{${b}}\big(${b}^{${k}/2}\big) = \dfrac{${k}}{2}`]] };
     } },
 
     // Propriétés
     { id: 'q1', notion: 'proprietes', source: 'prof', num: 403, enonce: r`Pour $a > 0$ et $b > 0$, $\ln(ab)$ est égal à :`, choix: [r`$\ln(a) + \ln(b)$`, r`$\ln(a)\,\ln(b)$`, r`$\ln(a - b)$`], bonne: 0,
       pourquoi: [r`Le logarithme transforme un produit en somme.`, r`Le produit à l'intérieur ressort en somme, pas en produit.`, r`Aucune formule ne donne $\ln(a - b)$, qui n'existe d'ailleurs que si $a > b$. Le produit $ab$ ressort en <b>somme</b> de logarithmes : $\ln(a) + \ln(b)$.`] },
-    { id: 'q2', notion: 'proprietes', enonce: r`Pour $a > 0$ et $b > 0$, $\ln\!\left(\dfrac{a}{b}\right)$ est égal à :`, choix: [r`$\ln(a) - \ln(b)$`, r`$\dfrac{\ln(a)}{\ln(b)}$`, r`$\ln(a - b)$`], bonne: 0,
-      pourquoi: [r`Un quotient devient une différence.`, r`$\dfrac{\ln(a)}{\ln(b)}$ est la formule du changement de base, $\log_b(a)$. Le quotient à l'intérieur donne une différence.`, r`C'est l'inverse : la différence est à l'extérieur des logarithmes.`] },
-    { id: 'q3', notion: 'proprietes', enonce: r`Pour $x > 0$, $\ln(x^{3})$ est égal à :`, choix: [r`$3\,\ln(x)$`, r`$\big(\ln(x)\big)^{3}$`, r`$\ln(3x)$`], bonne: 0,
-      pourquoi: [r`L'exposant descend devant le logarithme.`, r`$(\ln x)^3$ élève le logarithme au cube, ce n'est pas la même chose que le logarithme de $x^3$.`, r`$\ln(3x) = \ln(3) + \ln(x)$. Ici le 3 est un exposant : il descend devant.`] },
+    { id: 'q2', notion: 'proprietes', enonce: r`$\ln(50) - 2\ln(5)$ est égal à :`, choix: [r`$\ln(2)$`, r`$\ln(5)$`, r`$\ln(25)$`], bonne: 0,
+      pourquoi: [r`$2\ln(5) = \ln(5^2) = \ln(25)$, puis $\ln(50) - \ln(25) = \ln\!\left(\dfrac{50}{25}\right) = \ln(2)$.`,
+        r`Tu as écrit $2\ln(5) = \ln(10)$. L'exposant remonte en puissance : c'est $\ln(5^{2}) = \ln(25)$, pas $\ln(2 \times 5)$.`,
+        r`Tu as soustrait à l'intérieur : $\ln(50 - 25)$. Une différence de logarithmes est le logarithme d'un <b>quotient</b>.`],
+      correction: [[r`Le coefficient remonte en exposant.`, r`2\ln(5) = \ln(5^{2}) = \ln(25)`], [r`Différence de logarithmes : quotient.`, r`\ln(50) - \ln(25) = \ln\!\left(\dfrac{50}{25}\right) = \ln(2)`]] },
+    { id: 'q3', notion: 'proprietes', enonce: r`Pour quels réels $x$ l'égalité $\ln(x^{2}) = 2\ln(x)$ est-elle vraie ?`, choix: [r`pour $x > 0$ seulement`, r`pour tout $x \neq 0$`, r`pour tout réel $x$`], bonne: 0,
+      pourquoi: [r`Le membre de droite, $2\ln(x)$, n'existe que pour $x > 0$ : la Proposition 4.2 est énoncée pour $x > 0$.`,
+        r`$\ln(x^2)$ existe bien pour tout $x \neq 0$, mais $2\ln(x)$ n'existe pas pour $x < 0$. Pour $x = -1$ : $\ln(1) = 0$ à gauche, $2\ln(-1)$ impossible à droite.`,
+        r`En $x = 0$, ni $\ln(0^2)$ ni $\ln(0)$ n'existent. Et pour $x < 0$, $\ln(x)$ n'existe pas.`] },
     { id: 'q4', notion: 'proprietes', source: 'prof', num: 408, enonce: r`Pour $a > 0$ et $a \neq 1$, le logarithme en base $a$ est donné par :`, choix: [r`$\log_a(x) = \dfrac{\ln(x)}{\ln(a)}$`, r`$\log_a(x) = \ln(x) - \ln(a)$`, r`$\log_a(x) = a\,\ln(x)$`], bonne: 0,
       pourquoi: [r`C'est la formule de changement de base.`, r`$\ln(x) - \ln(a)$ vaut $\ln(x/a)$. Le changement de base est un <b>quotient</b> de logarithmes.`, r`On divise par $\ln(a)$, on ne multiplie pas par $a$.`] },
-    { id: 'q5', notion: 'proprietes', enonce: r`Pour $a > 0$ et $b > 0$, $\ln(a + b)$ :`, choix: ['ne se simplifie par aucune formule', r`est égal à $\ln(a) + \ln(b)$`, r`est égal à $\ln(a) \times \ln(b)$`], bonne: 0,
-      pourquoi: [r`Le ln transforme les produits, pas les sommes.`, r`$\ln(a) + \ln(b) = \ln(ab)$, pas $\ln(a+b)$. Vérifie : $\ln(2+3) \approx 1{,}61$ mais $\ln(2) + \ln(3) \approx 1{,}79$.`, r`Aucune règle ne donne un produit de logarithmes.`] },
-    { id: 'q6', notion: 'proprietes', enonce: r`Pour $x > 0$, $\ln\!\left(\dfrac{1}{x}\right)$ est égal à :`, choix: [r`$-\ln(x)$`, r`$\dfrac{1}{\ln(x)}$`, r`$1 - \ln(x)$`], bonne: 0,
-      pourquoi: [r`$\ln(1/x) = \ln(1) - \ln(x) = 0 - \ln(x)$.`, r`L'inverse à l'intérieur ne donne pas l'inverse du logarithme : $\ln(1/x) = \ln(x^{-1}) = -\ln(x)$.`, r`$\ln(1)$ vaut 0, pas 1 : $\ln(1) - \ln(x) = -\ln(x)$.`] },
+    { id: 'q5', notion: 'proprietes', enonce: r`Laquelle de ces égalités est vraie pour tout $x > 0$ ?`, choix: [r`$\ln(3x) - \ln(3) = \ln(x)$`, r`$\ln(x + 3) = \ln(x) + \ln(3)$`, r`$\big(\ln(x)\big)^{2} = 2\ln(x)$`], bonne: 0,
+      pourquoi: [r`$\ln(3x) = \ln(3) + \ln(x)$ (logarithme d'un produit), donc $\ln(3x) - \ln(3) = \ln(x)$.`,
+        r`Le logarithme transforme les <b>produits</b>, pas les sommes : $\ln(x) + \ln(3) = \ln(3x)$. Pour $x = 1$ : $\ln(4) \approx 1{,}39$ mais $\ln(1) + \ln(3) \approx 1{,}10$.`,
+        r`$2\ln(x) = \ln(x^2)$ : c'est l'exposant <b>à l'intérieur</b> qui descend. $(\ln x)^2$ est le carré du logarithme : pour $x = e$, il vaut 1, alors que $2\ln(e) = 2$.`] },
+    { id: 'q6', notion: 'proprietes', enonce: r`On sait que $\ln(a) = 2$ et $\ln(b) = 3$. Alors $\ln\!\left(\dfrac{a^{2}}{\sqrt{b}}\right)$ vaut :`, choix: [r`$\dfrac{5}{2}$`, r`$\dfrac{8}{3}$`, r`$-2$`], bonne: 0,
+      pourquoi: [r`$\ln(a^2) - \ln(b^{1/2}) = 2\ln(a) - \tfrac12\ln(b) = 4 - \tfrac32 = \tfrac52$.`,
+        r`Tu as divisé les logarithmes : $\dfrac{4}{3/2}$. Le logarithme d'un quotient est une <b>différence</b> : $\ln(a^2) - \ln(\sqrt{b})$.`,
+        r`Tu as traité $\sqrt{b}$ comme $b^2$ : $4 - 2 \times 3$. Une racine carrée est un exposant $\tfrac12$ : $\ln(\sqrt{b}) = \tfrac12 \times 3$.`],
+      correction: [[r`Quotient : différence.`, r`\ln\!\left(\dfrac{a^{2}}{\sqrt{b}}\right) = \ln(a^{2}) - \ln\big(b^{1/2}\big)`], [r`Les exposants descendent devant.`, r`2\ln(a) - \dfrac{1}{2}\ln(b) = 2 \times 2 - \dfrac{1}{2} \times 3 = 4 - \dfrac{3}{2} = \dfrac{5}{2}`]] },
     { id: 'qg1', notion: 'proprietes', gen: () => {
-      let a, b; do { a = entier(2, 9); b = entier(2, 9); } while (a * b === a + b);
-      return { enonce: r`$\ln(${a}) + \ln(${b})$ est égal à :`, choix: [r`$\ln(${a * b})$`, r`$\ln(${a + b})$`, r`$\ln(${a}) \times \ln(${b})$`], bonne: 0,
-        pourquoi: [r`Une somme de logarithmes est le logarithme du produit : $${a} \times ${b} = ${a * b}$.`, r`Tu as additionné à l'intérieur. La somme de deux ln est le ln du <b>produit</b>.`, r`Une somme ne devient pas un produit de logarithmes.`] };
+      let i, j; do { i = entier(1, 3); j = entier(1, 2); } while (i === 1 && j === 1);
+      const N = 2 ** i * 3 ** j, t = (k, b) => `${k === 1 ? '' : k}\\ln(${b})`, c = (k, b) => (k === 1 ? `\\ln(${b})` : `\\big(\\ln(${b})\\big)^{${k}}`), pw = (b, k) => (k === 1 ? `${b}` : `${b}^{${k}}`);
+      const [k, b] = i > 1 ? [i, 2] : [j, 3];
+      return { enonce: r`$\ln(${N})$ est égal à :`, choix: [`$${t(i, 2)} + ${t(j, 3)}$`, `$${c(i, 2)} + ${c(j, 3)}$`, `$${t(i, 2)} \\times ${t(j, 3)}$`], bonne: 0,
+        pourquoi: [r`$${N} = ${pw(2, i)} \times ${pw(3, j)}$ : le produit devient une somme, et les exposants descendent devant.`,
+          r`L'exposant descend <b>devant</b> le logarithme : $\ln(${b}^{${k}}) = ${k}\ln(${b})$, pas $\big(\ln(${b})\big)^{${k}}$.`,
+          r`Le logarithme d'un produit est une <b>somme</b> de logarithmes, pas un produit.`],
+        correction: [[`On décompose ${N}.`, r`${N} = ${pw(2, i)} \times ${pw(3, j)}`], [`Produit, puis exposants.`, r`\ln(${N}) = \ln(${pw(2, i)}) + \ln(${pw(3, j)}) = ${t(i, 2)} + ${t(j, 3)}`]] };
     } },
     { id: 'qg2', notion: 'proprietes', gen: () => {
-      const b = tirer([2, 3]), k = entier(3, b === 2 ? 6 : 4), N = b ** k;
-      return { enonce: r`$\ln(${N})$ s'écrit aussi :`, choix: [r`$${k}\,\ln(${b})$`, r`$\big(\ln(${b})\big)^{${k}}$`, r`$${N / b}\,\ln(${b})$`], bonne: 0,
-        pourquoi: [r`$${N} = ${b}^{${k}}$, et l'exposant descend devant : $\ln(${b}^{${k}}) = ${k}\,\ln(${b})$.`, r`C'est $\ln(${b})$ élevé à la puissance ${k}, ce qui n'a rien à voir avec $\ln(${b}^{${k}})$.`, r`Tu as écrit $${N} = ${N / b} \times ${b}$ et sorti le facteur ${N / b}. Seul un <b>exposant</b> descend devant le ln : $${N} = ${b}^{${k}}$, donc c'est ${k} qui descend.`],
-        correction: [[r`On écrit ${N} comme une puissance de ${b}.`, r`${N} = ${b}^{${k}}`], [r`L'exposant descend devant le logarithme.`, r`\ln(${b}^{${k}}) = ${k}\,\ln(${b})`]] };
+      let u, k; do { u = tirer([2, 3, 4, 5, -2]); k = entier(2, 5); } while (new Set([k * u - 1, k * (u - 1), u ** k - 1]).size < 3);
+      return { enonce: r`On sait que $\ln(a) = ${u}$. Alors $\ln\!\left(\dfrac{a^{${k}}}{e}\right)$ vaut :`, choix: [`$${k * u - 1}$`, `$${k * (u - 1)}$`, `$${u ** k - 1}$`], bonne: 0,
+        pourquoi: [r`$\ln(a^{${k}}) - \ln(e) = ${k}\ln(a) - 1 = ${k} \times ${p(u)} - 1 = ${k * u - 1}$.`,
+          r`Tu as multiplié $\ln(a) - 1$ par ${k}. L'exposant ${k} ne porte que sur $a$ : $\ln(a^{${k}}) = ${k}\ln(a)$, et on retire ensuite $\ln(e) = 1$.`,
+          r`Tu as calculé $\big(\ln(a)\big)^{${k}}$. L'exposant descend <b>devant</b> le logarithme : $\ln(a^{${k}}) = ${k}\ln(a)$.`] };
     } },
     { id: 'qg3', notion: 'proprietes', gen: () => {
       let b, x, v; do { b = tirer([2, 3, 5]); x = tirer([10, 20, 50, 100]); v = [Math.log(x) / Math.log(b), Math.log(x) - Math.log(b), x / b]; } while (Math.min(Math.abs(v[0] - v[1]), Math.abs(v[0] - v[2])) < .4); // « environ » : aucun piège ne doit pouvoir passer pour un arrondi de la bonne réponse
@@ -593,51 +657,81 @@ export default {
       pourquoi: [r`Elle monte toujours : $e^{x}$ augmente quand $x$ augmente.`, r`Elle varie : $e^0 = 1$ et $e^1 \approx 2{,}718$.`, r`Strictement croissante, et de plus en plus vite.`] },
     { id: 'e2', notion: 'exponentielle', source: 'prof', num: 404, enonce: r`$e^{\ln(12)}$ est égal à :`, choix: [r`$12$`, r`$\ln(12)$`, r`$e^{12}$`], bonne: 0,
       pourquoi: [r`exp et ln sont réciproques.`, r`exp défait entièrement le logarithme : il reste 12.`, r`exp défait le ln : il ne reste que 12.`] },
-    { id: 'e3', notion: 'exponentielle', enonce: r`Pour tout réel $x$, le nombre $e^{x}$ est :`, choix: ['strictement positif', 'positif, et nul pour certains $x$', 'de signe quelconque'], bonne: 0,
-      pourquoi: [r`L'image de exp est $]0\,;+\infty[$.`, r`$e^{x}$ ne vaut jamais 0 : il s'en approche quand $x \to -\infty$ sans l'atteindre.`, r`Même pour $x$ très négatif, $e^{x}$ reste positif : $e^{-1} \approx 0{,}368$.`] },
-    { id: 'e4', notion: 'exponentielle', enonce: r`$e^{0}$ est égal à :`, choix: ['$1$', '$0$', '$e$'], bonne: 0,
-      pourquoi: [r`Tout nombre non nul à la puissance 0 vaut 1.`, r`Une exponentielle ne vaut jamais 0. Puissance 0 donne 1.`, r`C'est $e^{1}$ qui vaut $e$.`] },
-    { id: 'e5', notion: 'exponentielle', enonce: r`Quand $x$ tend vers $-\infty$, $e^{x}$ tend vers :`, choix: ['$0$', r`$-\infty$`, '$1$'], bonne: 0,
-      pourquoi: [r`La courbe se rapproche de l'axe des abscisses.`, r`$e^{x}$ est toujours positif, il ne peut pas tendre vers $-\infty$.`, r`1 est la valeur en $x = 0$. Très loin à gauche, $e^{x}$ devient minuscule.`] },
-    { id: 'e6', notion: 'exponentielle', enonce: r`Pour tous réels $a$ et $b$, $e^{a+b}$ est égal à :`, choix: [r`$e^{a}\,e^{b}$`, r`$e^{a} + e^{b}$`, r`$e^{ab}$`], bonne: 0,
-      pourquoi: [r`Une somme en exposant donne un produit.`, r`Une somme en exposant ne donne pas une somme : elle donne un produit.`, r`$e^{ab}$ correspond à $(e^{a})^{b}$.`] },
-    { id: 'e7', notion: 'exponentielle', enonce: r`L'ensemble des valeurs prises par $e^{x}$ (son image) est :`, choix: [r`$]0\,;+\infty[$`, r`$\mathbb{R}$`, r`$[0\,;+\infty[$`], bonne: 0,
-      pourquoi: [r`Tous les réels strictement positifs, et seulement eux.`, r`$\mathbb{R}$ est son domaine de définition, pas son image : $e^{x}$ n'est jamais négatif.`, r`0 n'est jamais atteint.`] },
+    { id: 'e3', notion: 'exponentielle', enonce: r`Quel est le signe de $f(x) = (x - 2)\,e^{x}$ ?`, choix: [r`négatif sur $]-\infty\,;2[$, positif sur $]2\,;+\infty[$`, r`positif pour tout $x$, car $e^{x} > 0$`, r`nul en $x = 0$ et en $x = 2$, du signe de $x(x - 2)$ ailleurs`], bonne: 0,
+      pourquoi: [r`$e^{x} > 0$ pour tout $x$ : le signe de $f$ est celui de $x - 2$.`,
+        r`$e^{x}$ est bien toujours positif, mais il est multiplié par $x - 2$, négatif pour $x < 2$. Par exemple $f(0) = -2$.`,
+        r`$e^{0} = 1$, pas 0 : $f(0) = (0 - 2) \times 1 = -2$. Une exponentielle ne s'annule jamais, donc $f$ ne s'annule qu'en $x = 2$.`] },
+    { id: 'e4', notion: 'exponentielle', enonce: r`$e^{2\ln(3)}$ est égal à :`, choix: [r`$9$`, r`$6$`, r`$3e^{2}$`], bonne: 0,
+      pourquoi: [r`$2\ln(3) = \ln(3^2) = \ln(9)$, et $e^{\ln(9)} = 9$.`,
+        r`Le 2 n'est pas un facteur de 3 : $2\ln(3) = \ln(3^{2})$, donc le résultat est $3^2 = 9$, pas $2 \times 3$.`,
+        r`Tu as séparé en $e^{2} \times e^{\ln(3)}$ : ce serait vrai pour $e^{2 + \ln(3)}$. Ici c'est un <b>produit</b> dans l'exposant : $e^{2\ln(3)} = \big(e^{\ln(3)}\big)^{2} = 9$.`] },
+    { id: 'e5', notion: 'exponentielle', enonce: r`Soit $f(x) = 3 + 2e^{-x}$. Quand $x$ tend vers $+\infty$, la courbe de $f$ se rapproche de la droite :`, choix: [r`$y = 3$`, r`$y = 5$`, r`$y = 0$`], bonne: 0,
+      pourquoi: [r`Quand $x$ tend vers $+\infty$, $-x$ tend vers $-\infty$, donc $e^{-x}$ tend vers 0 : $f(x)$ tend vers $3 + 0 = 3$.`,
+        r`$5 = f(0) = 3 + 2e^{0}$ : c'est la valeur en $x = 0$. Quand $x$ grandit, $e^{-x}$ devient minuscule.`,
+        r`C'est $e^{-x}$ qui tend vers 0, pas $f$ : il reste le 3.`] },
+    { id: 'e6', notion: 'exponentielle', enonce: r`Pour tout réel $x$, $\dfrac{e^{2x} \times e^{1 - x}}{e^{x + 1}}$ est égal à :`, choix: [r`$1$`, r`$e^{2}$`, r`$e^{2x + 2}$`], bonne: 0,
+      pourquoi: [r`Exposant : $2x + (1 - x) - (x + 1) = 0$, et $e^{0} = 1$.`,
+        r`Tu as oublié les parenthèses : on soustrait <b>tout</b> l'exposant $x + 1$, donc $-x - 1$, pas $-x + 1$.`,
+        r`Diviser par $e^{x + 1}$, c'est <b>soustraire</b> $x + 1$ à l'exposant, pas l'ajouter.`],
+      correction: [[r`Produit : on additionne les exposants.`, r`e^{2x} \times e^{1 - x} = e^{2x + 1 - x} = e^{x + 1}`], [r`Quotient : on soustrait.`, r`\dfrac{e^{x + 1}}{e^{x + 1}} = e^{0} = 1`]] },
+    { id: 'e7', notion: 'exponentielle', enonce: r`L'ensemble des valeurs prises par $f(x) = e^{x} - 3$ (son image) est :`, choix: [r`$]-3\,;+\infty[$`, r`$]0\,;+\infty[$`, r`$]3\,;+\infty[$`], bonne: 0,
+      pourquoi: [r`$e^{x}$ prend toutes les valeurs de $]0\,;+\infty[$ ; en retirant 3, on obtient $]-3\,;+\infty[$.`,
+        r`C'est l'image de $e^{x}$. Ici on retire 3 : $f(x) > 0 - 3 = -3$. Par exemple $f(0) = -2$.`,
+        r`Erreur de signe : on <b>retire</b> 3. Comme $e^{x} > 0$, $f(x) = e^{x} - 3 > -3$.`] },
     { id: 'eg1', notion: 'exponentielle', gen: () => {
-      let a, b; do { a = entier(2, 7); b = entier(2, 7); } while (a * b === a + b);
-      return { enonce: r`$e^{${a}} \times e^{${b}}$ est égal à :`, choix: [r`$e^{${a + b}}$`, r`$e^{${a * b}}$`, r`$2\,e^{${a + b}}$`], bonne: 0,
-        pourquoi: [r`On additionne les exposants : $${a} + ${b} = ${a + b}$.`, r`Tu as multiplié les exposants : c'est la règle de $(e^{${a}})^{${b}}$.`, r`Aucun facteur 2 n'apparaît : on additionne seulement les exposants.`] };
+      let a, b, c; do { a = entier(2, 7); b = entier(2, 7); c = entier(2, 9); } while (new Set([a + b - c, a * b - c, a + b + c]).size < 3 || a + b === c || a * b === c);
+      return { enonce: r`$\dfrac{e^{${a}} \times e^{${b}}}{e^{${c}}}$ est égal à :`, choix: [`$${ep(a + b - c)}$`, `$${ep(a * b - c)}$`, `$${ep(a + b + c)}$`], bonne: 0,
+        pourquoi: [r`Produit : on additionne, $${a} + ${b} = ${a + b}$. Quotient : on soustrait, $${a + b} - ${c} = ${a + b - c}$.`,
+          r`Tu as multiplié ${a} et ${b} : c'est la règle de $\big(e^{${a}}\big)^{${b}}$. Pour un produit, on additionne.`,
+          r`Diviser par $e^{${c}}$, c'est <b>soustraire</b> ${c} à l'exposant.`] };
     } },
     { id: 'eg2', notion: 'exponentielle', gen: () => {
-      let a, b; do { a = entier(2, 5); b = entier(2, 4); } while (new Set([a * b, a + b, a ** b]).size < 3);
-      return { enonce: r`$\big(e^{${a}}\big)^{${b}}$ est égal à :`, choix: [r`$e^{${a * b}}$`, r`$e^{${a + b}}$`, r`$e^{${a ** b}}$`], bonne: 0,
-        pourquoi: [r`Puissance de puissance : on multiplie, $${a} \times ${b} = ${a * b}$.`, r`Tu as additionné : c'est la règle du produit $e^{${a}} \times e^{${b}}$.`, r`Tu as calculé $${a}^{${b}}$. On multiplie simplement les deux exposants.`] };
+      let a, b; do { a = entier(2, 4); b = entier(2, 5); } while (new Set([b ** a, a * b, a ** b]).size < 3);
+      return { enonce: r`$e^{${a}\ln(${b})}$ est égal à :`, choix: [`$${b ** a}$`, `$${a * b}$`, `$${a ** b}$`], bonne: 0,
+        pourquoi: [r`$${a}\ln(${b}) = \ln(${b}^{${a}})$, et $e^{\ln(X)} = X$ : on obtient $${b}^{${a}} = ${b ** a}$. C'est la Définition 4.6 : $${b}^{${a}} = e^{${a}\ln(${b})}$.`,
+          r`Le ${a} devant le logarithme est un <b>exposant</b> : $${a}\ln(${b}) = \ln(${b}^{${a}})$, donc le résultat est $${b}^{${a}}$, pas $${a} \times ${b}$.`,
+          r`Tu as inversé la base et l'exposant : $e^{${a}\ln(${b})} = ${b}^{${a}}$, pas $${a}^{${b}}$.`] };
     } },
     { id: 'eg3', notion: 'exponentielle', gen: () => {
-      let a, b; do { a = entier(4, 9); b = entier(2, 5); } while (a <= b || a - b === a / b);
-      return { enonce: r`$\dfrac{e^{${a}}}{e^{${b}}}$ est égal à :`, choix: [r`$e^{${a - b}}$`, r`$e^{${a}/${b}}$`, r`$e^{${b - a}}$`], bonne: 0,
-        pourquoi: [r`Quotient : on soustrait les exposants, $${a} - ${b} = ${a - b}$.`, r`On ne divise pas les exposants, on les soustrait.`, r`Le sens de la soustraction est « haut moins bas » : $${a} - ${b}$.`] };
+      const a = tirer([1, 3, 5, 7]), b = entier(1, 4), ea = a === 1 ? 'e' : `e^{${a}}`;
+      return { enonce: r`$\sqrt{${ea}} \times e^{-${b}}$ est égal à :`, choix: [`$e^{${fq(a - 2 * b, 2)}}$`, a === b ? '$1$' : a - b === 2 ? '$e$' : `$e^{${fq(a - b, 2)}}$`, `$e^{${fq(a + 2 * b, 2)}}$`], bonne: 0,
+        pourquoi: [r`$\sqrt{${ea}} = e^{${a}/2}$, puis $\dfrac{${a}}{2} - ${b} = \dfrac{${a - 2 * b}}{2}$.`,
+          r`La racine ne porte que sur $${ea}$ : seul l'exposant ${a} est divisé par 2, pas $-${b}$.`,
+          r`Tu as perdu le signe moins de $e^{-${b}}$ : on additionne $\dfrac{${a}}{2}$ et $-${b}$.`] };
     } },
 
     // Équations
-    { id: 'eq1', notion: 'equations', enonce: r`L'équation $e^{x} = 1$ a pour solution :`, choix: ['$x = 0$', '$x = 1$', '$x = e$'], bonne: 0,
-      pourquoi: [r`$x = \ln(1) = 0$.`, r`$e^{1} = e \approx 2{,}718$, pas 1.`, r`On applique ln : $x = \ln(1) = 0$.`] },
-    { id: 'eq2', notion: 'equations', enonce: r`L'équation $\ln(x) = 1$ a pour solution :`, choix: ['$x = e$', '$x = 1$', '$x = 0$'], bonne: 0,
-      pourquoi: [r`$x = e^{1} = e$.`, r`$\ln(1) = 0$, pas 1.`, r`$\ln(0)$ n'existe pas. On applique exp : $x = e^1$.`] },
-    { id: 'eq3', notion: 'equations', enonce: r`L'inéquation $\ln(x) > 0$ équivaut à :`, choix: ['$x > 1$', '$x > 0$', '$x > e$'], bonne: 0,
-      pourquoi: [r`$\ln(1) = 0$ et $\ln$ est croissante.`, r`$x > 0$ est seulement la condition d'existence. Entre 0 et 1, $\ln(x)$ est négatif.`, r`$x > e$ correspond à $\ln(x) > 1$.`] },
-    { id: 'eq4', notion: 'equations', enonce: r`L'équation $e^{x} = -3$ :`, choix: ["n'a aucune solution", r`a pour solution $x = \ln(-3)$`, r`a pour solution $x = -\ln(3)$`], bonne: 0,
-      pourquoi: [r`Une exponentielle est toujours strictement positive.`, r`$\ln(-3)$ n'existe pas : on ne peut pas prendre le logarithme d'un nombre négatif.`, r`$e^{-\ln(3)} = \dfrac{1}{3}$, qui est positif. Aucun réel ne donne $-3$.`] },
+    { id: 'eq1', notion: 'equations', enonce: r`L'équation $e^{x + 1} = 5$ a pour solution :`, choix: [r`$x = \ln(5) - 1$`, r`$x = \ln(4)$`, r`$x = \ln(5) + 1$`], bonne: 0,
+      pourquoi: [r`On applique $\ln$ : $x + 1 = \ln(5)$, puis $x = \ln(5) - 1 \approx 0{,}61$.`,
+        r`Tu as retiré 1 avant de prendre le logarithme, comme si $e^{x + 1}$ valait $e^{x} + 1$. Or $e^{x+1} = e \times e^{x}$ : on applique d'abord $\ln$ aux deux membres.`,
+        r`Erreur de signe : de $x + 1 = \ln(5)$ on tire $x = \ln(5) - 1$.`],
+      correction: [[r`Logarithme des deux membres.`, r`x + 1 = \ln(5)`], [r`On isole $x$.`, r`x = \ln(5) - 1 \approx 0{,}61`]] },
+    { id: 'eq2', notion: 'equations', enonce: r`L'équation $\ln(2x - 1) = 3$ a pour solution :`, choix: [r`$x = \dfrac{e^{3} + 1}{2}$`, r`$x = 2$`, r`$x = \dfrac{\ln(3) + 1}{2}$`], bonne: 0,
+      pourquoi: [r`On applique exp : $2x - 1 = e^{3}$, donc $x = \dfrac{e^{3} + 1}{2} \approx 10{,}54$, qui vérifie bien $2x - 1 > 0$.`,
+        r`Tu as « enlevé » le ln : $2x - 1 = 3$. Pour défaire un logarithme, on applique l'exponentielle : $2x - 1 = e^{3}$.`,
+        r`On ne défait pas un ln avec un autre ln : on applique exp aux deux membres, $2x - 1 = e^{3}$.`],
+      correction: [[r`Domaine : $2x - 1 > 0$.`, r`x > \dfrac{1}{2}`], [r`Exponentielle des deux membres.`, r`2x - 1 = e^{3}`], [r`On isole $x$.`, r`x = \dfrac{e^{3} + 1}{2} \approx 10{,}54`]] },
+    { id: 'eq3', notion: 'equations', enonce: r`L'inéquation $\ln(x) < \ln(5 - x)$ a pour ensemble de solutions :`, choix: [r`$\left]0\,;\dfrac{5}{2}\right[$`, r`$\left]-\infty\,;\dfrac{5}{2}\right[$`, r`$\left]\dfrac{5}{2}\,;5\right[$`], bonne: 0,
+      pourquoi: [r`Domaine : $x > 0$ et $5 - x > 0$, soit $0 < x < 5$. Comme $\ln$ est strictement croissante : $x < 5 - x$, soit $x < \tfrac52$.`,
+        r`Tu as oublié le domaine : $\ln(x)$ n'existe que pour $x > 0$.`,
+        r`Le sens est inversé : $\ln$ est croissante, donc $\ln(x) < \ln(5 - x)$ équivaut à $x < 5 - x$, pas $x > 5 - x$.`],
+      correction: [[r`Domaine.`, r`x > 0 \text{ et } 5 - x > 0 \iff 0 < x < 5`], [r`$\ln$ est strictement croissante : on garde le sens.`, r`x < 5 - x \iff x < \dfrac{5}{2}`], [r`On croise avec le domaine.`, r`0 < x < \dfrac{5}{2}`]] },
+    { id: 'eq4', notion: 'equations', enonce: r`L'équation $3e^{x} + 6 = 0$ :`, choix: ["n'a aucune solution", r`a pour solution $x = -\ln(2)$`, r`a pour solution $x = \ln(2)$`], bonne: 0,
+      pourquoi: [r`Elle équivaut à $e^{x} = -2$. Or une exponentielle est toujours strictement positive : aucune solution.`,
+        r`$e^{-\ln(2)} = \dfrac{1}{2}$, qui est positif. On obtient $e^{x} = -2$, et $\ln(-2)$ n'existe pas : le signe moins ne peut pas passer devant le logarithme.`,
+        r`$e^{\ln(2)} = 2$, et $3 \times 2 + 6 = 12 \neq 0$. Tu as perdu le signe : l'équation donne $e^{x} = -2$.`] },
     { id: 'eq5', notion: 'equations', enonce: r`L'inéquation $\ln(x) \le 1$ équivaut à :`, choix: [r`$0 < x \le e$`, r`$x \le e$`, r`$x \le 1$`], bonne: 0,
       pourquoi: [r`$x \le e^{1}$, avec la condition $x > 0$ pour que $\ln(x)$ existe.`, r`Il manque la condition d'existence : $\ln(x)$ n'a de sens que pour $x > 0$.`, r`On applique exp des deux côtés : $x \le e^{1} = e$, pas 1.`] },
     { id: 'eq6', notion: 'equations', enonce: r`L'équation $\ln(x) + \ln(x - 2) = \ln(15)$ a pour ensemble de solutions :`, choix: [r`$\{5\}$`, r`$\{-3\,;5\}$`, r`$\left\{\dfrac{17}{2}\right\}$`], bonne: 0,
       pourquoi: [r`Seul 5 respecte le domaine $x > 2$.`, r`$-3$ est bien racine de $x^2 - 2x - 15 = 0$, mais il est hors du domaine : $\ln(-3)$ n'existe pas.`, r`Tu as écrit $x + (x - 2) = 15$. Une somme de ln est le ln du <b>produit</b> : $x(x-2) = 15$.`],
       correction: [[r`Domaine : $x > 0$ et $x - 2 > 0$.`, r`x > 2`], [r`On regroupe.`, r`\ln\!\big(x(x-2)\big) = \ln(15) \iff x^{2} - 2x - 15 = 0`], [r`On résout.`, r`(x-5)(x+3) = 0 \iff x = 5 \text{ ou } x = -3`], [r`On garde seulement ce qui est dans le domaine.`, r`x = 5`]] },
     { id: 'eqg1', notion: 'equations', gen: () => {
-      const a = entier(2, 5), k = tirer([3, 5, 7, 10, 20]);
-      return { enonce: r`L'équation $e^{${a}x} = ${k}$ a pour solution :`, choix: [r`$x = \dfrac{\ln(${k})}{${a}}$`, r`$x = \ln(${k}) - ${a}$`, r`$x = \dfrac{${k}}{${a}}$`], bonne: 0,
-        pourquoi: [r`$${a}x = \ln(${k})$, puis on divise par ${a}.`, r`Le ${a} multiplie $x$ : on divise par ${a}, on ne soustrait pas.`, r`Il manque le logarithme : $e^{${a}x} = ${k}$ donne $${a}x = \ln(${k})$.`],
-        correction: [[r`On prend le logarithme des deux côtés.`, r`${a}x = \ln(${k})`], [r`On divise par ${a}.`, r`x = \dfrac{\ln(${k})}{${a}} \approx ${fr(Math.log(k) / a, 2)}`]] };
+      const a = tirer([2, 3, 4, 5]), b = tirer([2, 3, 4]), c = tirer([1, 2, 3, 5, 7]), K = tirer([2, 3, 5, 7]), d = a * K + c;
+      return { enonce: r`L'équation $${a}e^{${b}x} + ${c} = ${d}$ a pour solution :`, choix: [r`$x = \dfrac{\ln(${K})}{${b}}$`, r`$x = \dfrac{\ln(${d - c})}{${b}}$`, r`$x = \ln(${K}) - ${b}$`], bonne: 0,
+        pourquoi: [r`On isole l'exponentielle : $e^{${b}x} = \dfrac{${d} - ${c}}{${a}} = ${K}$, puis $${b}x = \ln(${K})$.`,
+          r`Il faut diviser par ${a} <b>avant</b> de prendre le logarithme : $e^{${b}x} = ${K}$, pas $${d - c}$.`,
+          r`Le ${b} multiplie $x$ : de $${b}x = \ln(${K})$ on tire $x = \dfrac{\ln(${K})}{${b}}$. On divise, on ne soustrait pas.`],
+        correction: [[`On isole l'exponentielle.`, r`${a}e^{${b}x} = ${d - c} \iff e^{${b}x} = ${K}`], [`Logarithme des deux membres.`, r`${b}x = \ln(${K})`], [`On divise.`, r`x = \dfrac{\ln(${K})}{${b}} \approx ${fr(Math.log(K) / b, 2)}`]] };
     } },
     { id: 'eqg2', notion: 'equations', gen: () => {
       const t = tirer([2, 3, 4, 5, 6, 8]), P = tirer([1000, 2000, 5000, 8000]), rd = fr(t / 100), bon = Math.log(2) / (t / 100);
@@ -657,40 +751,57 @@ export default {
         correction: [[r`On pose l'équation.`, r`${fr(N0)}\,e^{${kd}\,t} = ${fr(N0 * m)}`], [r`On isole l'exponentielle.`, r`e^{${kd}\,t} = ${m}`], [r`Logarithme des deux côtés.`, r`${kd}\,t = \ln(${m})`], [r`On divise.`, r`t = \dfrac{\ln(${m})}{${kd}} \approx ${fr(bon, 2)} \text{ ans}`]] };
     } },
     { id: 'eqg4', notion: 'equations', gen: () => {
-      const k = entier(2, 6);
-      return { enonce: r`L'équation $\ln(x) = ${k}$ a pour solution :`, choix: [r`$x = e^{${k}}$`, r`$x = \ln(${k})$`, r`$x = ${k}\,e$`], bonne: 0,
-        pourquoi: [r`On applique exp des deux côtés.`, r`On ne reprend pas le logarithme : pour défaire un ln, on applique exp.`, r`$${k}\,e$ est ${k} fois $e$. Ici ${k} est une <b>puissance</b> : $x = e^{${k}}$.`] };
+      const k = entier(1, 8), moitie = k % 2 ? `\\dfrac{${k}}{2}` : `${k / 2}`, sol = k === 2 ? 'e' : `e^{${k % 2 ? `${k}/2` : k / 2}}`, ek = k === 1 ? 'e' : `e^{${k}}`;
+      return { enonce: r`L'équation $2\ln(x) = ${k}$ a pour ensemble de solutions :`, choix: [`$\\{${sol}\\}$`, `$\\{-${sol}\\,;${sol}\\}$`, `$\\left\\{\\dfrac{${ek}}{2}\\right\\}$`], bonne: 0,
+        pourquoi: [r`On divise par 2 : $\ln(x) = ${moitie}$, puis $x = ${sol}$, qui est bien strictement positif.`,
+          r`Tu es passé par $\ln(x^2) = ${k}$, d'où $x^2 = ${ek}$. Mais l'équation de départ contient $\ln(x)$, qui exige $x > 0$ : on écarte la solution négative.`,
+          r`Il faut diviser par 2 <b>avant</b> d'appliquer exp : $\ln(x) = ${moitie}$, donc $x = ${sol}$. Diviser $${ek}$ par 2 n'est pas la même chose.`] };
     } },
 
     // Dérivées
-    { id: 'd1', notion: 'derivees', enonce: r`La dérivée de $f(x) = e^{x}$ est :`, choix: [r`$f'(x) = e^{x}$`, r`$f'(x) = x\,e^{x-1}$`, r`$f'(x) = \dfrac{1}{x}$`], bonne: 0,
-      pourquoi: [r`L'exponentielle est sa propre dérivée.`, r`C'est la règle des puissances $x^n$, qui ne s'applique pas quand la variable est en exposant.`, r`$\dfrac{1}{x}$ est la dérivée de $\ln(x)$.`] },
-    { id: 'd2', notion: 'derivees', enonce: r`Pour $x > 0$, la dérivée de $f(x) = \ln(x)$ est :`, choix: [r`$f'(x) = \dfrac{1}{x}$`, r`$f'(x) = e^{x}$`, r`$f'(x) = \dfrac{1}{\ln(x)}$`], bonne: 0,
-      pourquoi: [r`À connaître par cœur.`, r`$e^{x}$ est la dérivée de $e^{x}$, pas de $\ln(x)$.`, r`La dérivée de $\ln(x)$ est l'inverse de $x$, pas l'inverse de $\ln(x)$.`] },
-    { id: 'd3', notion: 'derivees', enonce: r`La dérivée de $N(t) = 5\,000\,e^{0{,}25t}$ est :`, choix: [r`$N'(t) = 1\,250\,e^{0{,}25t}$`, r`$N'(t) = 5\,000\,e^{0{,}25t}$`, r`$N'(t) = 1\,250\,t\,e^{0{,}25t-1}$`], bonne: 0,
-      pourquoi: [r`$5\,000 \times 0{,}25 = 1\,250$, et l'exponentielle se recopie.`, r`Il manque la dérivée de l'exposant : $u = 0{,}25t$ donne $u' = 0{,}25$.`, r`La règle des puissances ne s'applique pas ici. L'exponentielle se recopie, multipliée par $u' = 0{,}25$.`] },
-    { id: 'd4', notion: 'derivees', enonce: r`Si $N'(t) = 0{,}25\,N(t)$ pour tout $t$, cela signifie que :`, choix: ['la vitesse de croissance est proportionnelle à la taille actuelle', 'N augmente de 0,25 unité par an', 'N est constante'], bonne: 0,
-      pourquoi: [r`Plus $N$ est grand, plus il grandit vite : c'est une croissance exponentielle.`, r`Une hausse fixe par an donnerait $N'(t) = 0{,}25$, une constante. Ici la dérivée dépend de $N(t)$.`, r`Une fonction constante a une dérivée nulle.`] },
+    { id: 'd1', notion: 'derivees', enonce: r`Soit $f(x) = e^{x} - x$. Que peut-on dire de $f$ ?`, choix: [r`elle admet un minimum égal à 1, atteint en $x = 0$`, r`elle admet un minimum égal à 0, atteint en $x = 1$`, r`elle est croissante sur $\mathbb{R}$, car $e^{x}$ est croissante`], bonne: 0,
+      pourquoi: [r`$f'(x) = e^{x} - 1$ est négative pour $x < 0$ et positive pour $x > 0$ : minimum en 0, de valeur $f(0) = e^{0} - 0 = 1$.`,
+        r`$f'(x) = e^{x} - 1$ s'annule en $x = 0$ (car $e^0 = 1$), pas en 1. Et la valeur du minimum est $f(0) = 1$.`,
+        r`On retire $x$ : $f'(x) = e^{x} - 1$ est négative pour $x < 0$. Par exemple $f(-1) \approx 1{,}37$, plus grand que $f(0) = 1$ : $f$ descend avant 0.`],
+      correction: [[r`On dérive.`, r`f'(x) = e^{x} - 1`], [r`Signe : $e^{x} > 1$ exactement quand $x > 0$.`, r`f' < 0 \text{ sur } ]-\infty\,;0[ \qquad f' > 0 \text{ sur } ]0\,;+\infty[`], [r`Minimum en 0.`, r`f(0) = e^{0} - 0 = 1`]] },
+    { id: 'd2', notion: 'derivees', enonce: r`Pour $x > 0$, la dérivée de $f(x) = x\ln(x)$ est :`, choix: [r`$f'(x) = \ln(x) + 1$`, r`$f'(x) = \dfrac{1}{x}$`, r`$f'(x) = \ln(x)$`], bonne: 0,
+      pourquoi: [r`Règle du produit avec $u = x$ et $v = \ln(x)$ : $u'v + uv' = 1 \times \ln(x) + x \times \dfrac{1}{x} = \ln(x) + 1$.`,
+        r`Tu as multiplié les dérivées : $1 \times \dfrac{1}{x}$. La dérivée d'un produit est $u'v + uv'$.`,
+        r`Tu t'es arrêté à $u'v = \ln(x)$. Il manque $uv' = x \times \dfrac{1}{x} = 1$.`] },
+    { id: 'd3', notion: 'derivees', enonce: r`Une start-up compte $N(t) = 5\,000\,e^{0{,}25t}$ utilisateurs après $t$ années. Au bout de 4 ans, à quel rythme le nombre d'utilisateurs augmente-t-il ?`, choix: ['environ 3 398 utilisateurs par an', 'environ 13 591 utilisateurs par an', 'environ 1 250 utilisateurs par an'], bonne: 0,
+      pourquoi: [r`$N'(t) = 1\,250\,e^{0{,}25t}$, donc $N'(4) = 1\,250\,e^{1} \approx 3\,398$.`,
+        r`$13\,591 \approx N(4) = 5\,000\,e$ : c'est le nombre d'utilisateurs, pas son rythme d'augmentation. Le rythme est $N'(4)$.`,
+        r`$1\,250 = N'(0)$ : c'est le rythme au départ. Il faut remplacer $t$ par 4 : $N'(4) = 1\,250\,e^{0{,}25 \times 4}$.`],
+      correction: [[r`On dérive, avec $u = 0{,}25t$ et $u' = 0{,}25$.`, r`N'(t) = 5\,000 \times 0{,}25\,e^{0{,}25t} = 1\,250\,e^{0{,}25t}`], [r`On remplace $t$ par 4.`, r`N'(4) = 1\,250\,e^{1} \approx 3\,397{,}85`]] },
+    { id: 'd4', notion: 'derivees', enonce: r`Un nombre d'utilisateurs vérifie $N'(t) = 0{,}25\,N(t)$ pour tout $t$. Quand $N$ passe de 10 000 à 20 000 utilisateurs, sa vitesse de croissance :`, choix: ['double, de 2 500 à 5 000 utilisateurs par an', 'reste égale à 0,25 utilisateur par an', 'augmente de 0,25 utilisateur par an'], bonne: 0,
+      pourquoi: [r`La vitesse $N'$ est proportionnelle à $N$ : $0{,}25 \times 10\,000 = 2\,500$, puis $0{,}25 \times 20\,000 = 5\,000$. C'est la signature d'une croissance exponentielle.`,
+        r`0,25 n'est pas une vitesse : c'est le coefficient de proportionnalité. La vitesse est $N'(t) = 0{,}25 \times N(t)$, qui dépend de la taille atteinte.`,
+        r`La vitesse n'augmente pas d'une quantité fixe : elle est proportionnelle à $N$. Si $N$ double, $N'$ double.`] },
     { id: 'dg1', notion: 'derivees', gen: () => {
-      const a = tirer([2, 3, 4, 5, 6, 7, 8, 9]);
-      return { enonce: r`La dérivée de $f(x) = e^{${a}x}$ est :`, choix: [r`$f'(x) = ${a}\,e^{${a}x}$`, r`$f'(x) = e^{${a}x}$`, r`$f'(x) = ${a}x\,e^{${a}x-1}$`], bonne: 0,
-        pourquoi: [r`$u = ${a}x$, $u' = ${a}$, donc $(e^{u})' = ${a}\,e^{${a}x}$.`, r`Il manque la dérivée de l'exposant, $u' = ${a}$, à mettre devant.`, r`C'est la règle des puissances, qui ne s'applique pas à une exponentielle.`] };
+      const a = tirer([2, 3, -1, -2]), b = tirer([-3, -1, 1, 2, 5]), u = `${a === 1 ? '' : a === -1 ? '-' : a}x^{2} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+      return { enonce: r`La dérivée de $f(x) = e^{${u}}$ est :`, choix: [`$f'(x) = ${2 * a}x\\,e^{${u}}$`, `$f'(x) = e^{${u}}$`, `$f'(x) = ${2 * a}x\\,e^{${2 * a}x}$`], bonne: 0,
+        pourquoi: [r`$(e^{u})' = u'\,e^{u}$ avec $u = ${u}$ et $u' = ${2 * a}x$.`, r`Il manque $u' = ${2 * a}x$ devant : l'exponentielle se recopie, mais multipliée par la dérivée de l'exposant.`, r`L'exposant ne change pas : on recopie $e^{${u}}$ et on multiplie par $u'$. On ne remplace pas $u$ par $u'$.`] };
     } },
     { id: 'dg2', notion: 'derivees', gen: () => {
-      const C = tirer([200, 500, 1000, 4000]), k = tirer([.02, .05, .1, .25, .4]), kd = fr(k);
-      return { enonce: r`La dérivée de $f(t) = ${fr(C)}\,e^{${kd}\,t}$ est :`, choix: [r`$f'(t) = ${fr(C * k)}\,e^{${kd}\,t}$`, r`$f'(t) = ${fr(C)}\,e^{${kd}\,t}$`, r`$f'(t) = ${kd}\,e^{${kd}\,t}$`], bonne: 0,
-        pourquoi: [r`$${fr(C)} \times ${kd} = ${fr(C * k)}$, et l'exponentielle se recopie.`, r`Il manque la dérivée de l'exposant : il faut multiplier par ${nb(k)}.`, r`La constante ${nb(C)} ne disparaît pas : elle reste en facteur.`],
-        correction: [[r`L'exposant est $u = ${kd}\,t$, donc $u' = ${kd}$.`, r`f'(t) = ${fr(C)} \times ${kd}\,e^{${kd}\,t}`], [r`On calcule le produit.`, r`f'(t) = ${fr(C * k)}\,e^{${kd}\,t}`]] };
+      const C = tirer([1000, 2000, 5000, 20000]), k = tirer([.05, .1, .2, .25]), kd = fr(k), Ck = fr(C * k);
+      return { enonce: r`Une machine achetée ${nb(C)} € perd de la valeur : elle vaut $V(t) = ${fr(C)}\,e^{-${kd}\,t}$ euros après $t$ années. La dérivée $V'(t)$ est :`,
+        choix: [`$V'(t) = -${Ck}\\,e^{-${kd}\\,t}$`, `$V'(t) = ${Ck}\\,e^{-${kd}\\,t}$`, `$V'(t) = -${Ck}\\,t\\,e^{-${kd}\\,t}$`], bonne: 0,
+        pourquoi: [r`$u = -${kd}\,t$ et $u' = -${kd}$ : $V'(t) = ${fr(C)} \times (-${kd})\,e^{-${kd}\,t}$. Elle est négative : la valeur baisse.`,
+          r`Le signe moins de l'exposant ne disparaît pas : $u' = -${kd}$. D'ailleurs la valeur baisse, donc $V'(t) < 0$.`,
+          r`Tu as multiplié par $u = -${kd}\,t$ au lieu de $u' = -${kd}$ : $(e^{u})' = u'\,e^{u}$, sans $t$ devant.`] };
     } },
     { id: 'dg3', notion: 'derivees', gen: () => {
-      const a = entier(2, 6), b = entier(1, 9);
-      return { enonce: r`La dérivée de $f(x) = \ln(${a}x + ${b})$ est :`, choix: [r`$f'(x) = \dfrac{${a}}{${a}x + ${b}}$`, r`$f'(x) = \dfrac{1}{${a}x + ${b}}$`, r`$f'(x) = ${a}\,\ln(${a}x + ${b})$`], bonne: 0,
-        pourquoi: [r`$u = ${a}x + ${b}$, $u' = ${a}$, donc $\dfrac{u'}{u} = \dfrac{${a}}{${a}x + ${b}}$.`, r`Il manque $u' = ${a}$ au numérateur : $(\ln u)' = \dfrac{u'}{u}$.`, r`Le logarithme ne se recopie pas quand on dérive : $(\ln u)' = \dfrac{u'}{u}$.`] };
+      let a, b; do { a = entier(2, 9); b = entier(2, 5); } while (pgcd(a, b) > 1);
+      return { enonce: r`Pour $x < \dfrac{${a}}{${b}}$, la dérivée de $f(x) = \ln(${a} - ${b}x)$ est :`, choix: [r`$f'(x) = -\dfrac{${b}}{${a} - ${b}x}$`, r`$f'(x) = \dfrac{${b}}{${a} - ${b}x}$`, r`$f'(x) = \dfrac{1}{${a} - ${b}x}$`], bonne: 0,
+        pourquoi: [r`$u = ${a} - ${b}x$ et $u' = -${b}$, donc $\dfrac{u'}{u} = -\dfrac{${b}}{${a} - ${b}x}$.`, r`Le signe de $u'$ compte : la dérivée de $${a} - ${b}x$ est $-${b}$, pas $${b}$.`, r`Il manque $u' = -${b}$ au numérateur : $(\ln u)' = \dfrac{u'}{u}$.`] };
     } },
     { id: 'dg4', notion: 'derivees', gen: () => {
       const c = entier(1, 9);
-      return { enonce: r`La dérivée de $f(x) = \ln(x^{2} + ${c})$ est :`, choix: [r`$f'(x) = \dfrac{2x}{x^{2} + ${c}}$`, r`$f'(x) = \dfrac{1}{x^{2} + ${c}}$`, r`$f'(x) = \dfrac{1}{2x}$`], bonne: 0,
-        pourquoi: [r`$u = x^2 + ${c}$, $u' = 2x$, donc $\dfrac{u'}{u} = \dfrac{2x}{x^2 + ${c}}$.`, r`Il manque $u' = 2x$ au numérateur.`, r`On divise $u'$ par $u$, on ne prend pas l'inverse de $u'$.`] };
+      return { enonce: r`Sur quel intervalle la fonction $f(x) = \ln(x^{2} + ${c})$ est-elle croissante ?`, choix: [r`$[0\,;+\infty[$`, r`$\mathbb{R}$`, r`$]-\infty\,;0]$`], bonne: 0,
+        pourquoi: [r`$f'(x) = \dfrac{2x}{x^{2} + ${c}}$ : le dénominateur est positif, donc $f'$ a le signe de $2x$, positif pour $x \ge 0$.`,
+          r`$\ln$ est croissante, mais l'intérieur $x^2 + ${c}$ ne l'est pas : il diminue sur $]-\infty\,;0]$. Le signe de $f'(x) = \dfrac{2x}{x^2 + ${c}}$ le confirme.`,
+          r`Sur $]-\infty\,;0]$, $f'(x) = \dfrac{2x}{x^2 + ${c}}$ est négative : $f$ y est <b>décroissante</b>.`],
+        correction: [[r`On dérive, avec $u = x^2 + ${c}$ et $u' = 2x$.`, r`f'(x) = \dfrac{2x}{x^{2} + ${c}}`], [r`Le dénominateur est toujours positif : $f'$ a le signe de $2x$.`, r`f'(x) \ge 0 \iff x \ge 0`]] };
     } },
 
     // Croissance
@@ -698,18 +809,28 @@ export default {
       pourquoi: [r`Linéaire, ce serait ajouter la même quantité chaque année.`, r`$Q_0 \times 1{,}05^{\,t}$ : la variable est en exposant.`, r`La quantité change chaque année, et de plus en plus vite.`] },
     { id: 'c2', notion: 'croissance', source: 'prof', num: 406, enonce: r`À long terme, parmi les trois expressions suivantes, celle qui croît le plus vite est :`, choix: [r`$\ln(x)$`, r`$x^{2}$`, r`$e^{x}$`], bonne: 2,
       pourquoi: [r`C'est la plus lente des trois.`, r`Une puissance dépasse le logarithme, mais l'exponentielle finit toujours par la dépasser.`, r`$\ln(x) \ll x^{r} \ll e^{x}$.`] },
-    { id: 'c3', notion: 'croissance', enonce: r`Dans la formule $A(t) = P\,e^{rt}$, la lettre $P$ désigne :`, choix: ['le capital placé au départ', "le taux d'intérêt annuel", 'la valeur du capital après t années'], bonne: 0,
-      pourquoi: [r`À $t = 0$, $A(0) = P\,e^0 = P$.`, r`Le taux est $r$.`, r`La valeur après $t$ années est $A(t)$.`] },
-    { id: 'c4', notion: 'croissance', enonce: r`Le nombre $2^{\pi}$ est défini par :`, choix: [r`$e^{\pi\ln(2)}$`, r`$\pi\,\ln(2)$`, r`$e^{2\ln(\pi)}$`], bonne: 0,
-      pourquoi: [r`$x^{r} = e^{\,r\ln(x)}$ avec $x = 2$ et $r = \pi$.`, r`C'est seulement l'exposant : il faut encore prendre l'exponentielle.`, r`$e^{2\ln(\pi)}$ vaut $\pi^2$ : la base et l'exposant sont inversés.`] },
-    { id: 'c5', notion: 'croissance', enonce: r`La demande d'un produit est $D(p) = 1\,000\,p^{-0{,}8}$, où $p > 0$ est le prix. Quand le prix augmente, la demande :`, choix: ['diminue', 'augmente', 'reste constante'], bonne: 0,
-      pourquoi: [r`$p^{-0{,}8} = \dfrac{1}{p^{0{,}8}}$ : quand $p$ grandit, le dénominateur grandit et la demande baisse.`, r`L'exposant est négatif : $p^{-0{,}8} = \dfrac{1}{p^{0{,}8}}$, qui diminue quand $p$ augmente.`, r`La demande dépend bien de $p$.`] },
+    { id: 'c3', notion: 'croissance', enonce: r`Un placement en capitalisation continue vaut $A(t) = 2\,500\,e^{0{,}03t}$ euros après $t$ années. Dans cette formule, que représente 2 500 ?`, choix: [r`le capital placé au départ, puisque $A(0) = 2\,500\,e^{0} = 2\,500$`, r`le capital obtenu au bout d'un an, puisque le taux 0,03 est annuel`, r`le capital placé, qui rapporte chaque année les mêmes intérêts : $2\,500 \times 0{,}03 = 75$ €`], bonne: 0,
+      pourquoi: [r`Dans $A(t) = P\,e^{rt}$, $P$ est le capital placé au départ : en $t = 0$, $e^{0} = 1$, donc $A(0) = P$.`,
+        r`Au bout d'un an, le capital vaut $A(1) = 2\,500\,e^{0{,}03} \approx 2\,576{,}14$ €, pas 2 500 €. 2 500 € est la valeur en $t = 0$.`,
+        r`Les intérêts ne sont pas fixes : ils s'ajoutent au capital et rapportent à leur tour. La première année, le gain est $2\,500\,(e^{0{,}03} - 1) \approx 76{,}14$ €, puis de plus en plus.`] },
+    { id: 'c4', notion: 'croissance', enonce: r`D'après la Définition 4.6 du cours, le nombre $3^{\sqrt{2}}$ est défini par :`, choix: [r`$e^{\sqrt{2}\,\ln(3)}$`, r`$e^{3\ln(\sqrt{2})}$`, r`$\sqrt{2}\,\ln(3)$`], bonne: 0,
+      pourquoi: [r`Définition 4.6 : $x^{r} = e^{r\ln(x)}$ pour $x > 0$. Ici $x = 3$ (la base) et $r = \sqrt{2}$ (l'exposant) : $3^{\sqrt{2}} = e^{\sqrt{2}\ln(3)} \approx 4{,}73$.`,
+        r`Les rôles sont inversés : $e^{3\ln(\sqrt{2})} = (\sqrt{2})^{3} \approx 2{,}83$. Dans $e^{r\ln(x)}$, le logarithme porte sur la <b>base</b> 3, et l'exposant $\sqrt{2}$ le multiplie.`,
+        r`$\sqrt{2}\,\ln(3)$ vaut $\ln\big(3^{\sqrt{2}}\big)$ : ce n'est que l'exposant. Il faut encore prendre l'exponentielle, $e^{\sqrt{2}\ln(3)}$.`],
+      correction: [[r`Définition 4.6 avec $x = 3$ et $r = \sqrt{2}$.`, r`3^{\sqrt{2}} = e^{\sqrt{2}\ln(3)}`], [r`Calculatrice.`, r`\sqrt{2}\ln(3) \approx 1{,}5537 \qquad e^{1{,}5537} \approx 4{,}73`]] },
+    { id: 'c5', notion: 'croissance', enonce: r`La demande d'un produit est $D(p) = 1\,000\,p^{-0{,}8}$, où $p$ est le prix. Si le prix augmente de 10 %, la demande :`, choix: ["baisse d'environ 7,3 %", 'baisse de 8 %', 'baisse de 10 %'], bonne: 0,
+      pourquoi: [r`$D(1{,}1p) = 1{,}1^{-0{,}8} \times D(p)$ et $1{,}1^{-0{,}8} \approx 0{,}927$ : la demande est multipliée par 0,927, soit une baisse d'environ 7,3 %.`,
+        r`Tu as multiplié 10 % par 0,8. Cette règle (environ $-0{,}8$ % pour $+1$ %) n'est qu'une approximation, valable pour de petites variations. L'exposant s'applique au <b>facteur</b> 1,1 : $1{,}1^{-0{,}8} \approx 0{,}927$, soit une baisse d'environ 7,3 %.`,
+        r`La demande ne baisse pas dans la même proportion que la hausse du prix : avec l'exposant $-0{,}8$, elle est multipliée par $1{,}1^{-0{,}8} \approx 0{,}927$.`],
+      correction: [[r`On remplace $p$ par $1{,}1p$.`, r`D(1{,}1p) = 1\,000\,(1{,}1p)^{-0{,}8} = 1{,}1^{-0{,}8} \times D(p)`], [r`Calculatrice.`, r`1{,}1^{-0{,}8} \approx 0{,}9266`], [r`Variation en pourcentage.`, r`0{,}9266 - 1 \approx -0{,}073 = -7{,}3\,\%`]] },
     { id: 'c6', notion: 'croissance', enonce: r`La demande d'un produit est $D(p) = 1\,000\,p^{-0{,}8}$, où $p$ est le prix en euros. $D(10)$ vaut environ :`, choix: ['158,5', '6 309,6', '125'], bonne: 0,
       pourquoi: [r`$10^{-0{,}8} \approx 0{,}1585$, donc $D(10) \approx 1\,000 \times 0{,}1585 = 158{,}5$.`, r`Tu as calculé $1\,000 \times 10^{0{,}8}$ : il manque le signe moins de l'exposant.`, r`Tu as divisé $1\,000$ par $0{,}8 \times 10$. L'exposant ne se multiplie pas avec le nombre : $10^{-0{,}8}$ se calcule avec la touche puissance.`],
       correction: [[r`On remplace $p$ par 10.`, r`D(10) = 1\,000 \times 10^{-0{,}8}`], [r`Calculatrice, touche puissance, avec l'exposant entre parenthèses.`, r`10^{-0{,}8} \approx 0{,}1585`], [r`On multiplie.`, r`D(10) \approx 158{,}5`]] },
-    { id: 'c7', notion: 'croissance', enonce: r`Un coût est donné par $C(D) = 80\,D^{0{,}8}$. Quand le volume $D$ double, le coût est multiplié par environ :`, choix: ['1,74', '2', '1,6'], bonne: 0,
-      pourquoi: [r`$C(2D) = 2^{0{,}8} \times C(D)$ et $2^{0{,}8} \approx 1{,}74$.`, r`Ce serait vrai si le coût était proportionnel au volume (exposant 1). Avec l'exposant 0,8, le coût grandit moins vite : $2^{0{,}8} \approx 1{,}74$.`, r`Tu as multiplié 2 par 0,8. L'exposant s'applique au facteur : $2^{0{,}8} \approx 1{,}74$.`],
-      correction: [[r`On remplace $D$ par $2D$.`, r`C(2D) = 80\,(2D)^{0{,}8} = 2^{0{,}8} \times 80\,D^{0{,}8}`], [r`Calculatrice.`, r`2^{0{,}8} \approx 1{,}74`]] },
+    { id: 'c7', notion: 'croissance', enonce: r`Un coût est donné par $C(D) = 80\,D^{0{,}8}$. Par combien faut-il multiplier le volume $D$ pour que le coût double ?`, choix: ['environ 2,38', 'environ 1,74', '2,5'], bonne: 0,
+      pourquoi: [r`On cherche $m$ tel que $m^{0{,}8} = 2$ : $m = 2^{1/0{,}8} = 2^{1{,}25} \approx 2{,}38$. Le coût grandit moins vite que le volume.`,
+        r`$1{,}74 \approx 2^{0{,}8}$ : c'est le facteur sur le <b>coût</b> quand le volume double. Ici on cherche l'inverse : le facteur sur le volume qui double le coût.`,
+        r`Tu as divisé 2 par 0,8. L'équation est $m^{0{,}8} = 2$ : on élève à la puissance $\tfrac{1}{0{,}8}$, donc $m = 2^{1/0{,}8}$.`],
+      correction: [[r`Le coût est multiplié par $m^{0{,}8}$ quand le volume est multiplié par $m$.`, r`C(mD) = m^{0{,}8} \times C(D)`], [r`On veut un coût doublé.`, r`m^{0{,}8} = 2 \iff m = 2^{1/0{,}8} = 2^{1{,}25} \approx 2{,}38`]] },
     { id: 'c8', notion: 'croissance', enonce: r`$\big(500\,e^{0{,}4t}\big)^{0{,}8}$ est égal à :`, choix: [r`$500^{0{,}8}\,e^{0{,}32t}$`, r`$500^{0{,}8}\,e^{0{,}4t}$`, r`$400\,e^{0{,}32t}$`], bonne: 0,
       pourquoi: [r`L'exposant 0,8 s'applique aux deux facteurs, et $(e^{0{,}4t})^{0{,}8} = e^{0{,}32t}$.`, r`L'exposant 0,8 s'applique aussi à l'exponentielle : $(e^{0{,}4t})^{0{,}8} = e^{0{,}4 \times 0{,}8\,t} = e^{0{,}32t}$.`, r`Tu as multiplié 500 par 0,8. C'est une <b>puissance</b> : $500^{0{,}8} \approx 144{,}27$, pas 400.`] },
     { id: 'cg3', notion: 'croissance', gen: () => {
@@ -774,8 +895,10 @@ export default {
     // L'exponentielle
     { id: 'ke1', notion: 'exponentielle', enonce: r`Une fonction exponentielle de base $b$ (avec $b > 0$, $b \neq 1$) est de la forme :`, choix: [r`$f(x) = b^{\,x}$`, r`$f(x) = x^{\,b}$`, r`$f(x) = b\,x$`], bonne: 0,
       pourquoi: [r`Définition 4.4 : la variable est en <b>exposant</b>.`, r`$x^{b}$ est une fonction <b>puissance</b> : la variable est en bas. Ne confonds pas $x^2$ et $2^x$.`, r`$b\,x$ est une fonction linéaire : on multiplie par $b$, on n'élève pas à une puissance.`] },
-    { id: 'ke2', notion: 'exponentielle', enonce: r`Le nombre d'Euler $e$ vaut environ :`, choix: ['2,718', '3,142', '1,414'], bonne: 0,
-      pourquoi: [r`$e \approx 2{,}71828$ : c'est une constante irrationnelle (Définition 4.5).`, r`3,142 est une valeur approchée de $\pi$.`, r`1,414 est une valeur approchée de $\sqrt{2}$.`] },
+    { id: 'ke2', notion: 'exponentielle', enonce: r`D'après les Définitions 4.3 et 4.5 du cours, le nombre d'Euler $e \approx 2{,}718$ est :`, choix: [r`un nombre irrationnel, la base du logarithme népérien : c'est le nombre tel que $\ln(e) = 1$`, r`un nombre irrationnel, la solution de l'équation $\ln(x) = 0$`, r`un nombre décimal exact, 2,718, choisi comme base du logarithme népérien`], bonne: 0,
+      pourquoi: [r`Définition 4.3 : $\ln(x) = \log_{e}(x)$, donc $\ln(e) = \log_{e}(e) = 1$. Définition 4.5 : $e = 2{,}71828\ldots$ est irrationnel.`,
+        r`La solution de $\ln(x) = 0$ est $x = 1$, car $e^{0} = 1$. Le nombre $e$, lui, vérifie $\ln(e) = 1$.`,
+        r`2,718 n'est qu'une valeur approchée : $e = 2{,}71828\ldots$ est irrationnel (Définition 4.5), ses décimales ne s'arrêtent jamais.`] },
     { id: 'ke3', notion: 'exponentielle', enonce: r`Laquelle de ces deux formules n'est valable que pour $x > 0$ ?`, choix: [r`$e^{\ln(x)} = x$`, r`$\ln(e^{x}) = x$`, r`aucune : les deux sont valables pour tout réel $x$`], bonne: 0,
       pourquoi: [r`Pour écrire $\ln(x)$, il faut $x > 0$ (Proposition 4.5).`, r`$e^{x}$ existe et est strictement positif pour tout réel $x$ : $\ln(e^{x})$ a toujours un sens.`, r`$e^{\ln(x)}$ contient $\ln(x)$, qui n'existe que pour $x > 0$.`] },
     { id: 'ke4', notion: 'exponentielle', enonce: r`Pour $b > 1$, la courbe de $x \mapsto b^{\,x}$ admet :`, choix: [r`une asymptote horizontale $y = 0$ quand $x \to -\infty$`, r`une asymptote horizontale $y = 0$ quand $x \to +\infty$`, r`une asymptote verticale $x = 0$`], bonne: 0,
@@ -1032,5 +1155,134 @@ export default {
       pourquoi: [r`$e^{-0{,}1t} > 0$ pour tout $t$ : $V(t)$ reste positive.`,
         r`Une baisse fixe de $\dfrac{P}{10}$ par an serait linéaire. Ici on perd un pourcentage d'une valeur qui baisse : les pertes en euros diminuent.`,
         r`$\lim_{t \to +\infty} e^{-0{,}1t} = 0$ : la valeur tend vers 0 sans jamais l'atteindre.`] },
+    // Questions d'interprétation, complément (ajout du 4 décembre)
+    { id: 'ixl1', notion: 'proprietes', visuel: ivCourbe([0, 10], [11.5, 14], [{ f: t => 12 + 0.1 * t, nom: 'A', nomEn: .96, nomDessous: true }, { f: t => 13 + 0.05 * t, nom: 'B', nomEn: .96 }], { axes: ['t (années)', 'ln(CA)'] }),
+      enonce: r`Le graphique donne $\ln(\text{CA})$ pour deux entreprises A et B ($t$ en années) : deux droites, de pente 0,1 pour A et 0,05 pour B. Que conclure sur la période ?`,
+      choix: [r`A a le chiffre d'affaires le plus élevé, puisque sa droite monte le plus`, r`B croît le plus vite, puisque sa droite est au-dessus`, r`B a le chiffre d'affaires le plus élevé, mais A croît plus vite en pourcentage (environ 10,5 % par an contre 5,1 %)`], bonne: 2,
+      pourquoi: [r`La pente mesure la vitesse de croissance, pas le niveau. La droite de B reste au-dessus : comme $\ln$ est croissante, le CA de B reste le plus grand.`,
+        r`Être au-dessus donne le niveau, pas la vitesse. La droite de A est plus pentue : son CA est multiplié par $e^{0{,}1}$ chaque année, celui de B par $e^{0{,}05}$ seulement.`,
+        r`Droite au-dessus : $\ln(\text{CA}_B) > \ln(\text{CA}_A)$, donc $\text{CA}_B > \text{CA}_A$. Pente 0,1 : $\text{CA}_A$ est multiplié chaque année par $e^{0{,}1} \approx 1{,}105$, contre $e^{0{,}05} \approx 1{,}051$ pour B.`] },
+    { id: 'ixl2', notion: 'proprietes', enonce: r`Le chiffre d'affaires est le produit du prix et de la quantité vendue : $\text{CA} = p \times q$. Cette année, le prix augmente de 3 % et la quantité vendue baisse de 3 %. Le chiffre d'affaires :`,
+      choix: [r`reste exactement le même, car $+3\,\% - 3\,\% = 0$`, r`baisse très légèrement, d'environ 0,1 %`, r`augmente, car c'est le prix qui fixe le chiffre d'affaires`], bonne: 1,
+      pourquoi: [r`Les pourcentages ne s'additionnent pas : ce sont des facteurs qui se multiplient, et $1{,}03 \times 0{,}97 = 0{,}9991$, pas 1.`,
+        r`$\text{CA}$ est multiplié par $1{,}03 \times 0{,}97 = 0{,}9991$ : $-0{,}09$ %. En logarithme, $\ln(\text{CA}) = \ln p + \ln q$ varie de $\ln 1{,}03 + \ln 0{,}97 \approx 0{,}0296 - 0{,}0305 < 0$ : les deux effets se compensent presque.`,
+        r`Prix et quantité pèsent de la même façon dans $p \times q$ : la hausse du prix est compensée, et même un peu plus, par la baisse de la quantité.`] },
+    { id: 'ixl3', notion: 'proprietes', enonce: r`Pour un produit, $\ln(Q) = 5 - 1{,}5\,\ln(p)$, où $Q$ est la quantité vendue au prix $p$. L'entreprise envisage d'augmenter son prix. Que devient sa recette $R = p \times Q$ ?`,
+      choix: [r`elle baisse, car $\ln(R) = \ln p + \ln Q = 5 - 0{,}5\,\ln(p)$ diminue quand $p$ augmente`, r`elle augmente, puisque chaque unité est vendue plus cher`, r`elle ne change pas, puisque le prix et la quantité varient en sens contraire`], bonne: 0,
+      pourquoi: [r`$\ln(R) = \ln(p) + \ln(Q) = \ln(p) + 5 - 1{,}5\ln(p) = 5 - 0{,}5\ln(p)$. Quand $p$ monte, $\ln(R)$ baisse, donc $R$ baisse : +1 % de prix fait perdre environ 1,5 % de quantité.`,
+        r`Le prix monte, mais la quantité baisse plus fort en pourcentage (1,5 fois plus) : la perte de volume l'emporte.`,
+        r`Sens contraire ne veut pas dire compensation exacte : il faudrait un coefficient $-1$ devant $\ln(p)$. Avec $-1{,}5$, la quantité réagit plus fort que le prix.`] },
+    { id: 'ixl4', notion: 'proprietes', enonce: r`Le chiffre d'affaires total d'une entreprise est la somme de ses ventes en France, $F$, et à l'export, $X$. Un analyste écrit : $\ln(F + X) = \ln(F) + \ln(X)$. Qu'en penser ?`,
+      choix: [r`c'est juste, puisque le logarithme d'une somme est la somme des logarithmes`, r`c'est faux : $\ln(F) + \ln(X) = \ln(F \times X)$, le logarithme d'un produit, qui n'a pas de sens ici`, r`c'est juste seulement si $F = X$`], bonne: 1,
+      pourquoi: [r`C'est l'une des fausses règles : $\ln$ transforme un produit en somme (Proposition 4.2), pas une somme en somme. $\ln(a + b)$ ne se simplifie pas.`,
+        r`$\ln(F) + \ln(X) = \ln(FX)$. Avec $F = X = 10$ : $\ln(20) \approx 3{,}0$, alors que $\ln(10) + \ln(10) = \ln(100) \approx 4{,}6$.`,
+        r`Même avec $F = X$, on a $\ln(2F)$ d'un côté et $\ln(F^2)$ de l'autre : ils ne sont égaux que pour $F = 2$, un cas isolé. Avec $F = X = 10$, $\ln 20 \neq \ln 100$.`] },
+    { id: 'ixl5', notion: 'proprietes', enonce: r`Sur un graphique en échelle logarithmique décimale (on trace $\log_{10}$ du CA), les courbes de deux entreprises restent séparées verticalement de 2 unités pendant toute la période. Interprétation :`,
+      choix: [r`le CA de l'une est 100 fois celui de l'autre, et leurs taux de croissance en % sont les mêmes`, r`le CA de l'une est 2 fois celui de l'autre, à chaque date`, r`l'écart entre leurs CA, en euros, reste constant`], bonne: 0,
+      pourquoi: [r`$\log_{10}(A) - \log_{10}(B) = \log_{10}\!\left(\dfrac{A}{B}\right) = 2$ donne $\dfrac{A}{B} = 10^2 = 100$. Ce rapport ne change pas : les deux CA sont multipliés par les mêmes facteurs, ils croissent au même rythme en pourcentage.`,
+        r`Un écart de 2 sur l'échelle $\log_{10}$ correspond à un facteur $10^2 = 100$, pas 2.`,
+        r`L'écart constant porte sur les logarithmes, donc sur le <b>rapport</b> des CA. En euros, l'écart grandit avec eux : 100 fois 1 M€, c'est 99 M€ d'écart ; 100 fois 2 M€, 198 M€.`] },
+    { id: 'ixl6', notion: 'puissances', visuel: ivCourbe([0, 100], [0, 110], [{ f: L => 10 * Math.sqrt(L), nom: 'Q(L)', nomEn: .96, nomDessous: true }], { axes: ['L (salariés)', 'Q (unités)'] }),
+      enonce: r`Une usine produit $Q(L) = 10\,L^{0{,}5}$ unités avec $L$ salariés. Que se passe-t-il si elle double son effectif ?`,
+      choix: [r`la production double aussi, puisque la courbe monte tout le temps`, r`la production est multipliée par 0,5, l'exposant`, r`la production n'est multipliée que par $2^{0{,}5} \approx 1{,}41$ : chaque salarié en plus apporte moins que le précédent`], bonne: 2,
+      pourquoi: [r`Monter tout le temps ne suffit pas pour doubler : il faudrait une droite passant par l'origine. Ici, la courbe s'aplatit.`,
+        r`L'exposant agit à travers le facteur : $Q(2L) = 10\,(2L)^{0{,}5} = 2^{0{,}5}\,Q(L)$. Multiplier par 0,5 ferait baisser la production alors qu'on embauche.`,
+        r`$Q(2L) = 2^{0{,}5} \times 10\,L^{0{,}5} \approx 1{,}41\,Q(L)$. Avec un exposant entre 0 et 1, la courbe s'aplatit : les rendements sont décroissants.`] },
+    { id: 'ixl7', notion: 'puissances', visuel: ivCourbe([0, 100], [0, 1300], [{ f: x => 5 * x ** 1.2, nom: 'C(x)', nomEn: .96 }, { f: x => 5 * x, pointille: true, nom: '5x', nomEn: .96, nomDessous: true }], { axes: ['x (unités)', '€'] }),
+      enonce: r`Le coût d'un service est $C(x) = 5\,x^{1{,}2}$ (courbe bleue) ; la droite grise donne $5x$, un coût proportionnel. Que devient le coût moyen $\dfrac{C(x)}{x}$ quand le volume augmente ?`,
+      choix: [r`il augmente : $\dfrac{C(x)}{x} = 5\,x^{0{,}2}$, ce sont des déséconomies d'échelle`, r`il baisse, comme pour tout coût qui augmente de moins en moins vite`, r`il reste égal à 5 €, puisque l'exposant 1,2 est proche de 1`], bonne: 0,
+      pourquoi: [r`$\dfrac{5\,x^{1{,}2}}{x} = 5\,x^{1{,}2 - 1} = 5\,x^{0{,}2}$ : il augmente avec $x$ (5 € pour 1 unité, environ 12,6 € pour 100). La courbe passe au-dessus de la droite et se redresse.`,
+        r`Ici, le coût augmente de <b>plus en plus</b> vite : l'exposant 1,2 est supérieur à 1. C'est l'inverse de DataVault ($D^{0{,}8}$).`,
+        r`Proche de 1 ne veut pas dire égal : $x^{0{,}2}$ change avec $x$. Pour 100 unités, $5 \times 100^{0{,}2} \approx 12{,}6$ € par unité.`] },
+    { id: 'ixl8', notion: 'puissances', enonce: r`La demande d'un produit est $D(p) = 500\,p^{-1}$ (en unités, pour un prix $p$ en €). Que devient la recette $R = p \times D(p)$ quand le prix change ?`,
+      choix: [r`elle baisse quand le prix monte, puisque la demande baisse`, r`elle reste égale à 500 €, quel que soit le prix`, r`elle double quand le prix double`], bonne: 1,
+      pourquoi: [r`La demande baisse, mais exactement dans la même proportion que la hausse du prix : $p \times 500\,p^{-1} = 500\,p^{0} = 500$.`,
+        r`$R = p \times 500\,p^{-1} = 500\,p^{1 - 1} = 500\,p^{0} = 500$ € : un prix doublé divise la demande par 2, et la recette ne bouge pas.`,
+        r`Doubler le prix divise la demande par 2, car $(2p)^{-1} = \dfrac{1}{2}\,p^{-1}$ : les deux effets s'annulent.`] },
+    { id: 'ixl9', notion: 'puissances', enonce: r`Un placement rapporte 12 % par an, intérêts composés. Un conseiller annonce que cela revient à 1 % par mois, intérêts composés chaque mois. Qu'en penser ?`,
+      choix: [r`c'est exact : $12\,\% \div 12 = 1\,\%$`, r`c'est faux : le taux mensuel équivalent vaut $1{,}12^{12} - 1$`, r`c'est faux : 1 % par mois donne $1{,}01^{12} \approx 1{,}127$ sur un an ; le bon taux mensuel est $1{,}12^{1/12} - 1 \approx 0{,}95\,\%$`], bonne: 2,
+      pourquoi: [r`Diviser par 12 oublie que les intérêts de chaque mois rapportent eux-mêmes des intérêts. 12 mois à 1 % donnent $1{,}01^{12} \approx 1{,}127$, soit 12,7 % par an, plus que 12 %.`,
+        r`$1{,}12^{12} \approx 3{,}9$ correspond à 12 <b>années</b> à 12 %. On cherche le facteur mensuel $m$ tel que $m^{12} = 1{,}12$, soit $m = 1{,}12^{1/12}$.`,
+        r`Le facteur mensuel $m$ doit vérifier $m^{12} = 1{,}12$, donc $m = 1{,}12^{1/12} \approx 1{,}0095$ : environ 0,95 % par mois, un peu moins que 1 %.`] },
+    { id: 'ixl10', notion: 'equations', visuel: ivCourbe([0, 25], [0, 30000], [{ f: t => 10000 * Math.exp(0.03 * t), nom: 'A', nomEn: .96, nomDessous: true }, { f: t => 8000 * Math.exp(0.05 * t), nom: 'B', nomEn: .9 }], { axes: ['t (années)', 'valeur (€)'] }),
+      enonce: r`Placement A : 10 000 € à 3 % ; placement B : 8 000 € à 5 % (capitalisation continue). Les courbes se croisent en $t = \dfrac{\ln(1{,}25)}{0{,}02} \approx 11{,}2$ ans. Que représente ce point, et que se passe-t-il ensuite ?`,
+      choix: [r`à partir d'environ 11 ans, B vaut plus que A, et l'écart en faveur de B ne cesse ensuite de grandir`, r`au bout d'environ 11 ans, les deux placements ont rapporté les mêmes intérêts`, r`au bout d'environ 11 ans, A rattrape B, puis repasse devant`], bonne: 0,
+      pourquoi: [r`Au croisement, $10\,000\,e^{0{,}03t} = 8\,000\,e^{0{,}05t}$, soit $e^{0{,}02t} = 1{,}25$. Ensuite, le rapport $\dfrac{B}{A} = 0{,}8\,e^{0{,}02t}$ continue d'augmenter : B creuse l'écart.`,
+        r`Au croisement, ce sont les <b>valeurs</b> qui sont égales (environ 13 975 €), pas les intérêts : B, parti de 2 000 € plus bas, a gagné environ 5 975 € d'intérêts, contre 3 975 € pour A.`,
+        r`C'est l'inverse : A part devant et B le rattrape grâce à son taux plus élevé. Ensuite, A ne repasse jamais devant, car $\dfrac{B}{A} = 0{,}8\,e^{0{,}02t}$ ne fait qu'augmenter.`] },
+    { id: 'ixl11', notion: 'equations', enonce: r`Lab 4 : $N(t) = 5\,000\,e^{0{,}25t}$ utilisateurs ($t$ en années). L'inéquation $N(t) > 20\,000$ donne $t > \dfrac{\ln 4}{0{,}25} \approx 5{,}55$. Interprétation :`,
+      choix: [r`le nombre d'utilisateurs dépasse 20 000 au bout de 5 ans et 5 mois`, r`le nombre d'utilisateurs dépasse 20 000 à partir d'environ 5 ans et 6 mois et demi, et le reste ensuite`, r`le nombre d'utilisateurs reste au-dessus de 20 000 pendant les 5,55 premières années`], bonne: 1,
+      pourquoi: [r`5,55 ans, ce n'est pas 5 ans et 5 mois : la partie décimale est une fraction d'année, et $0{,}55 \times 12 \approx 6{,}5$ mois.`,
+        r`$t > 5{,}55$ : à partir de 5 ans et environ $0{,}55 \times 12 \approx 6{,}5$ mois. Comme $N$ est croissante, elle ne repasse plus jamais sous 20 000 ensuite.`,
+        r`Le sens est inversé : la solution est $t > 5{,}55$, pas $t < 5{,}55$. Au départ, il n'y a que 5 000 utilisateurs, bien moins que 20 000.`] },
+    { id: 'ixl12', notion: 'equations', enonce: r`Une machine perd de la valeur selon $V(t) = V_0\,e^{-0{,}1t}$ ; elle perd la moitié de sa valeur en $\dfrac{\ln 2}{0{,}1} \approx 6{,}9$ ans. Un collègue en déduit qu'elle aura perdu 75 % de sa valeur en $6{,}9 \times 1{,}5 \approx 10{,}4$ ans. Qu'en penser ?`,
+      choix: [r`il a raison : 75 %, c'est une fois et demie 50 %`, r`il se trompe : il faudra $6{,}9 \times 3 \approx 20{,}8$ ans, car 75 % = 3 × 25 %`, r`il se trompe : perdre 75 %, c'est être divisé par 4, soit deux moitiés successives, environ 13,9 ans`], bonne: 2,
+      pourquoi: [r`Les pertes portent sur une valeur qui baisse : après 6,9 ans, il reste la moitié, et perdre encore 25 % de la valeur <b>initiale</b>, c'est perdre la moitié de ce qui reste, ce qui prend à nouveau 6,9 ans.`,
+        r`Le raisonnement en « tranches de 25 % » est linéaire, alors que la baisse est exponentielle. $e^{-0{,}1t} = 0{,}25$ donne $t = \dfrac{\ln 4}{0{,}1} \approx 13{,}9$ ans.`,
+        r`Il reste 25 % quand $e^{-0{,}1t} = \dfrac{1}{4}$, soit $t = \dfrac{\ln 4}{0{,}1} = 2 \times \dfrac{\ln 2}{0{,}1} \approx 13{,}9$ ans : une moitié, puis la moitié de la moitié.`] },
+    { id: 'ixl13', notion: 'equations', enonce: r`Une dette de 5 000 € et une épargne de 4 000 € croissent toutes les deux au taux continu de 6 % par an. L'épargnant attend que son épargne rattrape sa dette. Quand cela arrivera-t-il ?`,
+      choix: [r`jamais : les deux sont multipliées par le même facteur $e^{0{,}06t}$, l'épargne reste à 80 % de la dette`, r`après $\dfrac{\ln(1{,}25)}{0{,}06} \approx 3{,}7$ ans`, r`après environ 11,6 ans, quand les deux montants auront doublé`], bonne: 0,
+      pourquoi: [r`$4\,000\,e^{0{,}06t} = 5\,000\,e^{0{,}06t}$ revient à $4\,000 = 5\,000$ : aucune solution. Le rapport reste $\dfrac{4\,000}{5\,000} = 0{,}8$, et l'écart en euros grandit même.`,
+        r`Ce calcul répond à une autre question : le temps pour qu'une somme soit multipliée par 1,25. Ici, la dette grossit aussi, au même rythme.`,
+        r`Les deux doublent bien en $\dfrac{\ln 2}{0{,}06} \approx 11{,}6$ ans, mais en même temps : 8 000 € d'épargne contre 10 000 € de dette.`] },
+    { id: 'ixl14', notion: 'derivees', visuel: ivCourbe([0, 16], [7.5, 13.5], [{ f: t => 8 + 1.2 * Math.sqrt(t), nom: 'ln N(t)', nomEn: .96, nomDessous: true }], { axes: ['t (années)', 'ln N'] }),
+      enonce: r`Le graphique donne $\ln N(t)$, où $N(t)$ est le nombre de clients d'une entreprise : la courbe monte, mais s'aplatit. Sachant que $\big(\ln N\big)' = \dfrac{N'}{N}$, interprétation :`,
+      choix: [r`$N$ diminue, puisque la courbe s'aplatit`, r`$N$ augmente toujours, mais son taux de croissance en % diminue`, r`$N$ croît à taux constant, puisque $\ln N$ augmente toujours`], bonne: 1,
+      pourquoi: [r`La courbe monte : $\ln N$ augmente, donc $N$ aussi ($\ln$ est croissante). S'aplatir veut dire monter moins vite, pas descendre.`,
+        r`La pente de cette courbe est $\dfrac{N'}{N}$, le taux de croissance relatif. Elle reste positive ($N$ augmente) mais diminue : la croissance en pourcentage ralentit.`,
+        r`Un taux constant donnerait une <b>droite</b> pour $\ln N$ (pente constante). Ici, la pente $\dfrac{N'}{N}$ diminue.`] },
+    { id: 'ixl15', notion: 'derivees', enonce: r`Une voiture vaut $V(t) = 20\,000\,e^{-0{,}2t}$ euros après $t$ années ; $V'(t) = -4\,000\,e^{-0{,}2t}$, donc $V'(0) = -4\,000$. Interprétation :`,
+      choix: [r`la voiture perd 4 000 € chaque année`, r`la voiture perd 20 % de sa valeur la première année, soit exactement 4 000 €`, r`à l'achat, sa valeur baisse au rythme de 4 000 € par an, puis ce rythme ralentit`], bonne: 2,
+      pourquoi: [r`$V'(t) = -4\,000\,e^{-0{,}2t}$ dépend de $t$ : $V'(5) \approx -1\,472$. La perte en euros n'est pas la même chaque année.`,
+        r`$V'(0)$ est une vitesse <b>à l'instant</b> 0. Sur la première année, la perte réelle est $20\,000 - V(1) \approx 20\,000 - 16\,375 = 3\,625$ €, car le rythme ralentit dès que la valeur baisse.`,
+        r`$V'(0) = -4\,000$ : au moment de l'achat, la valeur baisse au rythme de 4 000 € par an. Comme $V'(t) = -0{,}2\,V(t)$, ce rythme diminue avec la valeur (environ 1 472 € par an au bout de 5 ans).`] },
+    { id: 'ixl16', notion: 'derivees', enonce: r`Une étude mesure la satisfaction d'un client par $S(x) = 10\ln(x)$, où $x$ est son budget en €. On a $S'(x) = \dfrac{10}{x}$. Que dit cette dérivée ?`,
+      choix: [r`chaque euro de plus augmente la satisfaction, mais de moins en moins : 10 fois moins à 1 000 € qu'à 100 €`, r`la satisfaction baisse quand le budget augmente, puisque $\dfrac{10}{x}$ diminue`, r`la satisfaction finit par atteindre un maximum, quand $\dfrac{10}{x}$ devient presque nul`], bonne: 0,
+      pourquoi: [r`$S'(x) = \dfrac{10}{x} > 0$ : la satisfaction augmente toujours. Mais $S'(100) = 0{,}1$ et $S'(1\,000) = 0{,}01$ : un euro de plus compte 10 fois moins pour le client à 1 000 €.`,
+        r`C'est $S'$ qui diminue, pas $S$. Comme $S'(x) > 0$, la satisfaction augmente, seulement de plus en plus lentement.`,
+        r`$S'(x)$ se rapproche de 0 sans jamais s'annuler, et $\lim_{x \to +\infty} \ln(x) = +\infty$ : pas de maximum, la satisfaction monte sans fin, de plus en plus lentement.`] },
+    { id: 'ixl17', notion: 'derivees', enonce: r`Le chiffre d'affaires vaut $\text{CA}(t) = p(t) \times q(t)$. Le prix croît au taux continu de 2 % par an ($\dfrac{p'}{p} = 0{,}02$) et les volumes au taux continu de 5 % ($\dfrac{q'}{q} = 0{,}05$). Comme $\ln(\text{CA}) = \ln p + \ln q$, le taux de croissance continu du CA est :`,
+      choix: [r`10 % par an, car on multiplie les deux taux`, r`7 % par an, car $\dfrac{\text{CA}'}{\text{CA}} = \dfrac{p'}{p} + \dfrac{q'}{q}$`, r`5 % par an, car seul le volume vendu fait croître l'entreprise`], bonne: 1,
+      pourquoi: [r`Ce sont les facteurs qui se multiplient ($e^{0{,}02} \times e^{0{,}05} = e^{0{,}07}$), donc les taux continus qui s'additionnent. Multiplier 2 par 5 n'a pas de sens ici.`,
+        r`En dérivant : $\big(\ln \text{CA}\big)' = \big(\ln p\big)' + \big(\ln q\big)' = \dfrac{p'}{p} + \dfrac{q'}{q} = 0{,}02 + 0{,}05 = 0{,}07$, soit 7 % par an en continu.`,
+        r`La hausse du prix fait aussi croître le CA : chaque unité vendue rapporte plus. Elle s'ajoute aux 5 % des volumes.`] },
+    { id: 'ixl18', notion: 'exponentielle', visuel: ivCourbe([0, 20], [0, 21000], [{ f: t => 5000 + 15000 * Math.exp(-0.3 * t), nom: 'V(t)', nomEn: .96 }, { f: () => 5000, pointille: true, nom: 'y = 5 000', nomEn: .25, nomDessous: true }], { axes: ['t (années)', 'V (€)'] }),
+      enonce: r`La valeur d'un équipement est $V(t) = 5\,000 + 15\,000\,e^{-0{,}3t}$ euros après $t$ années. Que représente la droite $y = 5\,000$, dont la courbe se rapproche ?`,
+      choix: [r`la valeur atteinte vers $t = 15$ ; ensuite, l'équipement ne perd plus de valeur`, r`une valeur plancher : l'équipement vaudra toujours plus de 5 000 €, et s'en rapprochera sans l'atteindre`, r`la perte de valeur de l'équipement chaque année`], bonne: 1,
+      pourquoi: [r`Vers $t = 15$, la courbe semble toucher la droite, mais $V(15) = 5\,000 + 15\,000\,e^{-4{,}5} \approx 5\,167$ € : elle continue de baisser, de plus en plus lentement.`,
+        r`$e^{-0{,}3t} > 0$ et tend vers 0 : $V(t) > 5\,000$ pour tout $t$, et $V(t)$ se rapproche de 5 000 €. C'est une valeur résiduelle (la revente des pièces, par exemple).`,
+        r`La perte annuelle n'est pas constante : elle diminue avec le temps. 5 000 € est le niveau vers lequel tend la valeur, pas une perte.`] },
+    { id: 'ixl19', notion: 'exponentielle', enonce: r`Une plateforme constate que la part de ses abonnés d'origine encore inscrits après $t$ mois est $0{,}9^{\,t}$. Interprétation :`,
+      choix: [r`chaque mois, 10 % des abonnés encore présents partent ; la part restante tend vers 0 sans jamais l'atteindre`, r`chaque mois, 10 % des abonnés d'origine partent : il n'en reste plus aucun au bout de 10 mois`, r`chaque mois, 90 % des abonnés partent`], bonne: 0,
+      pourquoi: [r`Multiplier par 0,9 chaque mois, c'est garder 90 % de ceux qui restent. Comme $0 < 0{,}9 < 1$, $0{,}9^{\,t}$ décroît vers 0 sans l'atteindre : après 10 mois, il en reste encore $0{,}9^{10} \approx 35$ %.`,
+        r`Perdre chaque mois 10 % des abonnés d'origine serait une baisse linéaire ($1 - 0{,}1t$). Ici, on perd 10 % d'un groupe qui rétrécit : $0{,}9^{10} \approx 0{,}35$.`,
+        r`0,9 est la part qui <b>reste</b> chaque mois, pas celle qui part : 90 % restent, 10 % partent.`] },
+    { id: 'ixl20', notion: 'exponentielle', enonce: r`Un capital vaut $A(t) = 1\,000\,e^{0{,}05t}$ euros. Un collègue le réécrit $A(t) = 1\,000 \times 1{,}0513^{\,t}$. Qu'en penser ?`,
+      choix: [r`c'est faux : il fallait écrire $1\,000 \times 1{,}05^{\,t}$, puisque le taux est 5 %`, r`c'est faux : la première écriture est continue et la seconde annuelle, donc la seconde rapporte moins`, r`c'est juste, aux arrondis près : $e^{0{,}05t} = \left(e^{0{,}05}\right)^{t}$ avec $e^{0{,}05} \approx 1{,}0513$, soit +5,13 % par an`], bonne: 2,
+      pourquoi: [r`$1{,}05^{\,t}$ correspond à 5 % <b>annuels</b>, un peu moins que 5 % en continu : au bout d'un an, $1{,}05 < e^{0{,}05} \approx 1{,}0513$.`,
+        r`Les deux écritures donnent les mêmes valeurs pour tout $t$, car $(b^{x})^{y} = b^{xy}$ : $\left(e^{0{,}05}\right)^{t} = e^{0{,}05t}$. C'est le même placement.`,
+        r`Règle $(b^{x})^{y} = b^{xy}$ (Proposition 4.4) : $e^{0{,}05t} = \left(e^{0{,}05}\right)^{t} \approx 1{,}0513^{\,t}$. Un taux continu de 5 % équivaut à 5,13 % par an.`] },
+    { id: 'ixl21', notion: 'logarithme', visuel: ivCourbe([0, 40], [150, 400], [{ f: a => (a > 0 ? 200 + 50 * Math.log(a) : NaN), nom: 'S(a)', nomEn: .96, nomDessous: true }], { axes: ['a (k€ de publicité)', 'ventes'] }),
+      enonce: r`Les ventes d'un produit sont modélisées par $S(a) = 200 + 50\ln(a)$, où $a$ est le budget publicitaire en k€. Que se passe-t-il quand on double le budget ?`,
+      choix: [r`chaque doublement (de 10 à 20 k€, de 20 à 40 k€…) apporte le même gain, environ 35 ventes : la publicité rapporte de moins en moins par euro`, r`chaque k€ supplémentaire apporte 50 ventes de plus`, r`doubler le budget double les ventes`], bonne: 0,
+      pourquoi: [r`$S(2a) - S(a) = 50\ln(2a) - 50\ln(a) = 50\ln 2 \approx 35$ : le même gain à chaque doublement, quel que soit $a$. Il faut donc dépenser toujours plus pour gagner autant.`,
+        r`50 multiplie $\ln(a)$, pas $a$ : le gain par k€ est $S'(a) = \dfrac{50}{a}$, qui diminue (5 ventes par k€ à 10 k€, 1,25 à 40 k€).`,
+        r`$S(20) = 200 + 50\ln 20 \approx 350$ et $S(40) \approx 384$ : doubler le budget n'ajoute qu'environ 35 ventes.`] },
+    { id: 'ixl22', notion: 'logarithme', enonce: r`Avec le même modèle $S(a) = 200 + 50\ln(a)$ ($a$ en k€ de publicité), que se passe-t-il pour un budget très faible ?`,
+      choix: [r`les ventes se rapprochent de 200, le niveau sans publicité`, r`les ventes deviennent négatives dès que $a < e^{-4} \approx 0{,}018$ k€ : le modèle n'a plus de sens pour des budgets minuscules`, r`les ventes sont nulles pour un budget de 1 k€, puisque $\ln(1) = 0$`], bonne: 1,
+      pourquoi: [r`Quand $a$ tend vers 0, $\ln(a)$ tend vers $-\infty$ (et non vers 0) : $S(a)$ plonge. 200 est la valeur pour $a = 1$ k€, pas sans publicité.`,
+        r`$S(a) < 0 \iff \ln(a) < -4 \iff a < e^{-4} \approx 0{,}018$ (18 €). Des ventes négatives n'ont pas de sens : le modèle ne vaut que pour des budgets raisonnables, et $\ln(0)$ n'existe pas.`,
+        r`$\ln(1) = 0$ annule le terme en $\ln$, pas les ventes : $S(1) = 200 + 0 = 200$.`] },
+    { id: 'ixl23', notion: 'croissance', visuel: ivCourbe([0, 10], [0, 110], [{ f: t => 1.5 ** t, nom: 'A : 1,5ᵗ', nomEn: .96 }, { f: t => t * t, nom: 'B : t²', nomEn: .8 }], { axes: ['t (années)', 'clients (milliers)'] }),
+      enonce: r`Deux modèles prévoient le nombre de clients (en milliers) : A, $1{,}5^{\,t}$, et B, $t^2$. Entre $t \approx 1{,}3$ et $t = 10$, B est au-dessus. Le directeur conclut que le modèle B prévoira toujours plus de clients. Qu'en penser ?`,
+      choix: [r`il a raison : sur tout le graphique, la courbe de B reste nettement au-dessus de celle de A`, r`il se trompe, mais seulement parce que $t^2$ finit par ralentir et s'aplatir`, r`il se trompe : une exponentielle de base supérieure à 1 finit toujours par dépasser une puissance ; A passe devant vers $t \approx 12{,}4$`], bonne: 2,
+      pourquoi: [r`Sur 10 ans, oui, mais l'écart se resserre déjà vers la fin (environ 43 000 clients d'avance vers $t = 9{,}5$, 42 300 en $t = 10$). Et $1{,}5^{\,t}$ est multiplié par 1,5 chaque année, alors que $t^2$ grandit de moins en moins vite en proportion : pour $t = 20$, A prévoit environ 3 325 milliers de clients, contre 400 pour B.`,
+        r`$t^2$ ne ralentit pas : sa pente $2t$ augmente sans cesse. A passe devant parce que l'exponentielle accélère encore plus, pas parce que B s'aplatit.`,
+        r`Le cours : $x^{r} \ll b^{\,x}$ pour $b > 1$. Ici, $1{,}5^{\,t} = t^2$ vers $t \approx 12{,}4$, puis A s'envole : $1{,}5^{20} \approx 3\,325$ contre $20^2 = 400$.`] },
+    { id: 'ixl24', notion: 'croissance', enonce: r`La population d'une ville augmente de 2 % par an. Pour l'écrire $P(t) = P_0\,e^{kt}$, on prend $k = \ln(1{,}02) \approx 0{,}0198$, et non $k = 0{,}02$. Pourquoi ?`,
+      choix: [r`parce qu'il faut $e^{k} = 1{,}02$ pour que la population soit multipliée par 1,02 chaque année ; avec 0,02, on aurait $e^{0{,}02} \approx 1{,}0202$, un peu trop`, r`c'est une erreur : en continu, $k$ est toujours égal au taux annuel`, r`parce que le logarithme sert à convertir un pourcentage en nombre décimal`], bonne: 0,
+      pourquoi: [r`$P(t + 1) = e^{k}\,P(t)$ : pour +2 % par an, il faut $e^{k} = 1{,}02$, donc $k = \ln(1{,}02) \approx 0{,}0198$. Le taux continu est un peu plus petit que le taux annuel.`,
+        r`$e^{0{,}02} \approx 1{,}0202$ : avec $k = 0{,}02$, la population gagnerait 2,02 % par an. Taux continu et taux annuel sont proches, mais pas égaux.`,
+        r`Pour passer de 2 % à 0,02, il suffit de diviser par 100. Le $\ln$ sert ici à trouver l'exposant $k$ tel que $e^{k} = 1{,}02$.`] },
   ],
 };
