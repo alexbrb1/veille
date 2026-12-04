@@ -24,6 +24,8 @@ const quotient = plus => ({ type: 'suite', y: [-1, 2], choisi: 2, u: k => (3 * k
 const ivSuite = (u, n, y, plus = {}) => ({ type: 'suite', n, y, choisi: n[0], u, ...plus });
 const ivPts = (f, n1, etiquette) => Array.from({ length: n1 + 1 }, (_, k) => (etiquette && k === etiquette[0] ? [k, f(k), etiquette[1]] : [k, f(k)]));
 const ivArith = ivSuite(k => 2 + 1.5 * k, [0, 8], [0, 16]);
+// Nuages de points sans point mobile (complément du 4 décembre) : séries = [[u, nom?], ...], rangs 0 à n1.
+const ixNuages = (n1, y, series, plus = {}) => ({ type: 'courbe', x: [-0.5, n1 + 0.5], y, nuages: series.map(([u, nom]) => ({ pts: ivPts(u, n1), ...(nom ? { nom } : {}) })), ...plus });
 
 export default {
   id: 'suites',
@@ -85,10 +87,10 @@ export default {
             <p class="note">Un majorant n'est pas unique : si 1 majore la suite, alors 2 et 10 la majorent aussi.</p>`,
           visuel: alterne({ lecture: ({ n, u }) => r`$(-1)^{${n}} = ${u}$<small>bornée : toujours entre $-1$ et $1$. Mais ni croissante ni décroissante.</small>` }) },
         { titre: 'À toi',
-          question: { enonce: r`La suite $y_n = (-1)^n$ est :`, choix: ['ni croissante ni décroissante', 'strictement croissante', 'strictement décroissante'], bonne: 0,
-            pourquoi: [r`Elle vaut 1, −1, 1, −1… Elle monte et descend en alternance.`,
-              r`De $y_0 = 1$ à $y_1 = -1$, elle descend. Une suite croissante ne descend jamais.`,
-              r`De $y_1 = -1$ à $y_2 = 1$, elle remonte. Une suite décroissante ne remonte jamais.`] } },
+          question: { enonce: r`La suite $u_n = n^{2} - 4n$ est :`, choix: ['ni croissante ni décroissante', r`croissante, car $n^{2}$ l'emporte sur $4n$`, r`décroissante, car $u_1 < u_0$`], bonne: 0,
+            pourquoi: [r`$u_0 = 0$, $u_1 = -3$, $u_2 = -4$, $u_3 = -3$ : elle descend, puis remonte.`,
+              r`$n^{2}$ l'emporte pour $n$ grand, mais au début la suite descend : $u_1 = -3 < u_0 = 0$. Croissante veut dire « pour <b>tout</b> $n$ ».`,
+              r`Deux termes ne suffisent pas : $u_3 = -3 > u_2 = -4$, la suite remonte.`] } },
       ],
       formules: [
         { tex: r`u_n \le u_{n+1} \;\; (\forall n) \qquad u_n \ge u_{n+1} \;\; (\forall n)`, quand: 'Suite croissante, suite décroissante. Monotone : l\'une ou l\'autre.', mots: 'croissante décroissante monotone sens variation' },
@@ -169,10 +171,10 @@ export default {
             params: [{ id: 't', nom: 'taux', min: 1, max: 10, pas: 1, val: 5, unite: ' %' }],
             lecture: ({ n, u, p }) => r`après ${n} an${n > 1 ? 's' : ''} : $u_{${n}} = 1\,000 + ${fr(10 * p.t)} \times ${n} = ${fr(u)}$ €<small>intérêts simples : ${p.t} % de 1 000 €, soit ${nb(10 * p.t)} € par an, toujours le même montant</small>` } },
         { titre: 'À toi',
-          question: { enonce: r`$(u_n)$ est arithmétique avec $u_0 = 7$ et $r = -3$. Alors $u_4$ vaut :`, choix: ['$-5$', '$-2$', '$-12$'], bonne: 0,
-            pourquoi: [r`$u_4 = u_0 + 4r = 7 + 4 \times (-3) = -5$.`,
-              r`C'est $u_3$ : tu t'es arrêté une étape trop tôt. De $u_0$ à $u_4$, on ajoute 4 fois la raison.`,
-              r`Tu as calculé $4 \times (-3)$ en oubliant le premier terme : $u_4 = u_0 + 4r = 7 - 12$.`] } },
+          question: { enonce: r`$(u_n)$ est arithmétique avec $u_2 = 1$ et $u_6 = -11$. Alors $u_0$ vaut :`, choix: ['$7$', '$-5$', '$4$'], bonne: 0,
+            pourquoi: [r`$r = \dfrac{-11 - 1}{6 - 2} = -3$, puis $u_0 = u_2 - 2r = 1 + 6 = 7$.`,
+              r`Tu as ajouté $2r$ au lieu de le retirer : $1 + 2 \times (-3) = -5$, c'est $u_4$. Pour revenir de $u_2$ à $u_0$, on retire 2 fois la raison.`,
+              r`C'est $u_1$ : tu n'as reculé que d'un rang. De $u_2$ à $u_0$, il y a 2 étapes.`] } },
       ],
       formules: [
         { tex: r`u_{n+1} = u_n + r`, quand: 'Définition d\'une suite arithmétique de raison r.', mots: 'arithmétique définition raison récurrence' },
@@ -259,10 +261,10 @@ export default {
             point: { x: 10, pas: 1 },
             lecture: ({ x, y, p }) => r`après ${fr(x, 0)} ans à ${p.t} % : $${fr(y, 0)}$ € à intérêts composés<small>contre $${fr(1000 * (1 + p.t / 100 * x), 0)}$ € à intérêts simples</small>` } },
         { titre: 'À toi',
-          question: { enonce: r`$(u_n)$ est géométrique avec $u_0 = 2$ et $q = 3$. Alors $u_4$ vaut :`, choix: ['$162$', '$24$', '$54$'], bonne: 0,
-            pourquoi: [r`$u_4 = q^4 \times u_0 = 81 \times 2 = 162$.`,
-              r`Tu as calculé $2 \times 3 \times 4$. Le rang 4 est un <b>exposant</b> : $u_4 = 3^4 \times 2$.`,
-              r`C'est $u_3 = 3^3 \times 2$. Il manque une multiplication par 3.`] } },
+          question: { enonce: r`$(u_n)$ est géométrique, commence à $u_1 = 6$, et a pour raison $q = 3$. Alors $u_4$ vaut :`, choix: ['$162$', '$486$', '$54$'], bonne: 0,
+            pourquoi: [r`De $u_1$ à $u_4$, il y a 3 étapes : $u_4 = 6 \times 3^{3} = 162$.`,
+              r`Tu as calculé $6 \times 3^{4}$, comme si 6 était $u_0$. La suite part de $u_1$ : on ne multiplie que 3 fois.`,
+              r`C'est $u_3 = 6 \times 3^{2}$ : il manque une étape.`] } },
       ],
       formules: [
         { tex: r`u_{n+1} = q\,u_n`, quand: 'Définition d\'une suite géométrique de raison q (q ≠ 0).', mots: 'géométrique définition raison récurrence' },
@@ -336,10 +338,10 @@ export default {
           visuel: { type: 'suite', n: [0, 200], y: [0, 1.05], choisi: 50, u: k => .98 ** k,
             lecture: ({ n, u }) => r`$0{,}98^{${n}} ${eq(u, 4)} ${fr(u, 4)}$<small>la descente est lente, mais elle continue jusqu'à 0</small>` } },
         { titre: 'À toi',
-          question: { enonce: r`La suite géométrique $u_n = 4 \times 0{,}5^{\,n}$ :`, choix: ['converge vers $0$', r`tend vers $+\infty$`, 'converge vers $4$'], bonne: 0,
-            pourquoi: [r`La raison $0{,}5$ vérifie $|q| < 1$ : la suite tend vers 0.`,
-              r`Elle tendrait vers $+\infty$ avec une raison $q > 1$. Ici on multiplie par 0,5 : les termes rétrécissent.`,
-              r`4 est le premier terme $u_0$, pas la limite. Chaque terme est la moitié du précédent : 4, 2, 1, 0,5…`] } },
+          question: { enonce: r`La suite géométrique $u_n = 4 \times (-0{,}5)^{\,n}$ :`, choix: [r`converge vers $0$`, r`n'a pas de limite, car ses termes changent de signe`, r`tend vers $-\infty$, car la raison est négative`], bonne: 0,
+            pourquoi: [r`$|q| = 0{,}5 < 1$ : 4 ; −2 ; 1 ; −0,5… Les termes alternent de signe mais se rapprochent de 0.`,
+              r`Changer de signe n'empêche pas de converger : ici les termes sont divisés par 2 à chaque rang. C'est seulement pour $q \le -1$ qu'il n'y a pas de limite.`,
+              r`Le signe de la raison fait alterner les termes ; il ne les fait pas plonger. Avec $|q| < 1$, ils tendent vers 0.`] } },
       ],
       formules: [
         { tex: r`l = \lim_{n \to +\infty} u_n`, quand: 'La suite converge vers l : ses termes se rapprochent de l autant qu\'on veut. Sinon elle diverge.', mots: 'limite convergence converge diverge' },
@@ -424,10 +426,10 @@ export default {
             point: { x: 2, pas: 1, min: 1 },
             lecture: ({ x, y }) => r`$u_{${fr(x, 0)}} ${eq(y, 3)} ${fr(y, 3)}$ et $v_{${fr(x, 0)}} ${eq(1 + 1 / x, 3)} ${fr(1 + 1 / x, 3)}$<small>écart $v_n - u_n = \dfrac{2}{${fr(x, 0)}} ${eq(2 / x, 3)} ${fr(2 / x, 3)}$</small>` } },
         { titre: 'À toi',
-          question: { enonce: r`La limite de $u_n = \dfrac{4n + 1}{2n - 3}$ est :`, choix: ['$2$', r`$-\dfrac{1}{3}$`, r`$+\infty$`], bonne: 0,
-            pourquoi: [r`On divise haut et bas par $n$ : $\dfrac{4 + \frac{1}{n}}{2 - \frac{3}{n}} \to \dfrac{4}{2} = 2$.`,
-              r`Tu as pris le quotient des constantes, $\dfrac{1}{-3}$. Ce sont les termes de plus haut degré qui comptent : $\dfrac{4n}{2n}$.`,
-              r`Le haut tend vers $+\infty$, mais le bas aussi : c'est une forme indéterminée. On divise haut et bas par $n$.`] } },
+          question: { enonce: r`La limite de $u_n = \dfrac{4n^{2} + 1}{(2n - 3)^{2}}$ est :`, choix: ['$1$', '$2$', r`$+\infty$`], bonne: 0,
+            pourquoi: [r`$(2n - 3)^{2} = 4n^{2} - 12n + 9$ : même degré, la limite est $\dfrac{4}{4} = 1$.`,
+              r`Tu as oublié d'élever 2 au carré : $(2n - 3)^{2}$ commence par $4n^{2}$, pas $2n^{2}$.`,
+              r`Le dénominateur est aussi de degré 2 une fois développé : la fraction se stabilise.`] } },
       ],
       formules: [
         { tex: r`u_n + v_n \to l_1 + l_2 \qquad u_n v_n \to l_1 l_2 \qquad \dfrac{u_n}{v_n} \to \dfrac{l_1}{l_2} \;\; (l_2 \neq 0)`, quand: 'Opérations sur les limites de deux suites convergentes.', mots: 'opérations limites somme produit quotient' },
@@ -519,10 +521,10 @@ export default {
             params: [{ id: 't', nom: 'croissance annuelle', min: 2, max: 15, pas: 1, val: 10, unite: ' %' }],
             lecture: ({ n, u, p }) => r`cumul de l'année 0 à l'année ${n} : $S_{${n}} \approx ${fr(u, 0)}$ €<small>dont $u_{${n}} = 50\,000 \times ${fr(1 + p.t / 100)}^{${n}} \approx ${fr(50000 * (1 + p.t / 100) ** n, 0)}$ € pour la dernière année</small>` } },
         { titre: 'À toi',
-          question: { enonce: r`$(u_n)$ est arithmétique avec $u_0 = 1$ et $r = 2$. La somme $u_0 + u_1 + u_2 + u_3 + u_4$ vaut :`, choix: ['$25$', '$20$', '$50$'], bonne: 0,
-            pourquoi: [r`5 termes, premier 1, dernier $u_4 = 9$ : $\dfrac{5 \times (1 + 9)}{2} = 25$.`,
-              r`Tu as compté 4 termes. De $u_0$ à $u_4$, il y en a 5 : $1 + 3 + 5 + 7 + 9$.`,
-              r`Tu as oublié de diviser par 2 : la somme est le nombre de termes fois la <b>moyenne</b> du premier et du dernier.`] } },
+          question: { enonce: r`$(u_n)$ est arithmétique avec $u_0 = 1$ et $r = 2$. La somme de ses 20 premiers termes vaut :`, choix: ['$400$', '$441$', '$800$'], bonne: 0,
+            pourquoi: [r`Les 20 premiers termes vont de $u_0$ à $u_{19} = 39$ : $\dfrac{20 \times (1 + 39)}{2} = 400$.`,
+              r`Tu as sommé jusqu'à $u_{20}$, soit 21 termes. Les 20 premiers s'arrêtent à $u_{19}$.`,
+              r`Tu as oublié de diviser par 2 : la somme vaut nombre de termes × (premier + dernier) ÷ 2.`] } },
       ],
       formules: [
         { tex: r`S_n = \sum_{k=0}^{n} u_k = u_0 + u_1 + \cdots + u_n`, quand: 'Somme partielle : elle contient n + 1 termes.', mots: 'somme partielle sigma cumul' },
@@ -595,10 +597,10 @@ export default {
             [r`$l = \dfrac{1}{2} < 1$ : la série de terme général $\dfrac{n}{2^{n}}$ converge.`, ''],
           ] },
         { titre: 'À toi',
-          question: { enonce: r`La somme $\displaystyle\sum_{n=0}^{+\infty} \left(\dfrac{1}{3}\right)^{n}$ vaut :`, choix: [r`$\dfrac{3}{2}$`, r`$\dfrac{1}{2}$`, '$3$'], bonne: 0,
-            pourquoi: [r`$|q| < 1$, donc $S = \dfrac{1}{1 - \frac{1}{3}} = \dfrac{1}{\frac{2}{3}} = \dfrac{3}{2}$.`,
-              r`Tu as calculé $\dfrac{q}{1-q}$ : c'est la somme sans le premier terme $q^0 = 1$. La somme part de $n = 0$ : $\dfrac{1}{1-q}$.`,
-              r`Tu as calculé $\dfrac{1}{q}$. La formule est $\dfrac{1}{1 - q}$.`] } },
+          question: { enonce: r`La somme $\displaystyle\sum_{n=0}^{+\infty} 2 \times \left(\dfrac{1}{3}\right)^{n}$ vaut :`, choix: ['$3$', r`$\dfrac{3}{2}$`, r`$+\infty$, car $2 > 1$`], bonne: 0,
+            pourquoi: [r`Raison $\dfrac{1}{3}$ : $2 \times \dfrac{1}{1 - \frac{1}{3}} = 2 \times \dfrac{3}{2} = 3$.`,
+              r`Tu as oublié le facteur 2 : chaque terme est doublé, la somme aussi.`,
+              r`2 est le premier terme, pas la raison. La raison $\dfrac{1}{3}$ est entre −1 et 1 : la série converge.`] } },
       ],
       formules: [
         { tex: r`S = \sum_{n=0}^{+\infty} u_n = \lim_{n \to +\infty} S_n`, quand: 'Une série converge quand la suite de ses sommes partielles converge.', mots: 'série convergence somme infinie' },
@@ -703,10 +705,10 @@ export default {
             params: [{ id: 't', nom: 'taux de résiliation', min: 15, max: 30, pas: 5, val: 15, unite: ' %' }, { id: 'N', nom: 'nouveaux abonnés par mois', min: 300, max: 1200, pas: 100, val: 600 }],
             lecture: ({ n, u, p }) => r`mois ${n} : $u_{${n}} ${eq(u, 0)} ${fr(u, 0)}$ abonnés<small>niveau de long terme : $\dfrac{${fr(p.N)}}{${fr(p.t / 100)}} = ${fr(p.N / (p.t / 100), 0)}$ abonnés</small>` } },
         { titre: 'À toi',
-          question: { enonce: r`Pour la suite $x_{n+1} = 0{,}5\,x_n + 100$, la solution constante $c$ vaut :`, choix: ['$200$', '$100$', '$50$'], bonne: 0,
-            pourquoi: [r`$c = 0{,}5\,c + 100$ donne $0{,}5\,c = 100$, donc $c = 200$.`,
-              r`Tu as pris le second membre tel quel. Il faut résoudre $c = 0{,}5\,c + 100$ : les $c$ passent à gauche.`,
-              r`Tu as multiplié 100 par 0,5. De $0{,}5\,c = 100$, on tire $c = \dfrac{100}{0{,}5} = 200$.`] } },
+          question: { enonce: r`On considère $x_{n+1} = 0{,}5\,x_n + 100$ avec $x_0 = 50$. Pour tout $n$ :`, choix: [r`$x_n = 200 - 150 \times 0{,}5^{\,n}$`, r`$x_n = 50 \times 0{,}5^{\,n} + 200$`, r`$x_n = 200 + 150 \times 0{,}5^{\,n}$`], bonne: 0,
+            pourquoi: [r`$c = 0{,}5\,c + 100$ donne $c = 200$. Puis $x_0 = y_0 + 200 = 50$, donc $y_0 = -150$.`,
+              r`Tu as pris $y_0 = x_0 = 50$. En $n = 0$, cette formule donne 250, pas 50.`,
+              r`Erreur de signe : $y_0 = x_0 - c = 50 - 200 = -150$. Vérifie en $n = 0$ : ta formule donne 350.`] } },
       ],
       formules: [
         { tex: r`(EC) \quad x_{n+1} = a\,x_n + u_n`, quand: 'Suite récurrente linéaire d\'ordre 1 : équation complète, de second membre uₙ.', mots: 'récurrente linéaire ordre équation complète EC' },
@@ -728,23 +730,26 @@ export default {
   /* ==================================================================== */
   questions: [
     // Vocabulaire
-    { id: 'b1', notion: 'bases', enonce: r`La suite $u_n = 2\,000 + 100n$ est :`, choix: ['strictement croissante', 'strictement décroissante', 'ni croissante ni décroissante'], bonne: 0,
-      pourquoi: [r`$u_{n+1} - u_n = 100 > 0$ : chaque terme dépasse le précédent.`, r`On <b>ajoute</b> 100 à chaque étape : les termes augmentent.`, r`Elle ne change jamais de sens : elle gagne 100 à chaque étape.`] },
-    { id: 'b2', notion: 'bases', enonce: r`La suite $u_n = (-1)^n$ est :`, choix: ['bornée mais pas monotone', 'monotone et bornée', 'ni monotone ni bornée'], bonne: 0,
-      pourquoi: [r`Elle reste entre −1 et 1, mais elle monte et descend en alternance.`, r`Elle n'est pas monotone : elle vaut 1, −1, 1, −1… et change de sens à chaque étape.`, r`Elle est bornée : $-1 \le (-1)^n \le 1$ pour tout $n$.`] },
-    { id: 'b3', notion: 'bases', enonce: r`La suite $u_n = \dfrac{1}{1+n}$ est :`, choix: ['minorée par 0 et majorée par 1', 'majorée par 1 mais non minorée', 'minorée par 0 mais non majorée'], bonne: 0,
-      pourquoi: [r`Tous ses termes sont entre 0 et 1 : elle est bornée.`, r`Tous les termes sont positifs : 0 est un minorant.`, r`Le plus grand terme est $u_0 = 1$, puis la suite décroît : 1 est un majorant.`] },
-    { id: 'b4', notion: 'bases', enonce: r`La suite $u_n = n^2$ est :`, choix: ['minorée mais non majorée', 'bornée', 'majorée mais non minorée'], bonne: 0,
-      pourquoi: [r`Elle est minorée par 0, mais ses termes dépassent n'importe quel nombre.`, r`Bornée veut dire majorée <b>et</b> minorée. Or $n^2$ dépasse tout plafond.`, r`C'est l'inverse : $n^2 \ge 0$ (minorée), mais aucun plafond ne tient (non majorée).`] },
-    { id: 'b5', notion: 'bases', enonce: r`Une suite est bornée si elle est :`, choix: ['majorée et minorée', 'majorée ou minorée', 'croissante ou décroissante'], bonne: 0,
-      pourquoi: [r`Il faut un plafond <b>et</b> un plancher.`, r`Un seul des deux ne suffit pas : $n^2$ est minorée par 0, mais elle n'est pas bornée.`, r`Croissante ou décroissante, c'est la définition de <b>monotone</b>.`] },
-    { id: 'b6', notion: 'bases', enonce: r`Si $u_{n+1} - u_n < 0$ pour tout entier $n$, alors la suite $(u_n)$ est :`, choix: ['strictement décroissante', 'strictement croissante', 'à termes négatifs'], bonne: 0,
-      pourquoi: [r`$u_{n+1} < u_n$ : chaque terme est plus petit que le précédent.`, r`Une différence négative signifie que le terme suivant est plus <b>petit</b>.`, r`C'est la différence entre deux termes qui est négative, pas les termes. $\dfrac{1}{1+n}$ décroît en restant positive.`] },
-    { id: 'b7', notion: 'bases', enonce: r`Dans la suite définie par $u_0 = 1\,000$ et $u_{n+1} = 1{,}05\,u_n$, le terme $u_2$ vaut :`, choix: [r`$1\,102{,}50$`, r`$1\,100$`, r`$1\,050$`], bonne: 0,
-      pourquoi: [r`$u_1 = 1\,050$, puis $u_2 = 1{,}05 \times 1\,050 = 1\,102{,}50$.`, r`Tu as ajouté deux fois 50. À la deuxième étape, on multiplie 1 050 (et non 1 000) par 1,05.`, r`C'est $u_1$. Il faut appliquer la règle une fois de plus.`],
-      correction: [[r`On applique la règle à $u_0$.`, r`u_1 = 1{,}05 \times 1\,000 = 1\,050`], [r`On l'applique de nouveau, à $u_1$.`, r`u_2 = 1{,}05 \times 1\,050 = 1\,102{,}50`]] },
-    { id: 'b8', notion: 'bases', enonce: r`Une suite numérique est :`, choix: [r`une fonction de $\mathbb{N}$ dans $\mathbb{R}$`, r`une fonction de $\mathbb{R}$ dans $\mathbb{N}$`, 'un ensemble fini de nombres'], bonne: 0,
-      pourquoi: [r`À chaque entier $n$ (le rang), elle associe un réel $u_n$ (le terme).`, r`C'est l'inverse : les rangs sont des entiers, les termes sont des réels.`, r`Une suite a une infinité de termes : un pour chaque entier $n$.`] },
+    { id: 'b1', notion: 'bases', enonce: r`Le bénéfice d'une entreprise vaut $u_n = 2\,000 + 100n - 3n^{2}$ (en k€) l'année $n$. La suite $(u_n)$ est :`, choix: [r`ni croissante ni décroissante : elle monte jusqu'à $u_{17}$, puis baisse`, r`ni croissante ni décroissante : elle monte jusqu'à $u_{16}$, puis baisse`, r`strictement croissante, car on ajoute $100n$ à chaque rang`], bonne: 0,
+      pourquoi: [r`$u_{n+1} - u_n = 97 - 6n$ : positif tant que $n \le 16$, donc $u_{17} > u_{16}$ ; négatif dès $n = 17$, donc $u_{18} < u_{17}$. Le maximum est $u_{17}$.`, r`Décalage d'indice : $u_{17} - u_{16} = 97 - 6 \times 16 = 1 > 0$, la suite monte encore entre $u_{16}$ et $u_{17}$ (2 832 puis 2 833 k€).`, r`Le terme $-3n^{2}$ finit par l'emporter sur $100n$ : $u_{18} - u_{17} = 97 - 102 = -5 < 0$. La suite n'est donc pas croissante.`],
+      correction: [[r`On calcule l'écart entre deux termes consécutifs.`, r`u_{n+1} - u_n = 100 - 3\big[(n+1)^{2} - n^{2}\big] = 100 - 3(2n + 1) = 97 - 6n`], [r`Il est positif tant que $6n < 97$, c'est-à-dire $n \le 16$.`, r`u_{17} - u_{16} = 1 > 0 \qquad u_{18} - u_{17} = -5 < 0`], [r`La suite monte jusqu'à $u_{17}$, puis descend : elle n'est pas monotone.`, '']] },
+    { id: 'b2', notion: 'bases', enonce: r`La suite $u_n = 2 + \dfrac{(-1)^n}{n+1}$ est :`, choix: ['bornée, mais ni croissante ni décroissante', 'décroissante et minorée par 2', r`non bornée, car $(-1)^n$ n'a pas de limite`], bonne: 0,
+      pourquoi: [r`Elle vaut 3 ; 1,5 ; 2,33 ; 1,75… Elle reste entre $u_1 = 1{,}5$ et $u_0 = 3$, mais elle descend puis remonte à chaque rang.`, r`Tu as pensé que la fraction ne faisait que diminuer. Mais elle change de signe : $u_1 = 2 - \dfrac{1}{2} = 1{,}5 < 2$, et $u_2 = 2{,}33 > u_1$.`, r`Ne pas avoir de limite ne veut pas dire être non bornée : ici $\left|\dfrac{(-1)^n}{n+1}\right| \le 1$, donc $1 \le u_n \le 3$.`],
+      correction: [[r`Premiers termes.`, r`u_0 = 3 \qquad u_1 = 1{,}5 \qquad u_2 \approx 2{,}33 \qquad u_3 = 1{,}75`], [r`Ça monte et ça descend : pas monotone. Mais la fraction est entre $-1$ et $1$.`, r`1 \le u_n \le 3`]] },
+    { id: 'b3', notion: 'bases', enonce: r`La suite $u_n = \dfrac{2n + 3}{n + 1}$ est :`, choix: [r`décroissante, minorée par $2$ et majorée par $3$`, r`croissante et majorée par $2$`, r`non bornée, car $2n + 3$ dépasse tout nombre`], bonne: 0,
+      pourquoi: [r`$u_n = 2 + \dfrac{1}{n+1}$ : on ajoute à 2 une quantité positive qui diminue. Donc $2 < u_n \le u_0 = 3$, et la suite décroît.`, r`Elle se rapproche bien de 2, mais <b>par au-dessus</b> : $u_0 = 3$, $u_1 = 2{,}5$, $u_2 \approx 2{,}33$… Elle descend vers 2.`, r`Le numérateur grandit, mais le dénominateur aussi : leur quotient reste entre 2 et 3. Il faut regarder la fraction entière, pas un morceau.`],
+      correction: [[r`On fait apparaître 2.`, r`\dfrac{2n + 3}{n + 1} = \dfrac{2(n + 1) + 1}{n + 1} = 2 + \dfrac{1}{n+1}`], [r`$\dfrac{1}{n+1}$ est positif, vaut 1 en $n = 0$ et diminue.`, r`2 < u_n \le 3, \quad (u_n) \text{ décroissante}`]] },
+    { id: 'b4', notion: 'bases', enonce: r`La suite $u_n = (-2)^n$ est :`, choix: ['ni majorée ni minorée', r`minorée par $-2$, mais non majorée`, r`minorée par $0$, car $|u_n| = 2^n$ est positif`], bonne: 0,
+      pourquoi: [r`Les termes valent 1, −2, 4, −8, 16, −32… Les rangs pairs dépassent tout plafond, les rangs impairs passent sous tout plancher.`, r`Tu t'es arrêté aux premiers termes. $u_3 = -8 < -2$, $u_5 = -32$… Les termes de rang impair descendent sans limite.`, r`C'est $|u_n|$ qui est positif, pas $u_n$ : $u_1 = -2 < 0$. Un minorant doit être sous <b>tous</b> les termes.`] },
+    { id: 'b5', notion: 'bases', enonce: r`On sait seulement que $|u_n| \le 5$ pour tout entier $n$. Que peut-on en conclure ?`, choix: [r`$(u_n)$ est bornée, mais on ne sait pas si elle converge`, r`$(u_n)$ est bornée, donc elle converge`, r`$(u_n)$ est majorée par 5, mais on ne sait pas si elle est minorée`], bonne: 0,
+      pourquoi: [r`$|u_n| \le 5$ veut dire $-5 \le u_n \le 5$ : majorée et minorée. Mais bornée n'implique pas convergente : $5 \times (-1)^n$ vérifie l'inégalité et diverge.`, r`C'est la réciproque fausse du cours : bornée n'implique pas convergente. Contre-exemple : $u_n = 5 \times (-1)^n$.`, r`$|u_n| \le 5$ donne les deux côtés à la fois : $-5 \le u_n \le 5$. La suite est donc aussi minorée, par $-5$.`] },
+    { id: 'b6', notion: 'bases', enonce: r`Une suite à termes strictement positifs vérifie $\dfrac{u_{n+1}}{u_n} < 1$ pour tout entier $n$. Alors :`, choix: [r`elle est strictement décroissante, sans qu'on sache si elle tend vers $0$`, r`elle est strictement décroissante et tend vers $0$`, r`elle est strictement croissante, car le quotient est positif`], bonne: 0,
+      pourquoi: [r`Comme $u_n > 0$, $u_{n+1} < u_n$ : elle décroît. Mais rien n'impose la limite 0 : $u_n = 1 + \dfrac{1}{n+1}$ vérifie l'hypothèse et tend vers 1.`, r`Le quotient est sous 1 mais peut se rapprocher de 1 : la suite peut ralentir et se stabiliser au-dessus de 0. Contre-exemple : $1 + \dfrac{1}{n+1}$, qui tend vers 1.`, r`Le quotient est positif parce que les termes le sont. Ce qui compte, c'est qu'il soit <b>plus petit que 1</b> : chaque terme est une fraction du précédent.`] },
+    { id: 'b7', notion: 'bases', enonce: r`Un compte rémunéré à 5 % prélève 20 € de frais chaque année, après le versement des intérêts : $u_0 = 1\,000$ et $u_{n+1} = 1{,}05\,u_n - 20$. Le capital $u_2$ vaut :`, choix: ['1 061,50 €', '1 060 €', '1 082,50 €'], bonne: 0,
+      pourquoi: [r`$u_1 = 1\,050 - 20 = 1\,030$, puis $u_2 = 1{,}05 \times 1\,030 - 20 = 1\,061{,}50$ €.`, r`Tu as ajouté 30 € par an (50 € d'intérêts moins 20 € de frais). Mais la deuxième année, les intérêts portent sur 1 030 €, pas sur 1 000 €.`, r`Tu as appliqué deux fois le taux, puis retiré les frais une seule fois ($1\,000 \times 1{,}05^{2} - 20$). Les frais tombent <b>chaque</b> année.`],
+      correction: [[r`On applique la règle à $u_0$.`, r`u_1 = 1{,}05 \times 1\,000 - 20 = 1\,030`], [r`On l'applique de nouveau, à $u_1$.`, r`u_2 = 1{,}05 \times 1\,030 - 20 = 1\,061{,}50`]] },
+    { id: 'b8', notion: 'bases', enonce: r`Une suite est une fonction de $\mathbb{N}$ dans $\mathbb{R}$. Laquelle de ces formules ne définit <b>pas</b> une suite $(u_n)_{n \in \mathbb{N}}$ ?`, choix: [r`$u_n = \dfrac{1}{n - 3}$`, r`$u_n = \sqrt{n}$`, r`$u_n = \dfrac{(-1)^n}{n + 1}$`], bonne: 0,
+      pourquoi: [r`En $n = 3$, on diviserait par 0 : $u_3$ n'existe pas. Or une suite doit associer un réel à <b>chaque</b> entier naturel.`, r`$n \ge 0$ pour tout entier naturel : $\sqrt{n}$ existe toujours ($\sqrt{0} = 0$).`, r`$n + 1 \ge 1$ ne s'annule jamais : chaque terme existe. Le $(-1)^n$ fait seulement changer le signe.`] },
     { id: 'bg1', notion: 'bases', gen: () => {
       let a, b, c, u1, u2;
       do { a = entier(1, 5); b = tirer([-2, -1, 2, 3]); c = tirer([-4, -3, -2, -1, 1, 2, 3, 4, 5]); u1 = b * a + c; u2 = b * u1 + c; } while (new Set([u2, u1, b * u1]).size < 3);
@@ -754,14 +759,15 @@ export default {
         correction: [[r`On applique la règle à $u_0$.`, r`u_1 = ${b} \times ${a} ${sig(c)} = ${u1}`], [r`On l'applique de nouveau, à $u_1$.`, r`u_2 = ${b} \times ${par(u1)} ${sig(c)} = ${u2}`]] };
     } },
     { id: 'bg2', notion: 'bases', gen: () => {
-      let a, b, k, v;
-      do { a = tirer([-3, -2, -1, 1, 2, 3]); b = entier(-5, 5); k = entier(3, 6); v = [k * k + a * k + b, 2 * k + a * k + b, k * k + a + b]; } while (new Set(v).size < 3);
-      const cst = b ? sig(b) : '', an = `${a === 1 ? '+ ' : a === -1 ? '- ' : sig(a)}n`;
-      return { enonce: r`On considère la suite $u_n = n^{2} ${an} ${cst}$. Alors $u_{${k}}$ vaut :`, choix: v.map(x => `$${x}$`), bonne: 0,
-        pourquoi: [r`$u_{${k}} = ${k}^{2} ${sig(a)} \times ${k} ${cst} = ${v[0]}$.`,
-          r`Tu as remplacé $n^2$ par $2n$. Le carré, c'est $${k} \times ${k} = ${k * k}$, pas $2 \times ${k}$.`,
-          r`Tu n'as pas remplacé le $n$ du terme « $${an}$ » : il faut calculer $${a} \times ${k} = ${a * k}$.`],
-        correction: [[r`On remplace chaque $n$ par ${k}.`, r`u_{${k}} = ${k}^{2} ${sig(a)} \times ${k} ${cst}`], [r`On calcule.`, r`u_{${k}} = ${k * k} ${sig(a * k)} ${cst} = ${v[0]}`]] };
+      let b, c;
+      do { b = entier(-6, 6); c = entier(-9, 9); } while (b === 0 || b === -1 || c === 0);
+      const bn = `${b === 1 ? '+ ' : b === -1 ? '- ' : sig(b)}n`, plus = k => (k ? ` ${sig(k)}` : '');
+      return { enonce: r`On considère la suite $u_n = n^{2} ${bn} ${sig(c)}$. Pour tout entier $n$, on a :`,
+        choix: [r`$u_{n+1} = u_n + 2n${plus(b + 1)}$`, r`$u_{n+1} = u_n + 2n${plus(b)}$`, r`$u_{n+1} = u_n${plus(b + 1)}$`], bonne: 0,
+        pourquoi: [r`$u_{n+1} - u_n = (n+1)^{2} - n^{2} ${sig(b)} = 2n + 1 ${sig(b)} = 2n${plus(b + 1)}$.`,
+          r`Tu as oublié le $+\,1$ de $(n+1)^{2} = n^{2} + 2n + 1$.`,
+          r`Tu as écrit $(n+1)^{2} = n^{2} + 1$. Or $(n+1)^{2} = n^{2} + 2n + 1$ : il manque le terme $2n$.`],
+        correction: [[r`On remplace $n$ par $n + 1$.`, r`u_{n+1} = (n+1)^{2} ${b === 1 ? '+ ' : sig(b)}(n+1) ${sig(c)}`], [r`On développe et on soustrait $u_n$ : la constante ${c} disparaît.`, r`u_{n+1} - u_n = 2n + 1 ${sig(b)} = 2n${plus(b + 1)}`]] };
     } },
 
     // Suites arithmétiques
@@ -771,9 +777,9 @@ export default {
       pourquoi: [r`$r = u_2 - u_1 = 2 - (-5) = 7$.`, r`Tu as additionné les deux termes. La raison est la <b>différence</b> $u_2 - u_1$, et soustraire $-5$ revient à ajouter 5.`, r`Tu as calculé $u_1 - u_2$. La raison est « le suivant moins le précédent » : $u_2 - u_1$.`] },
     { id: 'a3', notion: 'arith', source: 'prof', num: 103, enonce: r`$(u_n)$ est une suite arithmétique. Si $u_3 = 2$ et $u_4 = 5$, alors $u_5$ est égal à :`, choix: ['$7$', '$8$', '$9$'], bonne: 1,
       pourquoi: [r`Tu as additionné $u_3 + u_4$. Il faut ajouter la raison $r = 5 - 2 = 3$ à $u_4$.`, r`$r = u_4 - u_3 = 3$, donc $u_5 = 5 + 3 = 8$.`, r`La raison vaut $u_4 - u_3 = 3$, et on l'ajoute une seule fois à $u_4$ : $5 + 3 = 8$, pas 9.`] },
-    { id: 'a4', notion: 'arith', enonce: r`On pose $u_0 = 3$ et $u_{n+1} = u_n + 4$ pour tout $n$. Alors $u_{20}$ vaut :`, choix: ['$83$', '$80$', '$87$'], bonne: 0,
-      pourquoi: [r`$u_n = 3 + 4n$, donc $u_{20} = 3 + 80 = 83$.`, r`Tu as oublié le premier terme : $u_{20} = u_0 + 20r = 3 + 80$.`, r`Tu as ajouté 21 fois la raison. De $u_0$ à $u_{20}$, il y a 20 étapes.`],
-      correction: [[r`La suite est arithmétique de raison 4.`, r`u_n = u_0 + nr = 3 + 4n`], [r`On remplace $n$ par 20.`, r`u_{20} = 3 + 4 \times 20 = 83`]] },
+    { id: 'a4', notion: 'arith', enonce: r`On pose $u_0 = 3$ et $u_{n+1} = u_n + 4$ pour tout $n$. À partir de quel rang a-t-on $u_n > 100$ ?`, choix: [r`$n = 25$`, r`$n = 24$`, r`$n = 26$`], bonne: 0,
+      pourquoi: [r`$3 + 4n > 100 \iff n > 24{,}25$ : le premier entier est 25 ($u_{25} = 103$).`, r`$u_{24} = 3 + 96 = 99$ : pas encore au-dessus de 100. On prend l'entier <b>suivant</b> $24{,}25$.`, r`Tu as oublié le premier terme : $4n > 100$ donne 26. Or $u_n = 3 + 4n$, et $u_{25} = 103$ suffit déjà.`],
+      correction: [[r`La suite est arithmétique de raison 4.`, r`u_n = 3 + 4n`], [r`On résout l'inéquation.`, r`3 + 4n > 100 \iff n > \dfrac{97}{4} = 24{,}25`], [r`Premier entier qui convient, et vérification.`, r`n = 25 \qquad u_{24} = 99 \qquad u_{25} = 103`]] },
     { id: 'a5', notion: 'arith', enonce: r`$(u_n)$ est arithmétique de premier terme $u_0 = 15$ et de raison $r = -2$. Son 20e terme, c'est-à-dire $u_{19}$, vaut :`, choix: ['$-23$', '$-25$', '$53$'], bonne: 0,
       pourquoi: [r`$u_{19} = 15 - 2 \times 19 = -23$.`, r`C'est $u_{20}$, le 21e terme. La suite part de $u_0$ : son 20e terme est $u_{19}$.`, r`Erreur de signe : la raison est négative, on <b>retire</b> $2 \times 19 = 38$ à 15.`],
       correction: [[r`Forme explicite.`, r`u_n = 15 - 2n`], [r`Le 20e terme est celui de rang 19.`, r`u_{19} = 15 - 2 \times 19 = 15 - 38 = -23`]] },
@@ -792,19 +798,21 @@ export default {
     { id: 'a10', notion: 'arith', enonce: r`Anaïs rembourse 20 € en janvier 2026, puis 2 € de plus chaque mois (22 € en février, 24 € en mars…) jusqu'en septembre 2027 inclus. On note $u_n$ le montant du $n$-ième mois, avec $u_1 = 20$. En septembre 2027, elle rembourse :`, choix: ['60 €', '62 €', '58 €'], bonne: 0,
       pourquoi: [r`Septembre 2027 est le 21e mois : $u_{21} = 20 + 2 \times 20 = 60$ €.`, r`Tu as utilisé $u_n = 20 + 2n$, valable si la suite partait de $u_0$. Elle part de $u_1$ : $u_n = 20 + 2(n - 1)$.`, r`Septembre 2027 est le 21e mois (12 mois en 2026, puis 9 en 2027), pas le 20e.`],
       correction: [[r`Suite arithmétique de raison 2 qui commence à $u_1$.`, r`u_n = u_1 + (n - 1)\,r = 20 + 2(n - 1) = 18 + 2n`], [r`Rang de septembre 2027.`, r`n = 12 + 9 = 21`], [r`On remplace.`, r`u_{21} = 18 + 2 \times 21 = 60 \text{ €}`]] },
-    { id: 'a11', notion: 'arith', enonce: r`On place 1 000 € à 5 % par an à <b>intérêts simples</b>. Après 10 ans, le capital vaut :`, choix: ['1 500 €', 'environ 1 629 €', '1 050 €'], bonne: 0,
-      pourquoi: [r`50 € d'intérêts par an pendant 10 ans : $1\,000 + 50 \times 10 = 1\,500$ €.`, r`C'est le résultat à intérêts <b>composés</b> ($1\,000 \times 1{,}05^{10}$). À intérêts simples, les intérêts sont calculés sur le capital initial : 50 € chaque année.`, r`C'est le capital après une seule année. Il faut ajouter 50 € chaque année, pendant 10 ans.`] },
-    { id: 'a12', notion: 'arith', enonce: r`Une suite arithmétique de raison $r < 0$ est :`, choix: ['strictement décroissante', 'strictement croissante', 'à termes tous négatifs'], bonne: 0,
-      pourquoi: [r`$u_{n+1} - u_n = r < 0$ : chaque terme est plus petit que le précédent.`, r`Elle serait croissante avec $r > 0$. Ajouter un nombre négatif fait descendre.`, r`Le signe de $r$ donne le sens de variation, pas le signe des termes : $u_n = 15 - 2n$ commence par des termes positifs.`] },
+    { id: 'a11', notion: 'arith', enonce: r`Un capital placé à <b>intérêts simples</b> vaut 1 150 € au bout de 3 ans et 1 250 € au bout de 5 ans. Le taux annuel est de :`, choix: ['5 %', 'environ 4,3 %', '10 %'], bonne: 0,
+      pourquoi: [r`Les intérêts sont de $\dfrac{100}{2} = 50$ € par an, le capital initial est $1\,150 - 3 \times 50 = 1\,000$ €, et $\dfrac{50}{1\,000} = 5\,\%$.`, r`Tu as rapporté les 50 € d'intérêts au capital de l'année 3 (1 150 €). À intérêts simples, le taux s'applique au capital <b>initial</b>, qu'il faut retrouver.`, r`100 € est l'écart sur <b>deux</b> ans : il faut le diviser par $5 - 3 = 2$ pour avoir les intérêts d'une année.`],
+      correction: [[r`Modèle arithmétique : raison = intérêts annuels.`, r`r = \dfrac{1\,250 - 1\,150}{5 - 3} = 50`], [r`Capital initial.`, r`u_0 = u_3 - 3r = 1\,150 - 150 = 1\,000`], [r`Taux.`, r`t = \dfrac{50}{1\,000} = 5\,\%`]] },
+    { id: 'a12', notion: 'arith', enonce: r`$(u_n)$ est une suite arithmétique avec $u_3 = 40$ et $u_{10} = 12$. Laquelle de ces affirmations est vraie ?`, choix: [r`elle est strictement décroissante, et $u_n < 0$ à partir de $n = 14$`, r`elle est strictement décroissante, et $u_n < 0$ à partir de $n = 13$`, r`elle est strictement décroissante, mais ses termes restent positifs`], bonne: 0,
+      pourquoi: [r`$r = -4$ et $u_0 = 52$, donc $u_n = 52 - 4n$. $u_{13} = 0$ (pas encore négatif), $u_{14} = -4 < 0$.`, r`$u_{13} = 52 - 52 = 0$ : c'est nul, pas strictement négatif. Il faut aller jusqu'à $n = 14$.`, r`Une raison négative retire 4 à chaque rang, sans fin : la suite tend vers $-\infty$ et finit forcément sous 0.`],
+      correction: [[r`Raison.`, r`r = \dfrac{12 - 40}{10 - 3} = -4`], [r`Premier terme et forme explicite.`, r`u_0 = 40 + 3 \times 4 = 52 \qquad u_n = 52 - 4n`], [r`Signe.`, r`52 - 4n < 0 \iff n > 13 \qquad u_{14} = -4`]] },
     { id: 'ag1', notion: 'arith', gen: () => {
-      let a, d, n;
-      do { a = entier(-9, 9); d = tirer([-5, -4, -3, -2, 2, 3, 4, 5, 6]); n = entier(4, 12); } while (a === 0 || a === d);
-      const v = [a + n * d, a + (n - 1) * d, n * d];
-      return { enonce: r`$(u_n)$ est une suite arithmétique de premier terme $u_0 = ${a}$ et de raison $r = ${d}$. Alors $u_{${n}}$ vaut :`, choix: v.map(x => `$${x}$`), bonne: 0,
-        pourquoi: [r`$u_{${n}} = u_0 + ${n}r = ${a} + ${n} \times ${par(d)} = ${v[0]}$.`,
-          r`C'est $u_{${n - 1}}$. De $u_0$ à $u_{${n}}$, on ajoute ${n} fois la raison, pas ${n - 1}.`,
-          r`Tu as oublié le premier terme : $u_{${n}} = u_0 + ${n}r$, avec $u_0 = ${a}$.`],
-        correction: [[r`Terme général d'une suite arithmétique.`, r`u_n = u_0 + nr`], [r`On remplace.`, r`u_{${n}} = ${a} + ${n} \times ${par(d)} = ${v[0]}`]] };
+      let a, d, k;
+      do { a = entier(-9, 15); d = tirer([-5, -4, -3, -2, 2, 3, 4, 5, 6]); k = entier(8, 30); } while (a === 0 || a + d === 0);
+      const v = [a + (k - 1) * d, a + k * d, (k - 1) * d];
+      return { enonce: r`$(u_n)$ est une suite arithmétique de premier terme $u_0 = ${a}$ et de raison $r = ${d}$. Son ${k}e terme vaut :`, choix: v.map(x => `$${x}$`), bonne: 0,
+        pourquoi: [r`La suite part de $u_0$ : son ${k}e terme est $u_{${k - 1}} = ${a} + ${k - 1} \times ${par(d)} = ${v[0]}$.`,
+          r`C'est $u_{${k}}$, le ${k + 1}e terme. Comme la suite commence à $u_0$, le ${k}e terme a pour rang ${k - 1}.`,
+          r`Tu as bien pris le rang ${k - 1}, mais oublié le premier terme : $u_{${k - 1}} = u_0 + ${k - 1}\,r$, avec $u_0 = ${a}$.`],
+        correction: [[r`La suite part de $u_0$ : le ${k}e terme est celui de rang ${k - 1}.`, r`${k}\text{e terme} = u_{${k - 1}}`], [r`Terme général d'une suite arithmétique.`, r`u_{${k - 1}} = u_0 + ${k - 1}\,r = ${a} + ${k - 1} \times ${par(d)} = ${v[0]}`]] };
     } },
     { id: 'ag2', notion: 'arith', gen: () => {
       const p = entier(2, 6), e = entier(2, 6), d = tirer([-4, -3, -2, -1.5, -.5, .5, 1.5, 2, 3, 4, 5]), up = entier(-10, 20), m = p + e, um = up + e * d;
@@ -815,13 +823,15 @@ export default {
         correction: [[r`Formule entre deux rangs.`, r`u_{${m}} = u_{${p}} + (${m} - ${p})\,r`], [r`On remplace.`, r`${fr(um)} = ${fr(up)} + ${e}r`], [r`On isole $r$.`, r`r = \dfrac{${fr(um)} - ${par(up)}}{${e}} = \dfrac{${fr(um - up)}}{${e}} = ${fr(d)}`]] };
     } },
     { id: 'ag3', notion: 'arith', gen: () => {
-      const C = tirer([1000, 2000, 5000, 10000]), t = tirer([2, 3, 4, 5, 6]), n = entier(3, 12), i = C * t / 100;
-      const v = [C + n * i, C * (1 + t / 100) ** n, C + i];
-      return { enonce: r`On place ${nb(C)} € au taux annuel de ${t} % à <b>intérêts simples</b>. Après ${n} ans, le capital vaut :`, choix: v.map(eur), bonne: 0,
-        pourquoi: [r`${nb(i)} € d'intérêts par an pendant ${n} ans : $${fr(C)} + ${n} \times ${fr(i)} = ${fr(v[0])}$ €.`,
-          r`C'est le résultat à intérêts <b>composés</b> ($${fr(C)} \times ${fr(1 + t / 100)}^{${n}}$). À intérêts simples, on ajoute le même montant chaque année : ${nb(i)} €.`,
-          r`C'est le capital après une seule année. Il faut ajouter ${nb(i)} € chaque année, pendant ${n} ans.`],
-        correction: [[r`Intérêts d'une année, calculés sur le capital initial.`, r`${fr(t / 100)} \times ${fr(C)} = ${fr(i)} \text{ €}`], [r`Le capital suit une suite arithmétique de raison ${nb(i)}.`, r`u_n = ${fr(C)} + ${fr(i)}\,n`], [r`Après ${n} ans.`, r`u_{${n}} = ${fr(C)} + ${fr(i)} \times ${n} = ${fr(v[0])} \text{ €}`]] };
+      let C, t, m, i, x, n;
+      do { C = tirer([1000, 2000, 4000, 5000, 8000]); t = tirer([2, 2.5, 3, 4, 6, 7]); m = tirer([1.3, 1.5, 1.8, 2]); i = C * t / 100; x = (m - 1) * 100 / t; n = Math.ceil(x - 1e-9); } while (Math.abs(x - Math.round(x)) < 1e-9);
+      const K = C * m, faux = Math.ceil(K / i - 1e-9);
+      return { enonce: r`On place ${nb(C)} € au taux annuel de ${nb(t)} % à <b>intérêts simples</b>. Au bout de combien d'années entières le capital atteindra-t-il au moins ${nb(K)} € ?`,
+        choix: [`${n} ans`, `${n - 1} ans`, `${faux} ans`], bonne: 0,
+        pourquoi: [r`Les intérêts sont de ${eur(i)} par an et il en faut ${eur(K - C)} : $\dfrac{${fr(K - C)}}{${fr(i)}} \approx ${fr(x)}$, donc ${n} ans.`,
+          r`Au bout de ${n - 1} ans, le capital n'est que de ${eur(C + (n - 1) * i)} : il manque encore de l'argent. On arrondit à l'entier <b>supérieur</b>.`,
+          r`Tu as divisé ${nb(K)} € par les intérêts annuels, comme si le capital partait de 0. Les intérêts n'ont à apporter que ${eur(K - C)}.`],
+        correction: [[r`Intérêts annuels (toujours calculés sur le capital initial).`, r`${fr(C)} \times \dfrac{${fr(t)}}{100} = ${fr(i)}`], [r`On veut $u_n = ${fr(C)} + ${fr(i)}\,n \ge ${fr(K)}$.`, r`n \ge \dfrac{${fr(K)} - ${fr(C)}}{${fr(i)}} \approx ${fr(x)}`], [r`Premier entier qui convient.`, r`n = ${n}`]] };
     } },
     { id: 'ag4', notion: 'arith', gen: () => {
       let a, d, n;
@@ -852,32 +862,35 @@ export default {
     { id: 'g7', notion: 'geo', source: 'prof', num: 110, enonce: r`Chaque année, la valeur d'un équipement informatique est multipliée par 0,8 (c'est-à-dire qu'il perd 20 % de sa valeur de l'année précédente). Au bout de 5 ans, il aura perdu :`, choix: ['100 % de sa valeur', 'environ 33 % de sa valeur', 'environ 67 % de sa valeur'], bonne: 2,
       pourquoi: [r`Tu as additionné 5 fois 20 %. Chaque baisse porte sur la valeur de l'année précédente, déjà réduite.`, r`33 % est ce qui <b>reste</b> ($0{,}8^{5} \approx 0{,}328$). La perte est le complément : $1 - 0{,}328$.`, r`$0{,}8^{5} \approx 0{,}328$ : il reste 32,8 % de la valeur, donc environ 67 % sont perdus.`],
       correction: [[r`Après 5 ans, la valeur est multipliée par :`, r`0{,}8^{5} = 0{,}32768`], [r`Part perdue.`, r`1 - 0{,}32768 = 0{,}67232 \approx 67\,\%`]] },
-    { id: 'g8', notion: 'geo', enonce: r`On place 5 000 € à 5 % par an à intérêts composés. Après 10 ans, le capital vaut environ :`, choix: ['8 144 €', '7 500 €', '5 250 €'], bonne: 0,
-      pourquoi: [r`$5\,000 \times 1{,}05^{10} \approx 8\,144$ €.`, r`Tu as ajouté 10 fois 250 € : ce sont des intérêts simples. À intérêts composés, on multiplie 10 fois par 1,05.`, r`C'est le capital après une seule année.`],
-      correction: [[r`Suite géométrique de raison 1,05.`, r`y_n = 5\,000 \times 1{,}05^{\,n}`], [r`Calculatrice.`, r`1{,}05^{10} \approx 1{,}62889`], [r`On multiplie.`, r`y_{10} \approx 5\,000 \times 1{,}62889 \approx 8\,144 \text{ €}`]] },
-    { id: 'g9', notion: 'geo', enonce: r`Une quantité baisse de 20 % chaque année. Ses valeurs successives forment une suite géométrique de raison :`, choix: [r`$0{,}8$`, r`$-0{,}2$`, r`$0{,}2$`], bonne: 0,
-      pourquoi: [r`Il reste 80 % chaque année : on multiplie par $1 - 0{,}2 = 0{,}8$.`, r`Une baisse ne donne pas une raison négative : multiplier par $-0{,}2$ rendrait la quantité négative.`, r`0,2 est la part <b>perdue</b>. Multiplier par 0,2 ne laisserait que 20 %. Il en reste 80 %.`] },
-    { id: 'g10', notion: 'geo', enonce: r`$(u_n)$ est une suite géométrique avec $u_0 > 0$ et $0 < q < 1$. Elle est :`, choix: ['strictement décroissante', 'strictement croissante', 'ni croissante ni décroissante'], bonne: 0,
-      pourquoi: [r`On multiplie un nombre positif par moins que 1 : il diminue à chaque étape.`, r`Elle serait croissante avec $q > 1$. Multiplier par un nombre entre 0 et 1 fait diminuer.`, r`Ce serait le cas avec $q < 0$ (les signes alterneraient). Ici $q > 0$ : les termes restent positifs et diminuent.`] },
-    { id: 'g11', notion: 'geo', enonce: r`À taux égal, les intérêts composés rapportent plus que les intérêts simples parce que :`, choix: ['les intérêts déjà versés produisent eux-mêmes des intérêts', 'le taux augmente chaque année', 'le capital de départ est plus élevé'], bonne: 0,
-      pourquoi: [r`Chaque année, les intérêts sont calculés sur le capital déjà acquis.`, r`Le taux reste le même. C'est la somme sur laquelle il s'applique qui grossit.`, r`Le capital de départ est identique dans les deux modèles : seule la façon de calculer les intérêts change.`] },
+    { id: 'g8', notion: 'geo', enonce: r`On place 5 000 € à 5 % par an à intérêts composés. Au bout de combien d'années le capital dépasse-t-il 8 000 € pour la première fois ?`, choix: ['10 ans', '11 ans', '12 ans'], bonne: 0,
+      pourquoi: [r`$u_n = 5\,000 \times 1{,}05^{\,n}$ : $u_9 \approx 7\,757$ € et $u_{10} \approx 8\,144$ €. C'est la 10e année.`, r`Tu as utilisé $1{,}05^{\,n-1}$, comme si le capital de départ était $u_1$. Ici $u_0 = 5\,000$ et $u_n = 5\,000 \times 1{,}05^{\,n}$ : $u_{10} \approx 8\,144$ € suffit.`, r`C'est le calcul à intérêts <b>simples</b> : 250 € par an, il en faut 3 000, soit 12 ans. À intérêts composés, les intérêts produisent eux-mêmes des intérêts : on y arrive plus vite.`],
+      correction: [[r`Modèle géométrique de raison 1,05.`, r`u_n = 5\,000 \times 1{,}05^{\,n}`], [r`On teste à la calculatrice autour de la réponse.`, r`u_9 \approx 7\,757 < 8\,000 \qquad u_{10} \approx 8\,144 > 8\,000`]] },
+    { id: 'g9', notion: 'geo', enonce: r`Une quantité baisse de 20 % chaque année. Sur trois ans, elle baisse au total d'environ :`, choix: ['48,8 %', '60 %', '51,2 %'], bonne: 0,
+      pourquoi: [r`Elle est multipliée par $0{,}8^{3} = 0{,}512$ : il reste 51,2 %, elle a donc perdu 48,8 %.`, r`Les pourcentages ne s'additionnent pas : chaque baisse porte sur une valeur déjà réduite. $3 \times 20\,\%$ surestime la perte.`, r`$0{,}512$ est ce qui <b>reste</b> (51,2 %). La baisse est le complément : $1 - 0{,}512 = 0{,}488$.`],
+      correction: [[r`Coefficient multiplicateur sur 3 ans.`, r`0{,}8^{3} = 0{,}512`], [r`Taux d'évolution.`, r`0{,}512 - 1 = -0{,}488, \text{ soit } -48{,}8\,\%`]] },
+    { id: 'g10', notion: 'geo', enonce: r`$(u_n)$ est la suite géométrique de premier terme $u_0 = -500$ et de raison $q = 0{,}8$. Elle est :`, choix: [r`strictement croissante, et tend vers $0$`, r`strictement décroissante, car $0 < q < 1$`, r`strictement décroissante, et tend vers $-\infty$`], bonne: 0,
+      pourquoi: [r`$-500$, $-400$, $-320$, $-256$… Chaque terme est plus grand que le précédent : on se rapproche de 0 par en dessous.`, r`« $0 < q < 1$ donne une suite décroissante » n'est vrai que si $u_0 > 0$. Avec $u_0 < 0$, multiplier par 0,8 rapproche de 0, donc fait <b>monter</b>.`, r`$|q| < 1$ : $0{,}8^{\,n}$ tend vers 0, donc $u_n = -500 \times 0{,}8^{\,n}$ aussi. Et elle monte : $-400 > -500$.`],
+      correction: [[r`Premiers termes.`, r`u_0 = -500 \qquad u_1 = -400 \qquad u_2 = -320`], [r`Écart entre deux termes : $u_n < 0$, donc l'écart est positif.`, r`u_{n+1} - u_n = (0{,}8 - 1)\,u_n = -0{,}2\,u_n > 0`]] },
+    { id: 'g11', notion: 'geo', enonce: r`On place 1 000 € à 5 %, d'un côté à intérêts simples, de l'autre à intérêts composés. Au bout d'<b>un</b> an, l'écart entre les deux capitaux est de :`, choix: ['0 € : l\'écart n\'apparaît qu\'à partir de la 2e année', '2,50 €', '50 €'], bonne: 0,
+      pourquoi: [r`La première année, les deux calculent 5 % de 1 000 € : 1 050 € dans les deux cas. Ensuite seulement, les intérêts composés portent aussi sur les 50 € déjà gagnés.`, r`2,50 € est l'écart au bout de <b>deux</b> ans : $1\,102{,}50 - 1\,100$. C'est 5 % des 50 € d'intérêts de la première année.`, r`50 € sont les intérêts de la première année, identiques dans les deux placements. Ils ne créent pas d'écart.`],
+      correction: [[r`Après un an.`, r`1\,000 + 50 = 1\,050 \qquad 1\,000 \times 1{,}05 = 1\,050`], [r`Après deux ans, pour comparer.`, r`1\,000 + 100 = 1\,100 \qquad 1\,000 \times 1{,}05^{2} = 1\,102{,}50`]] },
     { id: 'gg1', notion: 'geo', gen: () => {
-      let a, q, n, v;
-      do { a = entier(1, 5); q = tirer([2, 3, 4, -2]); n = entier(3, 5); v = [a * q ** n, a * q * n, a * q ** (n - 1)]; } while (new Set(v).size < 3);
-      return { enonce: r`$(u_n)$ est une suite géométrique de premier terme $u_0 = ${a}$ et de raison $q = ${q}$. Alors $u_{${n}}$ vaut :`, choix: v.map(x => `$${fr(x)}$`), bonne: 0,
-        pourquoi: [r`$u_{${n}} = q^{${n}} \times u_0 = ${par(q)}^{${n}} \times ${a} = ${fr(v[0])}$.`,
-          r`Tu as calculé $${a} \times ${par(q)} \times ${n}$. Le rang ${n} est un <b>exposant</b> : on multiplie ${n} fois par $q$.`,
-          r`C'est $u_{${n - 1}}$ : il manque une multiplication par $${q}$.`],
-        correction: [[r`Terme général d'une suite géométrique.`, r`u_n = q^{\,n}\,u_0`], [r`On remplace.`, r`u_{${n}} = ${par(q)}^{${n}} \times ${a} = ${par(q ** n)} \times ${a} = ${fr(v[0])}`]] };
+      let a, q, k, v;
+      do { a = tirer([2, 3, 4, 5, -2, -3]); q = tirer([2, 3, -2, -3]); k = entier(4, 6); v = [a * q ** (k - 1), a * q ** k, a + (k - 1) * q]; } while (new Set(v).size < 3);
+      return { enonce: r`$(u_n)$ est une suite géométrique qui commence à $u_1 = ${a}$, de raison $q = ${q}$. Alors $u_{${k}}$ vaut :`, choix: v.map(x => `$${fr(x)}$`), bonne: 0,
+        pourquoi: [r`De $u_1$ à $u_{${k}}$, il y a ${k - 1} étapes : $u_{${k}} = ${par(q)}^{${k - 1}} \times ${par(a)} = ${fr(v[0])}$.`,
+          r`Tu as utilisé $q^{${k}}$, valable si la suite partait de $u_0$. Elle part de $u_1$ : on multiplie ${k - 1} fois par la raison, pas ${k}.`,
+          r`Tu as <b>ajouté</b> la raison ${k - 1} fois : c'est le calcul d'une suite arithmétique. Dans une suite géométrique, on multiplie.`],
+        correction: [[r`Formule entre deux rangs.`, r`u_{${k}} = q^{${k} - 1}\,u_1`], [r`On remplace.`, r`u_{${k}} = ${par(q)}^{${k - 1}} \times ${par(a)} = ${fr(q ** (k - 1))} \times ${par(a)} = ${fr(v[0])}`]] };
     } },
     { id: 'gg2', notion: 'geo', gen: () => {
-      const C = tirer([1000, 2000, 5000, 10000]), t = tirer([2, 3, 4, 5, 6]), n = entier(2, 10), q = 1 + t / 100;
-      const v = [C * q ** n, C * (1 + n * t / 100), C * q];
-      return { enonce: r`On place ${nb(C)} € au taux annuel de ${t} % à <b>intérêts composés</b>. Après ${n} ans, le capital vaut, au centime près :`, choix: v.map(eur), bonne: 0,
-        pourquoi: [r`$${fr(C)} \times ${fr(q)}^{${n}} \approx ${fr(v[0], 2)}$ €.`,
-          r`Tu as ajouté ${n} fois les intérêts de la première année : ce sont des intérêts simples. À intérêts composés, on multiplie par ${nb(q)} chaque année.`,
-          r`C'est le capital au bout d'<b>un</b> an. Il faut multiplier ${n} fois par ${nb(q)}.`],
-        correction: [[r`+ ${t} % par an : suite géométrique de raison ${nb(q)}.`, r`u_n = ${fr(C)} \times ${fr(q)}^{\,n}`], [r`Calculatrice : la puissance d'abord.`, r`${fr(q)}^{${n}} \approx ${fr(q ** n, 7)}`], [r`On multiplie.`, r`u_{${n}} \approx ${fr(C)} \times ${fr(q ** n, 7)} \approx ${fr(v[0], 2)} \text{ €}`]] };
+      const K = tirer([5000, 8000, 10000, 12000, 20000]), t = tirer([2, 3, 4, 5]), n = entier(3, 8), q = 1 + t / 100;
+      const v = [K / q ** n, K * (1 - t / 100) ** n, K / (1 + n * t / 100)];
+      return { enonce: r`Combien faut-il placer aujourd'hui, au taux annuel de ${t} % à <b>intérêts composés</b>, pour disposer de ${nb(K)} € dans ${n} ans ? (au centime près)`, choix: v.map(eur), bonne: 0,
+        pourquoi: [r`Le capital $C$ est multiplié par $${fr(q)}^{${n}}$ : $C = \dfrac{${fr(K)}}{${fr(q)}^{${n}}} ${eq(v[0])} ${fr(v[0])}$ €.`,
+          r`Tu as appliqué une <b>baisse</b> de ${t} % par an. Revenir en arrière, c'est diviser par ${nb(q)} chaque année, et diviser par ${nb(q)} n'est pas multiplier par ${nb(1 - t / 100)}.`,
+          r`C'est le calcul à intérêts <b>simples</b> : $C\,(1 + ${n} \times ${fr(t / 100)}) = ${fr(K)}$. À intérêts composés, le capital est multiplié par $${fr(q)}^{${n}}$, qui est plus grand.`],
+        correction: [[r`Capital au bout de ${n} ans.`, r`C \times ${fr(q)}^{${n}} = ${fr(K)}`], [r`On isole $C$.`, r`C = \dfrac{${fr(K)}}{${fr(q)}^{${n}}} ${eq(v[0])} ${fr(v[0])}`]] };
     } },
     { id: 'gg3', notion: 'geo', gen: () => {
       let t, n, m, v;
@@ -900,123 +913,121 @@ export default {
         correction: [[r`− ${t} % par an : on multiplie par ${nb(1 - t / 100)} chaque année.`, r`${q}^{${n}} ${eq(m, 4)} ${fr(m, 4)}`], [r`Part perdue : le complément à 1.`, r`1 - ${fr(m, 4)} = ${fr(1 - m, 4)} ${eq((1 - m) * 100, 1)} ${fr((1 - m) * 100, 1)}\,\%`]] };
     } },
     { id: 'gg5', notion: 'geo', gen: () => {
-      let a, q, b, v;
-      do { a = entier(2, 6); q = tirer([2, 3, 4, 5]); b = a * q; v = [b * q, 2 * b - a, a * b]; } while (new Set(v).size < 3);
-      const p = entier(1, 5);
-      return { enonce: r`$(u_n)$ est une suite géométrique telle que $u_{${p}} = ${a}$ et $u_{${p + 1}} = ${b}$. Alors $u_{${p + 2}}$ vaut :`, choix: v.map(x => `$${x}$`), bonne: 0,
-        pourquoi: [r`$q = \dfrac{${b}}{${a}} = ${q}$, donc $u_{${p + 2}} = ${q} \times ${b} = ${v[0]}$.`,
-          r`Tu as ajouté l'écart $${b} - ${a} = ${b - a}$, comme pour une suite arithmétique. Ici la suite est géométrique : on <b>multiplie</b> par $q = ${q}$.`,
-          r`Tu as multiplié les deux termes entre eux. On multiplie $u_{${p + 1}}$ par la raison $q = \dfrac{${b}}{${a}} = ${q}$.`],
-        correction: [[r`La raison est le quotient de deux termes consécutifs.`, r`q = \dfrac{u_{${p + 1}}}{u_{${p}}} = \dfrac{${b}}{${a}} = ${q}`], [r`On multiplie le dernier terme connu par la raison.`, r`u_{${p + 2}} = ${q} \times ${b} = ${v[0]}`]] };
+      let q, e, A, B, p, v;
+      do { q = tirer([2, 3, 0.5, 1.5]); e = tirer([2, 3]); A = tirer([4, 8, 16, 32, 64, 3, 9, 27]); p = entier(1, 5); B = A * q ** e; v = [q, B / (e * A), (B - A) / e]; }
+      while (!Number.isInteger(B) || v.some((x, i) => v.some((y, j) => i < j && Math.abs(x - y) < 1e-9)));
+      const rac = e === 2 ? 'carré' : 'cube';
+      return { enonce: r`$(u_n)$ est une suite géométrique de raison $q > 0$, avec $u_{${p}} = ${A}$ et $u_{${p + e}} = ${B}$. Sa raison vaut :`, choix: [`$${fr(q)}$`, `$${frac(B, e * A)}$`, `$${frac(B - A, e)}$`], bonne: 0,
+        pourquoi: [r`De $u_{${p}}$ à $u_{${p + e}}$, on multiplie ${e} fois par $q$ : $q^{${e}} = ${frac(B, A)}$. Le nombre positif dont le ${rac} vaut $${frac(B, A)}$ est $${fr(q)}$.`,
+          r`Tu as divisé le quotient $${frac(B, A)}$ par ${e}, comme on partage un écart dans une suite arithmétique. Ici, ${e} étapes multiplient par $q^{${e}}$ : il faut une racine, pas une division.`,
+          r`C'est la raison d'une suite <b>arithmétique</b> : $\dfrac{u_{${p + e}} - u_{${p}}}{${e}}$. Une suite géométrique se décrit par des quotients, pas par des écarts.`],
+        correction: [[r`Formule entre deux rangs.`, r`u_{${p + e}} = q^{${e}}\,u_{${p}}`], [r`On remplace.`, r`${B} = q^{${e}} \times ${A} \;\Rightarrow\; q^{${e}} = ${frac(B, A)}`], [r`On cherche le nombre positif dont le ${rac} vaut $${frac(B, A)}$.`, r`q = ${fr(q)} \quad \text{car } ${fr(q)}^{${e}} = ${frac(B, A)}`]] };
     } },
 
     // Limite et convergence
-    { id: 'c1', notion: 'convergence', enonce: r`La limite de la suite $v_n = 0{,}98^{\,n}$ est :`, choix: ['$0$', r`$0{,}98$`, r`$+\infty$`], bonne: 0,
-      pourquoi: [r`Suite géométrique de raison 0,98, avec $|q| < 1$ : elle tend vers 0.`, r`0,98 est la raison (et aussi $v_1$), pas la limite. En multipliant sans cesse par 0,98, les termes diminuent jusqu'à 0.`, r`Il faudrait une raison $q > 1$. Ici $0{,}98 < 1$ : chaque terme est plus petit que le précédent.`] },
-    { id: 'c2', notion: 'convergence', enonce: r`La suite $u_n = (-1)^n$ :`, choix: ["diverge : elle n'a pas de limite", 'converge vers $0$', 'converge vers $1$'], bonne: 0,
-      pourquoi: [r`Elle oscille entre 1 et −1 sans se rapprocher d'un nombre.`, r`0 est le milieu de ses deux valeurs, mais les termes ne s'en approchent jamais : ils valent toujours 1 ou −1.`, r`Un terme sur deux vaut −1 : la suite ne reste pas près de 1.`] },
-    { id: 'c3', notion: 'convergence', enonce: r`Toute suite convergente est :`, choix: ['bornée', 'monotone', 'géométrique'], bonne: 0,
-      pourquoi: [r`C'est la proposition 1.1 : ses termes restent près de la limite, donc entre deux bornes.`, r`Non : $\dfrac{(-1)^n}{n+1}$ converge vers 0 en alternant de signe, sans être monotone.`, r`Non : $\dfrac{1}{1+n}$ converge sans être géométrique.`] },
-    { id: 'c4', notion: 'convergence', enonce: r`Une suite bornée est-elle forcément convergente ?`, choix: [r`Non : $(-1)^n$ est bornée mais diverge`, 'Oui : toute suite bornée converge', 'Oui, à condition que ses termes soient positifs'], bonne: 0,
-      pourquoi: [r`La réciproque de la proposition 1.1 est fausse.`, r`C'est la réciproque de la proposition 1.1, et elle est fausse. Ce qui est vrai : convergente implique bornée.`, r`Le signe ne change rien : $2 + (-1)^n$ vaut 3, 1, 3, 1… Elle est positive, bornée, et diverge.`] },
-    { id: 'c5', notion: 'convergence', enonce: r`Une suite arithmétique de raison $r < 0$ a pour limite :`, choix: [r`$-\infty$`, '$0$', r`son premier terme $u_0$`], bonne: 0,
-      pourquoi: [r`On retire indéfiniment la même quantité : les termes passent sous n'importe quel seuil.`, r`Rien n'arrête la descente à 0 : $15 - 2n$ devient négatif puis continue de baisser.`, r`Elle ne resterait à $u_0$ que si $r = 0$.`] },
-    { id: 'c6', notion: 'convergence', enonce: r`Une suite géométrique $u_n = u_0\,q^{\,n}$ (avec $u_0 \neq 0$) de raison $q \le -1$ :`, choix: ["diverge : elle n'a pas de limite", r`tend vers $-\infty$`, 'converge vers $0$'], bonne: 0,
-      pourquoi: [r`Les termes changent de signe à chaque étape sans se rapprocher de 0.`, r`Avec une raison négative, les termes sont tour à tour positifs et négatifs : ils ne peuvent pas tous plonger vers $-\infty$.`, r`Elle convergerait vers 0 pour $-1 < q < 1$. Avec $q \le -1$, la valeur absolue des termes ne diminue pas.`] },
-    { id: 'c7', notion: 'convergence', enonce: r`Le capital $y_n = 5\,000 \times 1{,}05^{\,n}$ a pour limite, quand $n$ tend vers $+\infty$ :`, choix: [r`$+\infty$`, r`$5\,000$`, '$0$'], bonne: 0,
-      pourquoi: [r`$q = 1{,}05 > 1$ et $u_0 > 0$ : la suite tend vers $+\infty$.`, r`5 000 est le premier terme. Le capital est multiplié par 1,05 chaque année : il ne reste pas à 5 000.`, r`Il tendrait vers 0 si la raison était entre −1 et 1. Ici $1{,}05 > 1$.`] },
-    { id: 'c8', notion: 'convergence', enonce: r`$u_n$ désigne ma richesse l'année $n$. Si $\lim u_n = -\infty$, cela signifie que :`, choix: ["je m'endette indéfiniment", 'ma richesse tend vers une valeur stable', 'ma richesse tend vers zéro'], bonne: 0,
-      pourquoi: [r`Ma richesse passe sous n'importe quel seuil négatif.`, r`Une valeur stable correspond à une limite finie $l \in \mathbb{R}$.`, r`Tendre vers zéro, c'est $\lim u_n = 0$. Ici la richesse devient de plus en plus négative.`] },
-    { id: 'c9', notion: 'convergence', enonce: r`Si $\lim |u_n| = 0$, alors :`, choix: [r`$\lim u_n = 0$`, r`la suite $(u_n)$ est positive`, r`la suite $(u_n)$ diverge`], bonne: 0,
-      pourquoi: [r`C'est la proposition 1.3 : si la distance à 0 tend vers 0, la suite tend vers 0.`, r`Pas forcément : $(-0{,}5)^n$ change de signe, et pourtant $|u_n| = 0{,}5^{\,n} \to 0$.`, r`Au contraire : elle converge, vers 0.`] },
-    { id: 'c10', notion: 'convergence', enonce: r`La limite de la suite $z_n = -3 \times 2^{\,n}$ est :`, choix: [r`$-\infty$`, r`$+\infty$`, '$0$'], bonne: 0,
-      pourquoi: [r`$q = 2 > 1$ et $u_0 = -3 < 0$ : la suite tend vers $-\infty$.`, r`$2^{\,n}$ tend bien vers $+\infty$, mais il est multiplié par $-3$ : le signe est celui de $u_0$.`, r`Elle tendrait vers 0 avec une raison entre −1 et 1. Ici $q = 2$.`] },
+    { id: 'c1', notion: 'convergence', enonce: r`La suite $v_n = 500 - 300 \times 0{,}98^{\,n}$ :`, choix: [r`converge vers $500$`, r`converge vers $200$`, r`converge vers $0$, car $0{,}98^{\,n}$ tend vers $0$`], bonne: 0,
+      pourquoi: [r`$|0{,}98| < 1$ : $0{,}98^{\,n} \to 0$, donc $300 \times 0{,}98^{\,n} \to 0$ et $v_n \to 500 - 0 = 500$.`, r`200 est la valeur de départ : $v_0 = 500 - 300 = 200$. La limite décrit ce qui se passe quand $n$ est grand.`, r`C'est $0{,}98^{\,n}$ qui tend vers 0, pas $v_n$. Il reste $500 - 0 = 500$.`],
+      correction: [[r`Limite de la partie géométrique ($|q| < 1$).`, r`0{,}98^{\,n} \to 0`], [r`Opérations sur les limites.`, r`v_n \to 500 - 300 \times 0 = 500`]] },
+    { id: 'c2', notion: 'convergence', enonce: r`La suite $u_n = \dfrac{(-2)^n}{3^n}$ :`, choix: [r`converge vers $0$, en changeant de signe à chaque rang`, r`n'a pas de limite, car $(-2)^n$ n'en a pas`, r`on ne peut pas conclure : c'est une forme indéterminée`], bonne: 0,
+      pourquoi: [r`$u_n = \left(-\dfrac{2}{3}\right)^{n}$ : suite géométrique de raison $-\dfrac{2}{3}$, avec $\left|-\dfrac{2}{3}\right| < 1$. Elle tend vers 0 en alternant de signe.`, r`On ne peut pas conclure sur un quotient en regardant le numérateur seul. Réécrite, $u_n = \left(-\dfrac{2}{3}\right)^{n}$ converge.`, r`Le quotient se simplifie en une seule puissance : $\dfrac{(-2)^n}{3^n} = \left(-\dfrac{2}{3}\right)^{n}$. Plus d'indétermination.`],
+      correction: [[r`On regroupe les puissances.`, r`u_n = \left(-\dfrac{2}{3}\right)^{n}`], [r`Raison de valeur absolue $< 1$.`, r`\left|-\dfrac{2}{3}\right| < 1 \;\Rightarrow\; u_n \to 0`]] },
+    { id: 'c3', notion: 'convergence', enonce: r`On sait qu'une suite $(u_n)$ n'est pas majorée. Que peut-on affirmer ?`, choix: [r`elle diverge`, r`elle tend vers $+\infty$`, r`on ne peut rien dire de sa convergence`], bonne: 0,
+      pourquoi: [r`Toute suite convergente est bornée. Une suite non majorée n'est pas bornée : elle ne peut donc pas converger.`, r`Pas forcément : $u_n = (-1)^n\,n$ (0, −1, 2, −3, 4…) n'est pas majorée, mais elle n'a pas de limite, car ses termes impairs descendent.`, r`On peut dire quelque chose : une suite convergente est bornée, donc une suite non majorée diverge.`] },
+    { id: 'c4', notion: 'convergence', enonce: r`On sait que $(u_n)$ converge vers 3. Laquelle de ces affirmations est forcément vraie ?`, choix: [r`$(u_n)$ est bornée`, r`$(u_n)$ est monotone`, r`$u_n \le 3$ pour tout $n$`], bonne: 0,
+      pourquoi: [r`C'est une propriété du cours : toute suite convergente est bornée.`, r`Une suite peut converger en oscillant : $3 + \dfrac{(-1)^n}{n+1}$ tend vers 3 sans être monotone.`, r`Les termes peuvent dépasser la limite : $3 + \dfrac{1}{n+1}$ tend vers 3 en restant au-dessus.`] },
+    { id: 'c5', notion: 'convergence', enonce: r`Le solde d'un compte vaut $u_n = 2\,000 - 150\,n$ (en €) au mois $n$. Que dit le modèle ?`, choix: [r`$\lim u_n = -\infty$ : le compte est à découvert dès le mois 14, et le découvert grandit sans fin`, r`$\lim u_n = -\infty$ : le compte est à découvert dès le mois 13, et le découvert grandit sans fin`, r`$\lim u_n = 0$ : le compte se vide progressivement`], bonne: 0,
+      pourquoi: [r`Raison $-150 < 0$ : limite $-\infty$. $u_{13} = 50 > 0$, $u_{14} = -100 < 0$.`, r`$u_{13} = 2\,000 - 1\,950 = 50$ € : encore positif. Le découvert commence au mois 14.`, r`On retire 150 € chaque mois, sans s'arrêter à 0 : une suite arithmétique de raison négative tend vers $-\infty$.`],
+      correction: [[r`Suite arithmétique de raison $-150 < 0$.`, r`\lim u_n = -\infty`], [r`Signe.`, r`2\,000 - 150\,n < 0 \iff n > 13{,}3 \qquad u_{13} = 50 \qquad u_{14} = -100`]] },
+    { id: 'c6', notion: 'convergence', enonce: r`La suite géométrique $u_n = 3 \times (-1{,}5)^{\,n}$ :`, choix: [r`n'a pas de limite : ses termes alternent de signe et grandissent en valeur absolue`, r`tend vers $+\infty$, car $|-1{,}5| > 1$`, r`converge vers $0$, car la raison est négative`], bonne: 0,
+      pourquoi: [r`$q = -1{,}5 \le -1$ : 3 ; −4,5 ; 6,75 ; −10,1… Ni limite finie, ni $+\infty$, ni $-\infty$.`, r`$|q| > 1$ ne suffit pas : avec $q < 0$, un terme sur deux est négatif. La suite ne peut pas rester au-dessus d'un grand nombre.`, r`Le signe de la raison ne fait que l'alternance. Pour converger vers 0, il faut $|q| < 1$ ; ici $|q| = 1{,}5$.`] },
+    { id: 'c7', notion: 'convergence', enonce: r`Un capital placé à 5 % par an vaut $5\,000 \times 1{,}05^{\,n}$ euros l'année $n$, mais les prix augmentent de 7 % par an. Son pouvoir d'achat, en euros d'aujourd'hui, est $y_n = \dfrac{5\,000 \times 1{,}05^{\,n}}{1{,}07^{\,n}}$. Sa limite est :`, choix: [r`$0$`, r`$+\infty$`, r`on ne peut pas conclure : c'est une forme $\dfrac{+\infty}{+\infty}$`], bonne: 0,
+      pourquoi: [r`$y_n = 5\,000 \times \left(\dfrac{1{,}05}{1{,}07}\right)^{n}$, avec $\dfrac{1{,}05}{1{,}07} \approx 0{,}981 < 1$ : la limite est 0. Le capital grossit, mais moins vite que les prix.`, r`Le numérateur tend bien vers $+\infty$, mais le dénominateur grandit plus vite. Il faut regarder le quotient $\dfrac{1{,}05}{1{,}07}$.`, r`La forme est indéterminée au départ, mais on la lève en regroupant les puissances : $\dfrac{1{,}05^{\,n}}{1{,}07^{\,n}} = \left(\dfrac{1{,}05}{1{,}07}\right)^{n}$.`],
+      correction: [[r`On regroupe les puissances.`, r`y_n = 5\,000 \times \left(\dfrac{1{,}05}{1{,}07}\right)^{n}`], [r`La raison est entre 0 et 1.`, r`\dfrac{1{,}05}{1{,}07} \approx 0{,}981 \;\Rightarrow\; y_n \to 0`]] },
+    { id: 'c8', notion: 'convergence', enonce: r`$u_n$ désigne ma richesse l'année $n$, et $\lim u_n = -\infty$. Que signifie précisément cette limite ?`, choix: [r`quel que soit le niveau de dette choisi (−1 million d'euros, par exemple), ma richesse finit par passer dessous et y rester`, r`ma richesse baisse chaque année`, r`ma dette finit par se stabiliser à un niveau très élevé`], bonne: 0,
+      pourquoi: [r`C'est la définition : pour tout $B < 0$, $u_n < B$ pour $n$ assez grand. Je m'endette indéfiniment.`, r`La limite ne dit rien année par année : la richesse peut remonter certaines années et tendre quand même vers $-\infty$. Baisser chaque année ne suffit pas non plus : $-1 + \dfrac{1}{n+1}$ baisse et tend vers $-1$.`, r`Se stabiliser, ce serait converger vers une limite finie. Tendre vers $-\infty$, c'est passer sous <b>tout</b> seuil.`] },
+    { id: 'c9', notion: 'convergence', enonce: r`On sait que $\lim |u_n| = 2$. Alors :`, choix: [r`on ne peut pas conclure : $(u_n)$ peut tendre vers $2$, vers $-2$, ou n'avoir aucune limite`, r`$\lim u_n = 2$`, r`$\lim u_n = 2$ ou $\lim u_n = -2$`], bonne: 0,
+      pourquoi: [r`La propriété « $|u_n| \to 0 \Rightarrow u_n \to 0$ » ne vaut que pour 0. Ici $u_n = 2 \times (-1)^n$ vérifie $|u_n| = 2$ et n'a pas de limite.`, r`La valeur absolue efface le signe : $u_n = -2$ (suite constante) vérifie $|u_n| \to 2$ et tend vers $-2$.`, r`Il y a un troisième cas : $u_n = 2 \times (-1)^n$ saute entre 2 et −2 sans jamais se fixer.`] },
+    { id: 'c10', notion: 'convergence', enonce: r`La limite de la suite $z_n = \dfrac{-3}{0{,}5^{\,n}}$ est :`, choix: [r`$-\infty$`, r`$0$, car $0{,}5^{\,n}$ tend vers $0$`, r`$+\infty$`], bonne: 0,
+      pourquoi: [r`$\dfrac{1}{0{,}5^{\,n}} = 2^n$, donc $z_n = -3 \times 2^n$ : $q = 2 > 1$ et $u_0 = -3 < 0$, la limite est $-\infty$.`, r`Le dénominateur tend vers 0 : diviser par un nombre de plus en plus petit donne un résultat de plus en plus grand en valeur absolue.`, r`$2^n \to +\infty$, mais il est multiplié par $-3$ : le signe du premier terme donne $-\infty$.`],
+      correction: [[r`On réécrit la suite.`, r`z_n = -3 \times \left(\dfrac{1}{0{,}5}\right)^{n} = -3 \times 2^n`], [r`Raison $> 1$, premier terme négatif.`, r`z_n \to -\infty`]] },
     { id: 'cg1', notion: 'convergence', gen: () => {
-      const q = tirer([.5, .9, .98, -.5, 1.02, 1.5, 2, 3, -1, -2]), a = tirer([3, 100, 5000, -3, -50]);
-      const inf = a > 0 ? r`$+\infty$` : r`$-\infty$`, autre = a > 0 ? r`$-\infty$` : r`$+\infty$`, signe = a > 0 ? 'positifs' : 'négatifs';
-      const enonce = r`La suite géométrique $u_n = ${fr(a)} \times ${par(q)}^{\,n}$ :`;
-      if (Math.abs(q) < 1) return { enonce, choix: ['converge vers $0$', `tend vers ${inf}`, `converge vers $${fr(a)}$`], bonne: 0,
-        pourquoi: [r`La raison vérifie $|q| = ${fr(Math.abs(q))} < 1$ : la suite tend vers 0.`,
-          r`Il faudrait une raison $q > 1$. Ici $|q| = ${fr(Math.abs(q))} < 1$ : les termes se rapprochent de 0.`,
-          r`$${fr(a)}$ est le premier terme $u_0$, pas la limite. Elle ne resterait à cette valeur que si $q = 1$.`] };
-      if (q > 1) return { enonce, choix: [`tend vers ${inf}`, `tend vers ${autre}`, 'converge vers $0$'], bonne: 0,
-        pourquoi: [r`$q = ${fr(q)} > 1$ et $u_0 = ${fr(a)}$ : la suite tend vers ${inf}.`,
-          r`Le signe de l'infini est celui de $u_0 = ${fr(a)}$ : tous les termes sont ${signe}.`,
-          r`Elle tendrait vers 0 si $|q| < 1$. Ici $q = ${fr(q)} > 1$ : les termes grandissent en valeur absolue.`] };
-      return { enonce, choix: ["diverge : elle n'a pas de limite", `tend vers ${inf}`, 'converge vers $0$'], bonne: 0,
-        pourquoi: [r`$q = ${fr(q)} \le -1$ : les termes changent de signe à chaque étape sans se rapprocher de 0.`,
-          r`La raison est négative : les termes changent de signe à chaque étape. Ils ne peuvent pas tous partir vers ${inf}.`,
-          r`Elle tendrait vers 0 si $-1 < q < 1$. Ici $q = ${fr(q)}$ : la valeur absolue des termes ne diminue pas.`] };
+      const a = tirer([-200, -100, -50, 50, 100, 200]), q = tirer([-1.5, -1.2, -1, -0.9, -0.5, 0.5, 0.8, 1.1, 1.5, 2]);
+      const inf = a > 0 ? r`+\infty` : r`-\infty`, cas = Math.abs(q) < 1 ? 0 : q > 1 ? 1 : 2, alt = q < 0 ? ', en changeant de signe à chaque rang' : '';
+      const pourquoi = [
+        cas === 0 ? r`$|q| = ${fr(Math.abs(q))} < 1$ : $q^{\,n}$ tend vers 0, donc $u_n$ aussi${alt}.` : r`Il faudrait $|q| < 1$. Ici $|q| = ${fr(Math.abs(q))}$ : les termes ne se rapprochent pas de 0.`,
+        cas === 1 ? r`$q = ${fr(q)} > 1$ : $q^{\,n} \to +\infty$, et le premier terme ${fr(a)} donne le signe : $${inf}$.` : cas === 0 ? r`$|q| < 1$ : $q^{\,n}$ tend vers 0, la suite ne s'envole pas.` : r`Avec $q < 0$, les termes changent de signe à chaque rang : ils ne peuvent pas tous rester du même côté d'un seuil.`,
+        cas === 2 ? r`$q = ${fr(q)} \le -1$ : les termes alternent de signe ${q === -1 ? `entre ${fr(a)} et ${fr(-a)}` : 'et grandissent en valeur absolue'}. Pas de limite.` : cas === 0 ? r`Même ${q < 0 ? 'en changeant de signe' : 'sans changer de signe'}, les termes se rapprochent de 0, car $|q| < 1$ : la suite converge.` : r`Elle a une limite, infinie. « Pas de limite » correspond au cas $q \le -1$.`];
+      return { enonce: r`La suite géométrique $u_n = ${fr(a)} \times ${par(q)}^{\,n}$ :`, choix: [r`converge vers $0$`, r`tend vers $${inf}$`, `n'a pas de limite`], bonne: cas, pourquoi };
     } },
     { id: 'cg2', notion: 'convergence', gen: () => {
-      const d = tirer([-50, -4, -2, -.5, .5, 3, 20, 100]), a = tirer([-1000, -20, 15, 200, 5000]);
-      const bon = d > 0 ? r`$+\infty$` : r`$-\infty$`, faux = d > 0 ? r`$-\infty$` : r`$+\infty$`;
-      return { enonce: r`La suite arithmétique $u_n = ${fr(a)} ${sig(d)}\,n$ a pour limite :`, choix: [bon, faux, `$${fr(a)}$`], bonne: 0,
-        pourquoi: [r`La raison $r = ${fr(d)}$ est ${d > 0 ? 'positive' : 'négative'} : la suite tend vers ${bon}.`,
-          r`C'est le signe de la raison $r = ${fr(d)}$ qui décide, pas celui du premier terme.`,
-          r`$${fr(a)}$ est le premier terme. La suite ne resterait à cette valeur que si la raison était nulle.`] };
+      let A, d, B, x, N, e;
+      do { A = tirer([100, 150, 200, 250, 300]); d = tirer([-7, -6, -4, -3, 3, 4, 6, 7]); B = d < 0 ? -tirer([100, 200, 500]) : A + tirer([500, 1000, 2000]); x = (B - A) / d; N = Math.floor(x + 1e-9) + 1; e = Math.floor(Math.abs(B) / Math.abs(d) + 1e-9) + 1; } while (new Set([N, N - 1, e]).size < 3);
+      const bas = d < 0, op = bas ? '<' : '>', uN1 = A + d * (N - 1);
+      return { enonce: r`La suite arithmétique $u_n = ${A} ${sig(d)}\,n$ tend vers $${bas ? '-' : '+'}\infty$ : elle finit par ${bas ? 'passer sous' : 'dépasser'} n'importe quel seuil. À partir de quel rang a-t-on $u_n ${op} ${fr(B)}$ ?`,
+        choix: [`$n = ${N}$`, `$n = ${N - 1}$`, `$n = ${e}$`], bonne: 0,
+        pourquoi: [r`$${A} ${sig(d)}\,n ${op} ${fr(B)} \iff n > ${fr(x)}$ : le premier entier est ${N} ($u_{${N}} = ${fr(A + d * N)}$).`,
+          r`$u_{${N - 1}} = ${fr(uN1)}$ : ${uN1 === B ? 'c\'est égal au seuil, pas strictement ' + (bas ? 'en dessous' : 'au-dessus') : 'le seuil n\'est pas encore franchi'}.`,
+          r`Tu as divisé le seuil par la raison en oubliant le premier terme ${A} : il faut résoudre $${A} ${sig(d)}\,n ${op} ${fr(B)}$.`],
+        correction: [[r`On écrit l'inégalité.`, r`${A} ${sig(d)}\,n ${op} ${fr(B)}`], [bas ? r`On isole $n$ : diviser par $${d}$ (négatif) change le sens.` : r`On isole $n$.`, r`n > \dfrac{${fr(B - A)}}{${par(d)}} ${eq(x)} ${fr(x)}`], [r`Premier entier qui convient.`, r`n = ${N}`]] };
     } },
 
     // Théorèmes de convergence
-    { id: 't1', notion: 'theoremes', enonce: r`La limite de $u_n = \dfrac{3n - 7}{2n + 8}$ est :`, choix: [r`$\dfrac{3}{2}$`, r`$-\dfrac{7}{8}$`, r`$+\infty$`], bonne: 0,
-      pourquoi: [r`En divisant haut et bas par $n$ : $\dfrac{3 - \frac{7}{n}}{2 + \frac{8}{n}} \to \dfrac{3}{2}$.`, r`Tu as pris le quotient des constantes : c'est $u_0$, pas la limite. Quand $n$ est grand, ce sont les termes en $n$ qui comptent.`, r`Le haut tend vers $+\infty$, mais le bas aussi : forme indéterminée. On divise haut et bas par $n$.`],
-      correction: [[r`On divise en haut et en bas par $n$.`, r`u_n = \dfrac{3 - \frac{7}{n}}{2 + \frac{8}{n}}`], [r`Les fractions en $\frac{1}{n}$ tendent vers 0.`, r`\lim u_n = \dfrac{3}{2}`]] },
-    { id: 't2', notion: 'theoremes', enonce: r`La limite de $w_n = \dfrac{5n^{2} + 27n + 8}{4n^{2} + 28}$ est :`, choix: [r`$\dfrac{5}{4}$`, r`$\dfrac{2}{7}$`, r`$+\infty$`], bonne: 0,
-      pourquoi: [r`En divisant haut et bas par $n^2$, il reste le quotient des coefficients de $n^2$.`, r`$\dfrac{8}{28} = \dfrac{2}{7}$ est la valeur de $w_0$. Pour la limite, ce sont les termes de plus haut degré qui comptent.`, r`Le haut et le bas tendent tous les deux vers $+\infty$ : forme indéterminée. On divise par $n^2$.`],
-      correction: [[r`On divise en haut et en bas par $n^2$.`, r`w_n = \dfrac{5 + \frac{27}{n} + \frac{8}{n^{2}}}{4 + \frac{28}{n^{2}}}`], [r`Les termes en $\frac{1}{n}$ et $\frac{1}{n^2}$ tendent vers 0.`, r`\lim w_n = \dfrac{5}{4}`]] },
-    { id: 't3', notion: 'theoremes', enonce: r`Parmi ces trois situations, laquelle est une forme indéterminée ?`, choix: [r`$+\infty + (-\infty)$`, r`$+\infty + (+\infty)$`, r`$(+\infty) \times (+\infty)$`], bonne: 0,
-      pourquoi: [r`Deux infinis de signes contraires qui s'additionnent : le résultat dépend du cas.`, r`Deux quantités qui grandissent sans limite s'ajoutent : la somme tend vers $+\infty$, sans hésitation.`, r`Le produit de deux quantités qui tendent vers $+\infty$ tend vers $+\infty$.`] },
-    { id: 't4', notion: 'theoremes', enonce: r`On sait que $x_n \le y_n \le z_n$ pour $n$ grand, et que $\lim x_n = \lim z_n = l$. Alors :`, choix: [r`$\lim y_n = l$`, r`on ne peut rien dire de $(y_n)$`, r`$\lim y_n = 0$`], bonne: 0,
-      pourquoi: [r`C'est le théorème des gendarmes.`, r`Si : $(y_n)$ est coincée entre deux suites qui tendent vers $l$, elle tend vers $l$.`, r`La limite est $l$, la limite commune des deux gendarmes. Ce n'est 0 que si $l = 0$.`] },
-    { id: 't5', notion: 'theoremes', enonce: r`Toute suite croissante et majorée :`, choix: ['converge', r`tend vers $+\infty$`, 'est constante à partir d\'un certain rang'], bonne: 0,
-      pourquoi: [r`C'est la proposition 1.10 sur les suites monotones bornées.`, r`Elle ne peut pas dépasser son majorant, donc elle ne peut pas tendre vers $+\infty$.`, r`Pas forcément : $1 - \dfrac{1}{n}$ augmente toujours, tout en restant sous 1.`] },
-    { id: 't6', notion: 'theoremes', enonce: r`$(u_n)$ est croissante, $(v_n)$ est décroissante, $u_n \le v_n$ et $\lim (v_n - u_n) = 0$. Alors :`, choix: ['les deux suites convergent vers la même limite', 'les deux suites convergent, vers deux limites différentes', r`seule $(u_n)$ converge`], bonne: 0,
-      pourquoi: [r`Ce sont des suites adjacentes : même limite $l$, avec $u_n \le l \le v_n$.`, r`L'écart $v_n - u_n$ tend vers 0 : les deux limites ne peuvent pas être différentes.`, r`$(v_n)$ converge aussi : elle est décroissante et minorée par $u_0$.`] },
-    { id: 't7', notion: 'theoremes', enonce: r`La limite de $u_n = \dfrac{n}{n^{2} + 1}$ est :`, choix: ['$0$', '$1$', r`$+\infty$`], bonne: 0,
-      pourquoi: [r`En divisant haut et bas par $n^2$ : $\dfrac{\frac{1}{n}}{1 + \frac{1}{n^{2}}} \to \dfrac{0}{1} = 0$.`, r`Le quotient des coefficients ne s'utilise que si les degrés sont égaux. Ici le bas (degré 2) grandit plus vite que le haut (degré 1).`, r`Le haut tend vers $+\infty$, mais le bas, de degré 2, grandit beaucoup plus vite.`] },
-    { id: 't8', notion: 'theoremes', enonce: r`On sait que $u_n \ge v_n$ pour $n$ grand et que $\lim v_n = +\infty$. Alors :`, choix: [r`$\lim u_n = +\infty$`, r`$(u_n)$ converge`, r`on ne peut rien dire de $(u_n)$`], bonne: 0,
-      pourquoi: [r`$(u_n)$ est au-dessus d'une suite qui dépasse tout seuil : elle le dépasse aussi.`, r`Une suite convergente est bornée. Or $u_n \ge v_n$, et $v_n$ dépasse tout seuil.`, r`Si : c'est la proposition 1.8. $(u_n)$ est poussée vers $+\infty$ par $(v_n)$.`] },
+    { id: 't1', notion: 'theoremes', enonce: r`La limite de $u_n = \dfrac{(2n + 1)^{2}}{3n^{2} - n}$ est :`, choix: [r`$\dfrac{4}{3}$`, r`$\dfrac{2}{3}$`, r`$\dfrac{1}{3}$`], bonne: 0,
+      pourquoi: [r`$(2n+1)^{2} = 4n^{2} + 4n + 1$ : même degré en haut et en bas, la limite est $\dfrac{4}{3}$.`, r`Tu as oublié d'élever le 2 au carré : $(2n + 1)^{2}$ commence par $4n^{2}$, pas $2n^{2}$.`, r`Tu as pris $(2n+1)^{2} \approx n^{2}$. Le coefficient de $n^{2}$ est $2^{2} = 4$.`],
+      correction: [[r`On développe le numérateur.`, r`(2n + 1)^{2} = 4n^{2} + 4n + 1`], [r`On divise haut et bas par $n^{2}$.`, r`u_n = \dfrac{4 + \frac{4}{n} + \frac{1}{n^{2}}}{3 - \frac{1}{n}} \to \dfrac{4}{3}`]] },
+    { id: 't2', notion: 'theoremes', enonce: r`La limite de $w_n = \dfrac{5n^{2} + 27n}{n + 4} - 5n$ est :`, choix: ['$7$', '$0$', '$27$'], bonne: 0,
+      pourquoi: [r`On réduit au même dénominateur : $w_n = \dfrac{7n}{n + 4}$, qui tend vers 7.`, r`$+\infty - \infty$ ne vaut pas 0 : c'est une forme indéterminée. Il faut réduire au même dénominateur.`, r`Tu as écrit $5n(n + 4) = 5n^{2} + 4$. En fait $5n(n+4) = 5n^{2} + 20n$, et il reste $27n - 20n = 7n$.`],
+      correction: [[r`Même dénominateur.`, r`w_n = \dfrac{5n^{2} + 27n - 5n(n + 4)}{n + 4} = \dfrac{7n}{n + 4}`], [r`On divise haut et bas par $n$.`, r`w_n = \dfrac{7}{1 + \frac{4}{n}} \to 7`]] },
+    { id: 't3', notion: 'theoremes', enonce: r`Laquelle de ces situations n'est <b>pas</b> une forme indéterminée ?`, choix: [r`$\dfrac{0}{+\infty}$`, r`$0 \times (+\infty)$`, r`$\dfrac{+\infty}{+\infty}$`], bonne: 0,
+      pourquoi: [r`Un nombre qui tend vers 0, divisé par un nombre qui devient très grand, tend vers 0 : pas d'ambiguïté. Exemple : $\dfrac{1/n}{n} = \dfrac{1}{n^{2}} \to 0$.`, r`Forme indéterminée : $\dfrac{1}{n} \times n^{2} \to +\infty$, mais $\dfrac{1}{n} \times n = 1$. Le résultat dépend du cas.`, r`Forme indéterminée : $\dfrac{n^{2}}{n} \to +\infty$, mais $\dfrac{n}{n^{2}} \to 0$. Le résultat dépend du cas.`] },
+    { id: 't4', notion: 'theoremes', enonce: r`On sait que $2 - \dfrac{1}{n} \le y_n \le 2 + \dfrac{3}{n^{2}}$ pour tout $n \ge 1$. Alors :`, choix: [r`$\lim y_n = 2$`, r`on ne peut pas conclure, car les deux bornes ne sont pas égales`, r`$(y_n)$ est constante égale à 2 à partir d'un certain rang`], bonne: 0,
+      pourquoi: [r`Les deux bornes tendent vers 2 : par le théorème des gendarmes, $y_n$ aussi.`, r`Les gendarmes n'ont pas besoin d'être égaux : il suffit qu'ils aient la <b>même limite</b>. Ici, les deux tendent vers 2.`, r`L'encadrement donne la limite, pas la valeur des termes : $y_n$ peut s'approcher de 2 sans jamais l'atteindre.`],
+      correction: [[r`Limites des deux bornes.`, r`2 - \dfrac{1}{n} \to 2 \qquad 2 + \dfrac{3}{n^{2}} \to 2`], [r`Théorème des gendarmes.`, r`\lim y_n = 2`]] },
+    { id: 't5', notion: 'theoremes', enonce: r`$(u_n)$ est croissante, avec $u_5 = 7$ et $u_n \le 10$ pour tout $n$. Que peut-on dire de sa limite $l$ ?`, choix: [r`elle existe, et $7 \le l \le 10$`, r`elle existe, et $l = 10$`, r`on ne peut pas savoir si elle existe`], bonne: 0,
+      pourquoi: [r`Croissante et majorée : elle converge. Comme elle croît, $l \ge u_5 = 7$ ; comme $u_n \le 10$, $l \le 10$.`, r`10 est <b>un</b> majorant, pas forcément la limite : une suite croissante peut rester sous 10 en tendant vers 8, par exemple.`, r`Le cours le garantit : toute suite croissante et majorée converge.`] },
+    { id: 't6', notion: 'theoremes', enonce: r`$(u_n)$ est croissante, $(v_n)$ est décroissante, $u_0 = 2$, $v_0 = 12$, et $v_n - u_n = 10 \times 0{,}5^{\,n}$. Que peut-on affirmer ?`, choix: [r`elles convergent vers une même limite $l$, avec $2 \le l \le 12$`, r`elles convergent, peut-être vers deux limites différentes`, r`elles convergent vers $l = 7$, le milieu de 2 et 12`], bonne: 0,
+      pourquoi: [r`$v_n - u_n \ge 0$ et tend vers 0 : les suites sont adjacentes. Elles ont la même limite, et $u_0 \le l \le v_0$.`, r`$\lim (v_n - u_n) = 0$ : l'écart disparaît, les deux limites sont égales.`, r`Rien n'impose le milieu : selon la vitesse de chaque suite, la limite commune peut être n'importe où entre 2 et 12.`] },
+    { id: 't7', notion: 'theoremes', enonce: r`La limite de $u_n = \dfrac{3^n + 2^n}{3^n}$ est :`, choix: ['$1$', '$2$', r`$+\infty$`], bonne: 0,
+      pourquoi: [r`$u_n = 1 + \left(\dfrac{2}{3}\right)^{n}$, et $\left(\dfrac{2}{3}\right)^{n} \to 0$ : la limite est 1.`, r`Tu as cru que $\dfrac{2^n}{3^n}$ tendait vers 1. C'est $\left(\dfrac{2}{3}\right)^{n}$, qui tend vers 0 car $\dfrac{2}{3} < 1$.`, r`Le numérateur tend vers $+\infty$, mais le dénominateur aussi, au même rythme que son terme principal $3^n$ : il faut diviser.`],
+      correction: [[r`On sépare la fraction.`, r`u_n = \dfrac{3^n}{3^n} + \dfrac{2^n}{3^n} = 1 + \left(\dfrac{2}{3}\right)^{n}`], [r`$\dfrac{2}{3} < 1$.`, r`u_n \to 1 + 0 = 1`]] },
+    { id: 't8', notion: 'theoremes', enonce: r`On sait que $u_n \le v_n$ pour $n$ grand et que $\lim v_n = +\infty$. Alors :`, choix: [r`on ne peut rien conclure sur $(u_n)$`, r`$\lim u_n = +\infty$`, r`$(u_n)$ converge`], bonne: 0,
+      pourquoi: [r`Être <b>sous</b> une suite qui s'envole n'oblige à rien : $u_n = 0$, $u_n = -n$ ou $u_n = n$ conviennent tous.`, r`Le cours dit l'inverse : c'est $u_n \ge v_n$ avec $v_n \to +\infty$ qui force $u_n \to +\infty$. Ici $u_n$ est en dessous.`, r`$u_n = -n$ est sous $v_n = n^{2}$ et tend vers $-\infty$ : elle ne converge pas forcément.`] },
     { id: 't9', notion: 'theoremes', enonce: r`La suite $y_n = \dfrac{(-1)^n}{n+1}$ :`, choix: ['converge vers $0$', r`diverge, à cause du $(-1)^n$`, 'converge vers $1$'], bonne: 0,
       pourquoi: [r`$-\dfrac{1}{n+1} \le y_n \le \dfrac{1}{n+1}$, et les deux gendarmes tendent vers 0.`, r`$(-1)^n$ seul diverge, mais ici il est divisé par $n+1$ : les oscillations s'écrasent sur 0.`, r`$y_0 = 1$ est le premier terme. Ensuite $|y_n| = \dfrac{1}{n+1}$ tend vers 0.`] },
-    { id: 't10', notion: 'theoremes', enonce: r`On sait que $|u_n| \le 3 \times 0{,}5^{\,n}$ pour tout $n$. Alors :`, choix: [r`$\lim u_n = 0$`, r`$\lim u_n = 3$`, r`on ne peut pas conclure`], bonne: 0,
-      pourquoi: [r`C'est le corollaire de la proposition 1.6 : $|u_n| \le A\,q^{\,n}$ avec $0 < q < 1$.`, r`3 n'est que la valeur du majorant au rang 0. Ce majorant $3 \times 0{,}5^{\,n}$ tend vers 0, et il entraîne $u_n$ avec lui.`, r`Si : $|u_n|$ est coincé entre 0 et une suite qui tend vers 0.`] },
+    { id: 't10', notion: 'theoremes', enonce: r`On sait que $|u_n - 4| \le 3 \times 0{,}5^{\,n}$ pour tout $n$. Alors :`, choix: [r`$\lim u_n = 4$`, r`$\lim u_n = 0$`, r`on ne peut pas conclure : on ne connaît que $|u_n - 4|$`], bonne: 0,
+      pourquoi: [r`$3 \times 0{,}5^{\,n} \to 0$, donc $|u_n - 4| \to 0$ : l'écart entre $u_n$ et 4 disparaît, $u_n \to 4$.`, r`C'est l'écart $u_n - 4$ qui tend vers 0, pas $u_n$.`, r`Le corollaire du cours s'applique à la suite $u_n - 4$ : elle tend vers 0, donc $u_n$ tend vers 4.`],
+      correction: [[r`Corollaire du cours appliqué à $v_n = u_n - 4$ ($0 < 0{,}5 < 1$).`, r`|v_n| \le 3 \times 0{,}5^{\,n} \;\Rightarrow\; v_n \to 0`], [r`On revient à $u_n$.`, r`u_n = v_n + 4 \to 4`]] },
     { id: 'tg1', notion: 'theoremes', gen: () => {
-      let a, b, k, v;
-      do { a = entier(-5, 6); b = entier(-5, 6); k = tirer([2, 3, 4, 5, -2]); v = [k * a + b, k * (a + b), a + b]; } while (new Set(v).size < 3);
-      return { enonce: r`On sait que $\lim u_n = ${a}$ et $\lim v_n = ${b}$. Alors $\lim\,(${k}\,u_n + v_n)$ vaut :`, choix: v.map(x => `$${x}$`), bonne: 0,
-        pourquoi: [r`$${k} \times ${par(a)} + ${par(b)} = ${v[0]}$.`,
-          r`Tu as multiplié toute la somme par $${k}$. Ce facteur ne porte que sur $u_n$.`,
-          r`Tu as oublié le facteur $${k}$ devant $u_n$ : $\lim ${k}\,u_n = ${k} \times ${par(a)} = ${k * a}$.`],
-        correction: [[r`Produit par une constante.`, r`${k}\,u_n \to ${k} \times ${par(a)} = ${k * a}`], [r`Limite d'une somme.`, r`${k}\,u_n + v_n \to ${k * a} + ${par(b)} = ${v[0]}`]] };
+      let l1, l2, a, N, D, v;
+      do { l1 = tirer([-1, -2, -3, -4]); l2 = entier(-5, 6); a = tirer([2, 3, -2]); N = l1 * l1 + a * l2; D = l2 - l1; v = [N / D, (-l1 * l1 + a * l2) / D, N / (l2 + l1)]; }
+      while (l2 === l1 || l2 + l1 === 0 || N === 0 || v.some((x, i) => v.some((y, j) => i < j && Math.abs(x - y) < 1e-9)));
+      const sa = `${a > 0 ? '+' : '-'} ${Math.abs(a)}`;
+      return { enonce: r`On sait que $\lim u_n = ${l1}$ et $\lim v_n = ${l2}$. Alors $\lim \dfrac{u_n^{2} ${sa}\,v_n}{v_n - u_n}$ vaut :`,
+        choix: [`$${frac(N, D)}$`, `$${frac(-l1 * l1 + a * l2, D)}$`, `$${frac(N, l2 + l1)}$`], bonne: 0,
+        pourquoi: [r`Numérateur : $(${l1})^{2} ${sa} \times ${par(l2)} = ${N}$. Dénominateur : $${l2} - (${l1}) = ${D} \neq 0$. La limite est le quotient.`,
+          r`Attention au carré : $(${l1})^{2} = ${l1 * l1}$, il est positif. Tu as calculé $${l1}^{2}$ comme $-${l1 * l1}$.`,
+          r`Erreur de signe au dénominateur : $v_n - u_n \to ${l2} - (${l1}) = ${D}$, pas $${l2 + l1}$.`],
+        correction: [[r`Limite du numérateur.`, r`u_n^{2} ${sa}\,v_n \to (${l1})^{2} ${sa} \times ${par(l2)} = ${N}`], [r`Limite du dénominateur.`, r`v_n - u_n \to ${l2} - (${l1}) = ${D}`], [r`Le dénominateur ne tend pas vers 0 : on divise.`, r`\lim = ${frac(N, D)}`]] };
     } },
     { id: 'tg2', notion: 'theoremes', gen: () => {
-      let a, b, c, d;
-      do { a = entier(1, 9); c = entier(2, 9); b = tirer([-9, -7, -5, -3, -1, 1, 2, 4, 6, 8]); d = entier(1, 9); } while (a * d === b * c);
-      const s = b < 0 ? '-' : '+', B = Math.abs(b), lim = frac(a, c), suite = pgcd(a, c) > 1 ? ` = ${lim}` : '';
-      return { enonce: r`La limite de $u_n = \dfrac{${a === 1 ? '' : a}n ${s} ${B}}{${c}n + ${d}}$ est :`, choix: [`$${lim}$`, `$${frac(b, d)}$`, r`$+\infty$`], bonne: 0,
-        pourquoi: [r`En divisant haut et bas par $n$ : $\dfrac{${a} ${s} \frac{${B}}{n}}{${c} + \frac{${d}}{n}} \to \dfrac{${a}}{${c}}${suite}$.`,
-          r`Tu as pris le quotient des constantes. Quand $n$ est grand, ce sont les termes en $n$ qui dominent : la limite est le quotient des coefficients de $n$.`,
-          r`Le numérateur tend vers $+\infty$, mais le dénominateur aussi : forme indéterminée. On divise haut et bas par $n$.`],
-        correction: [[r`On divise en haut et en bas par $n$.`, r`u_n = \dfrac{${a} ${s} \frac{${B}}{n}}{${c} + \frac{${d}}{n}}`], [r`Les fractions en $\frac{1}{n}$ tendent vers 0.`, r`\lim u_n = \dfrac{${a}}{${c}}${suite}`]] };
+      let a, b, c, d, v;
+      do { a = tirer([2, 3, 4, 5, 6, 8, 9, 12]); c = tirer([2, 3]); b = tirer([-9, -7, -5, -3, -1, 1, 2, 4, 5, 7]); d = tirer([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]); v = [a / (c * c), a / c, b / (d * d)]; }
+      while ((d < 0 && -d % c === 0) || v.some((x, i) => v.some((y, j) => i < j && Math.abs(x - y) < 1e-9)));
+      return { enonce: r`La limite de $u_n = \dfrac{${a}n^{2} ${sig(b)}}{(${c}n ${sig(d)})^{2}}$ est :`, choix: [`$${frac(a, c * c)}$`, `$${frac(a, c)}$`, `$${frac(b, d * d)}$`], bonne: 0,
+        pourquoi: [r`$(${c}n ${sig(d)})^{2} = ${c * c}n^{2} + \cdots$ : même degré 2 en haut et en bas, la limite est $\dfrac{${a}}{${c * c}}$, soit $${frac(a, c * c)}$.`,
+          r`Tu as oublié d'élever ${c} au carré : $(${c}n ${sig(d)})^{2}$ commence par $${c * c}n^{2}$, pas $${c}n^{2}$.`,
+          r`C'est $u_0$, la valeur en $n = 0$. La limite se lit sur les termes de plus haut degré, quand $n$ est grand.`],
+        correction: [[r`On développe le dénominateur.`, r`(${c}n ${sig(d)})^{2} = ${c * c}n^{2} ${sig(2 * c * d)}n + ${d * d}`], [r`On divise haut et bas par $n^{2}$ : les termes en $\frac{1}{n}$ et $\frac{1}{n^{2}}$ tendent vers 0.`, r`u_n \to \dfrac{${a}}{${c * c}} = ${frac(a, c * c)}`]] };
     } },
     { id: 'tg3', notion: 'theoremes', gen: () => {
-      const type = entier(0, 2);
-      let a, b, c, d, e;
-      do { a = entier(2, 9); c = entier(2, 9); b = entier(1, 9); d = entier(1, 9); e = entier(1, 9); } while (a === c || a * e === d * c);
-      const q = `$${frac(a, c)}$`;
-      if (type === 0) return { enonce: r`La limite de $u_n = \dfrac{${a}n + ${b}}{${c}n^{2} + ${d}}$ est :`, choix: ['$0$', q, r`$+\infty$`], bonne: 0,
-        pourquoi: [r`Le plus haut degré est au dénominateur. En divisant haut et bas par $n^2$ : $\dfrac{\frac{${a}}{n} + \frac{${b}}{n^{2}}}{${c} + \frac{${d}}{n^{2}}} \to \dfrac{0}{${c}} = 0$.`,
-          r`Le quotient des coefficients ne s'utilise que si les degrés sont égaux. Ici le haut est de degré 1 et le bas de degré 2 : le bas grandit beaucoup plus vite.`,
-          r`Le numérateur tend bien vers $+\infty$, mais le dénominateur, de degré 2, grandit beaucoup plus vite : le quotient tend vers 0.`] };
-      if (type === 1) return { enonce: r`La limite de $u_n = \dfrac{${a}n^{2} + ${b}}{${c}n + ${d}}$ est :`, choix: [r`$+\infty$`, q, '$0$'], bonne: 0,
-        pourquoi: [r`Le plus haut degré est au numérateur. En divisant haut et bas par $n$ : $\dfrac{${a}n + \frac{${b}}{n}}{${c} + \frac{${d}}{n}}$. Le haut tend vers $+\infty$, le bas vers ${c}.`,
-          r`Le quotient des coefficients ne s'utilise que si les degrés sont égaux. Ici le haut (degré 2) grandit plus vite que le bas (degré 1).`,
-          r`La limite serait 0 si le plus haut degré était au dénominateur. Ici il est au numérateur.`] };
-      return { enonce: r`La limite de $u_n = \dfrac{${a}n^{2} + ${b === 1 ? '' : b}n + ${d}}{${c}n^{2} + ${e}}$ est :`, choix: [q, `$${frac(d, e)}$`, r`$+\infty$`], bonne: 0,
-        pourquoi: [r`Mêmes degrés en haut et en bas. En divisant par $n^2$, il reste le quotient des coefficients de $n^2$ : $\dfrac{${a}}{${c}}${pgcd(a, c) > 1 ? ` = ${frac(a, c)}` : ''}$.`,
-          r`Tu as pris le quotient des constantes : c'est $u_0$. Pour la limite, ce sont les termes de plus haut degré qui comptent.`,
-          r`Le haut et le bas tendent tous les deux vers $+\infty$ : forme indéterminée. On divise haut et bas par $n^2$.`],
-        correction: [[r`On divise en haut et en bas par $n^2$.`, r`u_n = \dfrac{${a} + \frac{${b}}{n} + \frac{${d}}{n^{2}}}{${c} + \frac{${e}}{n^{2}}}`], [r`Les termes en $\frac{1}{n}$ et $\frac{1}{n^2}$ tendent vers 0.`, r`\lim u_n = \dfrac{${a}}{${c}}${pgcd(a, c) > 1 ? ` = ${frac(a, c)}` : ''}`]] };
+      const p = entier(1, 3), q = entier(1, 3), a = tirer([-5, -3, -2, 2, 3, 4, 5, 6]), b = tirer([2, 3, 4, 5, 7]), e1 = tirer([-9, -4, -1, 1, 3, 8]), e2 = tirer([-11, -1, 1, 5, 9]);
+      const pn = (k, d) => `${k === 1 ? '' : k === -1 ? '-' : k}${d === 1 ? 'n' : `n^{${d}}`}`;
+      const cas = p < q ? 0 : p === q ? 1 : 2, inf = a > 0 ? r`+\infty` : r`-\infty`;
+      const pourquoi = [
+        cas === 0 ? r`Degré ${p} en haut, ${q} en bas : en divisant par $n^{${q}}$, le numérateur tend vers 0 et le dénominateur vers ${b}.` : cas === 1 ? r`Les degrés sont égaux (${p}) : la limite est le quotient des coefficients dominants, pas 0.` : r`Le numérateur a le plus grand degré : il l'emporte, la fraction s'envole.`,
+        cas === 1 ? r`Même degré ${p} en haut et en bas : on divise par $n^{${p}}$, il reste $\dfrac{${a}}{${b}}$.` : r`Le quotient des coefficients dominants n'est la limite que si les degrés sont égaux. Ici ${p} ${p < q ? '<' : '>'} ${q} : c'est le ${p < q ? 'dénominateur' : 'numérateur'} qui l'emporte.`,
+        cas === 2 ? r`Degré ${p} > ${q} : après division par $n^{${q}}$, le numérateur se comporte comme $${pn(a, p - q)}$, qui tend vers $${inf}$ ; le dénominateur tend vers ${b} > 0.` : cas === 0 ? r`C'est le dénominateur qui a le plus grand degré : la fraction s'écrase vers 0.` : r`Degrés égaux : numérateur et dénominateur grandissent au même rythme, la fraction se stabilise.`];
+      return { enonce: r`La limite de $u_n = \dfrac{${pn(a, p)} ${sig(e1)}}{${pn(b, q)} ${sig(e2)}}$ est :`, choix: ['$0$', `$${frac(a, b)}$`, `$${inf}$`], bonne: cas, pourquoi };
     } },
 
     // Sommes de termes
@@ -1032,15 +1043,16 @@ export default {
     { id: 's4', notion: 'sommes', enonce: r`Anaïs achète à crédit un ordinateur qui coûte 720 €. Elle rembourse 20 € en janvier 2026, puis 2 € de plus chaque mois, jusqu'en septembre 2027 inclus (dernière mensualité : 60 €). Le coût de l'emprunt est de :`, choix: ['120 €', '840 €', '60 €'], bonne: 0,
       pourquoi: [r`Total remboursé : $\dfrac{21 \times (20 + 60)}{2} = 840$ €, soit 120 € de plus que le prix.`, r`840 € est le total remboursé. Le coût de l'emprunt est ce qu'elle paie <b>en plus</b> du prix : $840 - 720$.`, r`Tu as compté 20 mensualités (total 780 €). De janvier 2026 à septembre 2027 inclus, il y en a 21.`],
       correction: [[r`Nombre de mensualités : 12 en 2026, 9 en 2027.`, r`12 + 9 = 21`], [r`Total remboursé : suite arithmétique, de 20 à 60.`, r`\dfrac{21 \times (20 + 60)}{2} = 840 \text{ €}`], [r`Coût de l'emprunt.`, r`840 - 720 = 120 \text{ €}`]] },
-    { id: 's5', notion: 'sommes', enonce: r`La somme $S_n = u_0 + u_1 + \cdots + u_n$ contient :`, choix: [r`$n + 1$ termes`, r`$n$ termes`, r`$n - 1$ termes`], bonne: 0,
-      pourquoi: [r`Les rangs vont de 0 à $n$ : cela fait $n + 1$ termes.`, r`Tu as oublié $u_0$. De $u_0$ à $u_3$, par exemple, il y a 4 termes.`, r`Compte sur un exemple : de $u_0$ à $u_3$, il y a $u_0, u_1, u_2, u_3$, soit 4 termes, c'est-à-dire $n + 1$.`] },
+    { id: 's5', notion: 'sommes', enonce: r`$(u_n)$ est arithmétique. Pour calculer $u_3 + u_4 + \cdots + u_{12}$ avec la formule « nombre de termes × (premier + dernier) / 2 », on écrit :`, choix: [r`$\dfrac{10\,(u_3 + u_{12})}{2}$`, r`$\dfrac{9\,(u_3 + u_{12})}{2}$`, r`$S_{12} - S_3$`], bonne: 0,
+      pourquoi: [r`De $u_3$ à $u_{12}$, il y a $12 - 3 + 1 = 10$ termes. Le premier est $u_3$, le dernier $u_{12}$.`, r`$12 - 3 = 9$ compte les écarts entre les rangs, pas les termes : il faut ajouter 1 (de 3 à 12 inclus, il y a 10 termes).`, r`$S_{12} - S_3$ retire aussi $u_3$, qui fait partie de la somme. Il faudrait $S_{12} - S_2$.`] },
     { id: 's6', notion: 'sommes', enonce: r`Le chiffre d'affaires d'une entreprise est $u_n = 50\,000 \times 1{,}1^{\,n}$ l'année $n$. Le chiffre d'affaires cumulé de l'année 0 à l'année 8 vaut environ :`, choix: ['678 974 €', '571 794 €', '107 179 €'], bonne: 0,
       pourquoi: [r`$S_8 = 50\,000 \times \dfrac{1{,}1^{9} - 1}{0{,}1} \approx 678\,974$ €.`, r`Tu as mis l'exposant 8. De l'année 0 à l'année 8, il y a 9 années : l'exposant est 9.`, r`C'est le chiffre d'affaires de la seule année 8 ($50\,000 \times 1{,}1^{8}$), pas le cumul.`],
       correction: [[r`Somme des termes d'une suite géométrique : 9 termes, de $u_0$ à $u_8$.`, r`S_8 = 50\,000 \times \dfrac{1{,}1^{9} - 1}{1{,}1 - 1}`], [r`Diviser par 0,1 revient à multiplier par 10.`, r`S_8 = 500\,000 \times (1{,}1^{9} - 1)`], [r`Calculatrice.`, r`S_8 \approx 500\,000 \times 1{,}357948 \approx 678\,974 \text{ €}`]] },
     { id: 's7', notion: 'sommes', enonce: r`La somme $1 + 2 + 4 + 8 + \cdots + 2^{10}$ vaut :`, choix: [r`$2\,047$`, r`$2\,048$`, r`$1\,023$`], bonne: 0,
       pourquoi: [r`11 termes : $\dfrac{2^{11} - 1}{2 - 1} = 2\,047$.`, r`$2\,048 = 2^{11}$ : tu as oublié le « $-\,1$ » de la formule.`, r`$1\,023 = 2^{10} - 1$ : tu as mis l'exposant 10. De $2^0$ à $2^{10}$, il y a 11 termes, donc l'exposant est 11.`] },
-    { id: 's8', notion: 'sommes', enonce: r`Pour $q \neq 1$, la somme $1 + q + q^{2} + \cdots + q^{n}$ est égale à :`, choix: [r`$\dfrac{1 - q^{\,n+1}}{1 - q}$`, r`$\dfrac{1 - q^{\,n}}{1 - q}$`, r`$\dfrac{1}{1 - q}$`], bonne: 0,
-      pourquoi: [r`L'exposant $n + 1$ est le nombre de termes.`, r`L'exposant doit être le nombre de termes. De $q^0$ à $q^n$, il y en a $n + 1$.`, r`C'est la somme <b>infinie</b>, valable seulement si $|q| < 1$. Pour une somme qui s'arrête à $q^n$, il reste $q^{\,n+1}$ au numérateur.`] },
+    { id: 's8', notion: 'sommes', enonce: r`Pour $q \neq 1$, la somme $q^{3} + q^{4} + \cdots + q^{10}$ est égale à :`, choix: [r`$q^{3} \times \dfrac{1 - q^{8}}{1 - q}$`, r`$q^{3} \times \dfrac{1 - q^{7}}{1 - q}$`, r`$\dfrac{1 - q^{11}}{1 - q} - \dfrac{1 - q^{4}}{1 - q}$`], bonne: 0,
+      pourquoi: [r`On factorise : $q^{3}(1 + q + \cdots + q^{7})$. La parenthèse a 8 termes, d'où $\dfrac{1 - q^{8}}{1 - q}$.`, r`De $q^{3}$ à $q^{10}$, il y a $10 - 3 + 1 = 8$ termes, pas 7 : la formule $1 + q + \cdots + q^{n}$ s'écrit avec $q^{\,n+1}$.`, r`Tu retires $1 + q + q^{2} + q^{3}$ : tu enlèves aussi $q^{3}$, qui fait partie de la somme. Il fallait retirer $\dfrac{1 - q^{3}}{1 - q}$.`],
+      correction: [[r`On met $q^{3}$ en facteur.`, r`q^{3} + \cdots + q^{10} = q^{3}\,(1 + q + \cdots + q^{7})`], [r`Somme géométrique à 8 termes.`, r`1 + q + \cdots + q^{7} = \dfrac{1 - q^{8}}{1 - q}`]] },
     { id: 'sg1', notion: 'sommes', gen: () => {
       let a, d, N, der, v;
       do { a = entier(-5, 20); d = tirer([-3, -2, 2, 3, 4, 5]); N = tirer([10, 20, 30, 40, 50]); der = a + (N - 1) * d; v = [N * (a + der) / 2, N * (a + der + d) / 2, N * (a + der)]; } while (new Set(v).size < 3);
@@ -1079,34 +1091,40 @@ export default {
     } },
 
     // Séries
-    { id: 'z1', notion: 'series', enonce: r`La série géométrique $\displaystyle\sum_{n=0}^{+\infty} q^{\,n}$ converge si et seulement si :`, choix: [r`$-1 < q < 1$`, r`$q < 1$`, r`$q > 1$`], bonne: 0,
-      pourquoi: [r`Il faut $|q| < 1$ pour que $q^{\,n+1}$ tende vers 0.`, r`Il manque la borne du bas. Pour $q = -2$, les termes 1, −2, 4, −8… ne tendent pas vers 0 : la série diverge.`, r`C'est l'inverse : pour $q > 1$, les termes grandissent et la série diverge.`] },
-    { id: 'z2', notion: 'series', enonce: r`La somme infinie $1 + \dfrac{1}{2} + \dfrac{1}{4} + \dfrac{1}{8} + \cdots$ vaut :`, choix: ['$2$', '$1$', r`$\dfrac{2}{3}$`], bonne: 0,
-      pourquoi: [r`Série géométrique de raison $\dfrac{1}{2}$ : $S = \dfrac{1}{1 - \frac{1}{2}} = 2$.`, r`Tu as calculé $\dfrac{q}{1-q}$, qui vaut $\dfrac{1}{2} + \dfrac{1}{4} + \cdots$. Il faut compter le premier terme, 1.`, r`Tu as calculé $\dfrac{1}{1 + q}$. Attention au signe : la formule est $\dfrac{1}{1 - q}$.`] },
+    { id: 'z1', notion: 'series', enonce: r`Pour quelles valeurs du réel $x$ la série $\displaystyle\sum_{n=0}^{+\infty} \left(\dfrac{x}{2}\right)^{n}$ converge-t-elle ?`, choix: [r`$-2 < x < 2$`, r`$x < 2$`, r`$-1 < x < 1$`], bonne: 0,
+      pourquoi: [r`Série géométrique de raison $q = \dfrac{x}{2}$ : elle converge si et seulement si $-1 < \dfrac{x}{2} < 1$, c'est-à-dire $-2 < x < 2$.`, r`Il manque la borne du bas : pour $x = -3$, $q = -1{,}5$ et la série diverge. La condition est $-1 < q < 1$, pas $q < 1$.`, r`Tu as appliqué la condition à $x$ au lieu de la raison $q = \dfrac{x}{2}$. Par exemple $x = 1{,}5$ donne $q = 0{,}75$ : ça converge.`],
+      correction: [[r`Raison de la série géométrique.`, r`q = \dfrac{x}{2}`], [r`Condition de convergence.`, r`-1 < \dfrac{x}{2} < 1 \iff -2 < x < 2`]] },
+    { id: 'z2', notion: 'series', enonce: r`La somme $\displaystyle\sum_{n=1}^{+\infty} \left(\dfrac{1}{2}\right)^{n} = \dfrac{1}{2} + \dfrac{1}{4} + \dfrac{1}{8} + \cdots$ vaut :`, choix: ['$1$', '$2$', r`$\dfrac{3}{2}$`], bonne: 0,
+      pourquoi: [r`La somme commence à $n = 1$ : c'est $\dfrac{1}{1 - \frac{1}{2}} = 2$, moins le terme $n = 0$, qui vaut 1. Reste 1.`, r`La formule $\dfrac{1}{1 - q}$ compte le terme $n = 0$, qui vaut 1. Ici la somme commence à $n = 1$ : il faut l'enlever.`, r`Tu as retiré $\dfrac{1}{2}$ (le terme $n = 1$) au lieu du terme $n = 0$, qui vaut $\left(\dfrac{1}{2}\right)^{0} = 1$.`],
+      correction: [[r`Somme à partir de $n = 0$.`, r`\sum_{n=0}^{+\infty} \left(\dfrac{1}{2}\right)^{n} = \dfrac{1}{1 - \frac{1}{2}} = 2`], [r`On retire le terme $n = 0$.`, r`\sum_{n=1}^{+\infty} \left(\dfrac{1}{2}\right)^{n} = 2 - 1 = 1`]] },
     { id: 'z3', notion: 'series', enonce: r`La série géométrique de raison $q = 1{,}1$, c'est-à-dire $1 + 1{,}1 + 1{,}1^{2} + \cdots$ :`, choix: ['diverge', r`converge vers $-10$`, r`converge vers $10$`], bonne: 0,
       pourquoi: [r`$q = 1{,}1$ n'est pas entre −1 et 1 : la série diverge.`, r`Tu as appliqué $\dfrac{1}{1-q}$ sans vérifier $|q| < 1$. Une somme de nombres positifs ne peut pas valoir $-10$.`, r`La formule $\dfrac{1}{1 - q}$ ne vaut que pour $|q| < 1$. Ici les termes $1{,}1^{\,n}$ grandissent : la série diverge.`] },
-    { id: 'z4', notion: 'series', enonce: r`Une série arithmétique (en dehors du cas $u_0 = 0$ et $r = 0$) :`, choix: ['diverge toujours', r`converge si $r < 0$`, r`converge si $|r| < 1$`], bonne: 0,
-      pourquoi: [r`C'est la proposition 1.12 : ses termes ne tendent pas vers 0.`, r`Avec $r < 0$, les termes deviennent de plus en plus négatifs : les sommes partielles plongent vers $-\infty$.`, r`$|q| < 1$ est la condition de la série <b>géométrique</b>. Une série arithmétique diverge quelle que soit sa raison.`] },
+    { id: 'z4', notion: 'series', enonce: r`On considère la série arithmétique de premier terme $u_0 = 4$ et de raison $r = -0{,}5$. Elle :`, choix: [r`diverge vers $-\infty$`, r`converge, car $|r| < 1$`, r`converge vers $\dfrac{4}{1 - (-0{,}5)} = \dfrac{8}{3}$`], bonne: 0,
+      pourquoi: [r`Une série arithmétique diverge toujours (sauf $u_0 = r = 0$). Ici les termes deviennent négatifs dès $u_9 = -0{,}5$, de plus en plus grands en valeur absolue : les sommes tendent vers $-\infty$.`, r`$|r| < 1$ est une condition sur les séries <b>géométriques</b>. Une série arithmétique diverge toujours : son terme général ne tend pas vers 0.`, r`$\dfrac{u_0}{1 - q}$ est la somme d'une série <b>géométrique</b>. Ici on ajoute $-0{,}5$ à chaque terme, on ne multiplie pas.`] },
     { id: 'z5', notion: 'series', enonce: r`On sait seulement que $\lim u_n = 0$. La série de terme général $u_n$ :`, choix: ['peut converger ou diverger', 'converge forcément', 'diverge forcément'], bonne: 0,
       pourquoi: [r`$u_n \to 0$ est nécessaire, mais pas suffisant.`, r`C'est la réciproque de la proposition 1.14, et elle est fausse : $\dfrac{1}{n} \to 0$ mais $\sum \dfrac{1}{n}$ diverge.`, r`Non : $\left(\dfrac{1}{2}\right)^{n} \to 0$ et la série correspondante converge, vers 2.`] },
-    { id: 'z6', notion: 'series', enonce: r`La série de terme général $u_n = \dfrac{1}{n}$ :`, choix: [r`diverge, bien que $u_n \to 0$`, r`converge, puisque $u_n \to 0$`, 'converge vers $0$'], bonne: 0,
-      pourquoi: [r`C'est le contre-exemple du cours.`, r`$u_n \to 0$ ne suffit pas : c'est une condition nécessaire, pas suffisante.`, r`Tu confonds la suite et la série. Le terme $\dfrac{1}{n}$ tend vers 0, mais la somme $1 + \dfrac{1}{2} + \dfrac{1}{3} + \cdots$ grandit sans limite.`] },
-    { id: 'z7', notion: 'series', enonce: r`La règle de D'Alembert s'applique aux séries :`, choix: ['à termes strictement positifs', 'arithmétiques uniquement', 'dont le terme général ne tend pas vers 0'], bonne: 0,
-      pourquoi: [r`On a besoin de $u_n > 0$ pour former le quotient $\dfrac{u_{n+1}}{u_n}$.`, r`Une série arithmétique diverge toujours : pas besoin de test. La règle sert pour les séries à termes positifs en général.`, r`Si le terme général ne tend pas vers 0, la série diverge directement (condition nécessaire). La règle sert quand on ne sait pas encore.`] },
-    { id: 'z8', notion: 'series', enonce: r`Pour $u_n = q^{\,n}$ avec $q > 0$, le quotient $\dfrac{u_{n+1}}{u_n}$ vaut :`, choix: ['$q$', r`$q^{\,n}$`, '$1$'], bonne: 0,
-      pourquoi: [r`$\dfrac{q^{\,n+1}}{q^{\,n}} = q$.`, r`On soustrait les exposants : $q^{\,n+1-n} = q^{1} = q$.`, r`Le quotient ne vaudrait 1 que si $u_{n+1} = u_n$. Ici $u_{n+1} = q \times u_n$.`] },
-    { id: 'z9', notion: 'series', enonce: r`Toute série absolument convergente est :`, choix: ['convergente', 'divergente', 'géométrique'], bonne: 0,
-      pourquoi: [r`C'est la proposition 1.15. La réciproque est fausse.`, r`Au contraire : si la série des $|u_n|$ converge, la série des $u_n$ converge aussi.`, r`La convergence absolue ne dit rien de la forme des termes.`] },
+    { id: 'z6', notion: 'series', enonce: r`Pour $u_n = \dfrac{1}{n}$, on calcule $\dfrac{u_{n+1}}{u_n} = \dfrac{n}{n+1}$, qui tend vers 1. Que dit la règle de D'Alembert ?`, choix: [r`rien : $l = 1$, le test ne conclut pas (on sait par ailleurs que cette série diverge)`, r`la série converge, car $\dfrac{u_{n+1}}{u_n} < 1$ pour tout $n$`, r`la série diverge, car $l = 1$`], bonne: 0,
+      pourquoi: [r`$l = 1$ est le cas non concluant. Le cours montre autrement que la série de terme général $\dfrac{1}{n}$ diverge, bien que $u_n \to 0$.`, r`La règle regarde la <b>limite</b> $l$ du quotient, pas ses valeurs. Ici $l = 1$ : pas de conclusion. Et cette série diverge.`, r`$l = 1$ ne permet de conclure ni dans un sens ni dans l'autre : c'est le cas « test non concluant ». La divergence se démontre autrement.`] },
+    { id: 'z7', notion: 'series', enonce: r`Une série à termes strictement positifs vérifie $\dfrac{u_{n+1}}{u_n} = 0{,}9 + \dfrac{1}{n}$ pour $n \ge 1$. D'après la règle de D'Alembert, la série :`, choix: [r`converge, car la limite du quotient vaut $0{,}9$`, r`diverge, car le quotient dépasse 1 pour les premiers rangs`, r`ne relève pas de la règle, car le quotient n'est pas constant`], bonne: 0,
+      pourquoi: [r`$\dfrac{1}{n} \to 0$, donc $l = 0{,}9 < 1$ : la série converge. Seule la limite compte.`, r`Le quotient vaut bien plus de 1 pour $n < 10$, mais la règle ne regarde que sa <b>limite</b> : les premiers termes ne changent pas la convergence.`, r`La règle demande seulement que le quotient ait une limite $l$ ; il n'a pas besoin d'être constant. Ici $l = 0{,}9$.`],
+      correction: [[r`Limite du quotient.`, r`\dfrac{u_{n+1}}{u_n} = 0{,}9 + \dfrac{1}{n} \to 0{,}9`], [r`Règle de D'Alembert.`, r`l = 0{,}9 < 1 \;\Rightarrow\; \text{la série converge}`]] },
+    { id: 'z8', notion: 'series', enonce: r`On applique la règle de D'Alembert à $u_n = n \times 0{,}5^{\,n}$ (pour $n \ge 1$). On trouve :`, choix: [r`$l = 0{,}5$ : la série converge`, r`$l = 1$ : le test ne conclut pas`, r`$l = +\infty$ : la série diverge, car $n$ tend vers $+\infty$`], bonne: 0,
+      pourquoi: [r`$\dfrac{u_{n+1}}{u_n} = \dfrac{n+1}{n} \times 0{,}5 \to 1 \times 0{,}5 = 0{,}5 < 1$.`, r`$\dfrac{n+1}{n}$ tend bien vers 1, mais il est multiplié par $0{,}5$ : la limite du quotient est $0{,}5$.`, r`Dans le quotient, les $n$ se compensent : $\dfrac{n+1}{n} \to 1$. Ce qui reste, c'est $0{,}5$.`],
+      correction: [[r`Quotient de deux termes consécutifs.`, r`\dfrac{u_{n+1}}{u_n} = \dfrac{(n+1) \times 0{,}5^{\,n+1}}{n \times 0{,}5^{\,n}} = \dfrac{n+1}{n} \times 0{,}5`], [r`Limite et conclusion.`, r`l = 0{,}5 < 1 \;\Rightarrow\; \text{converge}`]] },
+    { id: 'z9', notion: 'series', enonce: r`La série de terme général $u_n = (-0{,}8)^{n}$ :`, choix: [r`converge, car la série des $|u_n| = 0{,}8^{\,n}$ converge`, r`diverge, car ses termes changent de signe`, r`ne peut pas être étudiée : D'Alembert ne s'applique qu'aux termes positifs`], bonne: 0,
+      pourquoi: [r`$\sum 0{,}8^{\,n}$ converge (géométrique, $0{,}8 < 1$) : la série est absolument convergente, donc convergente.`, r`Changer de signe n'empêche pas de converger. Ici $|u_n| = 0{,}8^{\,n}$ et sa série converge : la série converge absolument.`, r`On peut l'étudier : soit comme série géométrique de raison $-0{,}8$ ($|q| < 1$), soit par la convergence absolue (D'Alembert sur $|u_n|$).`] },
     { id: 'z10', notion: 'series', enonce: r`On sait que $\lim u_n = 5$. La série de terme général $u_n$ :`, choix: ['diverge', 'converge vers $5$', 'peut converger ou diverger'], bonne: 0,
       pourquoi: [r`Le terme général ne tend pas vers 0 : la condition nécessaire n'est pas remplie.`, r`Tu confonds la suite et la série. On additionne une infinité de termes proches de 5 : le total explose.`, r`Le doute n'existe que si $u_n \to 0$. Ici $u_n \to 5 \neq 0$ : la série diverge à coup sûr.`] },
     { id: 'zg1', notion: 'series', gen: () => {
-      const [p, d] = tirer([[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [-1, 2], [-1, 3]]);
-      const q = frac(p, d), qp = p < 0 ? r`\left(${q}\right)` : q;
-      return { enonce: r`La somme $\displaystyle\sum_{n=0}^{+\infty} \left(${q}\right)^{n}$ vaut :`, choix: [`$${frac(d, d - p)}$`, `$${frac(p, d - p)}$`, `$${frac(d, d + p)}$`], bonne: 0,
-        pourquoi: [r`$|q| < 1$, donc $S = \dfrac{1}{1 - q} = \dfrac{1}{1 - ${qp}} = ${frac(d, d - p)}$.`,
-          r`Tu as calculé $\dfrac{q}{1 - q}$ : c'est la somme sans le premier terme $q^0 = 1$. La somme commence à $n = 0$.`,
-          r`Tu as calculé $\dfrac{1}{1 + q}$. Attention au signe : la formule est $\dfrac{1}{1 - q}$.`],
-        correction: [[r`Série géométrique de raison $q = ${q}$, avec $|q| < 1$ : elle converge.`, r`S = \dfrac{1}{1 - q}`], [r`On remplace.`, r`S = \dfrac{1}{1 - ${qp}} = \dfrac{1}{${frac(d - p, d)}} = ${frac(d, d - p)}`]] };
+      let A, p, d, v;
+      do { A = tirer([2, 3, 5, 6, 10]); [p, d] = tirer([[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [-1, 2], [-1, 3], [-1, 4]]); v = [A * d / (d - p), d / (d - p), A * d / (d + p)]; }
+      while (v.some((x, i) => v.some((y, j) => i < j && Math.abs(x - y) < 1e-9)));
+      const q = frac(p, d);
+      return { enonce: r`La somme $\displaystyle\sum_{n=0}^{+\infty} ${A} \times \left(${q}\right)^{n}$ vaut :`, choix: [`$${frac(A * d, d - p)}$`, `$${frac(d, d - p)}$`, `$${frac(A * d, d + p)}$`], bonne: 0,
+        pourquoi: [r`Raison $${q}$, avec $|q| < 1$ : $${A} \times \dfrac{1}{1 - q} = ${A} \times ${frac(d, d - p)} = ${frac(A * d, d - p)}$.`,
+          r`Tu as oublié le facteur ${A} : chaque terme est multiplié par ${A}, la somme aussi.`,
+          p > 0 ? r`Tu as calculé $\dfrac{1}{1 + q}$ au lieu de $\dfrac{1}{1 - q}$.` : r`Tu as oublié le signe de la raison : $1 - q = 1 - \left(${q}\right) = ${frac(d - p, d)}$, pas $${frac(d + p, d)}$.`],
+        correction: [[r`Série géométrique de raison $${q}$, avec $|q| < 1$ : elle converge.`, r`\sum_{n=0}^{+\infty} q^{n} = \dfrac{1}{1 - q} = \dfrac{1}{1 - \left(${q}\right)} = ${frac(d, d - p)}`], [r`On multiplie par ${A}.`, r`${A} \times ${frac(d, d - p)} = ${frac(A * d, d - p)}`]] };
     } },
     { id: 'zg2', notion: 'series', gen: () => {
       const l = tirer([0, .2, .5, .9, 1, 1, 1.5, 2, 3]), k = l < 1 ? 0 : l > 1 ? 1 : 2, L = fr(l);
@@ -1150,8 +1168,9 @@ export default {
     { id: 'r8', notion: 'recurrentes', enonce: r`On a $u_{n+1} = 0{,}85\,u_n + 600$ et $u_0 = 2\,000$. On pose $v_n = u_n - 4\,000$. La suite $(v_n)$ est :`, choix: [r`géométrique de raison $0{,}85$ et de premier terme $-2\,000$`, r`géométrique de raison $0{,}85$ et de premier terme $2\,000$`, r`arithmétique de raison $600$`], bonne: 0,
       pourquoi: [r`$v_{n+1} = 0{,}85\,v_n$ et $v_0 = 2\,000 - 4\,000 = -2\,000$.`, r`La raison est juste, mais $v_0 = u_0 - 4\,000 = -2\,000$ : n'oublie pas de retirer 4 000.`, r`$v_{n+1} = 0{,}85\,u_n - 3\,400 = 0{,}85\,(u_n - 4\,000) = 0{,}85\,v_n$ : on multiplie, on n'ajoute pas.`],
       correction: [[r`On écrit $v_{n+1}$ et on remplace $u_{n+1}$.`, r`v_{n+1} = u_{n+1} - 4\,000 = 0{,}85\,u_n + 600 - 4\,000 = 0{,}85\,u_n - 3\,400`], [r`On factorise par 0,85.`, r`v_{n+1} = 0{,}85\,(u_n - 4\,000) = 0{,}85\,v_n`], [r`Premier terme.`, r`v_0 = u_0 - 4\,000 = -2\,000`]] },
-    { id: 'r9', notion: 'recurrentes', enonce: r`Le nombre d'abonnés est $u_n = 4\,000 - 2\,000 \times 0{,}85^{\,n}$. Quand $n$ tend vers $+\infty$, il tend vers :`, choix: [r`$4\,000$`, r`$+\infty$`, '$0$'], bonne: 0,
-      pourquoi: [r`$0{,}85^{\,n} \to 0$, donc $u_n \to 4\,000 - 0 = 4\,000$.`, r`La suite augmente, mais elle reste sous 4 000 : l'écart $2\,000 \times 0{,}85^{\,n}$ diminue sans jamais s'annuler.`, r`C'est $0{,}85^{\,n}$ qui tend vers 0, pas $u_n$. Il reste le 4 000.`] },
+    { id: 'r9', notion: 'recurrentes', enonce: r`Le nombre d'abonnés est $u_n = 4\,000 - 2\,000 \times 0{,}85^{\,n}$ au mois $n$. À partir de quel mois dépasse-t-il 3 900 ?`, choix: ['à partir du mois 19', 'à partir du mois 18', 'jamais : 4 000 n\'est jamais atteint'], bonne: 0,
+      pourquoi: [r`Il faut $2\,000 \times 0{,}85^{\,n} < 100$, soit $0{,}85^{\,n} < 0{,}05$. À la calculatrice : $u_{18} \approx 3\,893$, $u_{19} \approx 3\,909$.`, r`$u_{18} \approx 3\,893$ : pas encore 3 900. L'écart avec 4 000 est $2\,000 \times 0{,}85^{18} \approx 107$, encore au-dessus de 100.`, r`4 000 n'est jamais atteint, mais 3 900 l'est : l'écart $2\,000 \times 0{,}85^{\,n}$ tend vers 0, il passe donc sous 100.`],
+      correction: [[r`On traduit la condition.`, r`4\,000 - 2\,000 \times 0{,}85^{\,n} > 3\,900 \iff 0{,}85^{\,n} < 0{,}05`], [r`On teste à la calculatrice.`, r`0{,}85^{18} \approx 0{,}054 \qquad 0{,}85^{19} \approx 0{,}046`], [r`Premier mois qui convient.`, r`n = 19`]] },
     { id: 'r10', notion: 'recurrentes', enonce: r`Avec $u_n = 4\,000 - 2\,000 \times 0{,}85^{\,n}$, le nombre d'abonnés au bout d'un an ($n = 12$) est d'environ :`, choix: [r`$3\,716$`, r`$284$`, r`$4\,284$`], bonne: 0,
       pourquoi: [r`$2\,000 \times 0{,}85^{12} \approx 284$, donc $u_{12} \approx 4\,000 - 284 = 3\,716$, soit 92,9 % de la limite.`, r`284 est l'<b>écart</b> $4\,000 - u_{12}$. Il faut le retirer de 4 000.`, r`Tu as ajouté l'écart au lieu de le soustraire. La suite reste sous 4 000.`],
       correction: [[r`Calculatrice.`, r`0{,}85^{12} \approx 0{,}14224`], [r`Écart avec la limite.`, r`4\,000 - u_{12} = 2\,000 \times 0{,}85^{12} \approx 284`], [r`Nombre d'abonnés.`, r`u_{12} \approx 4\,000 - 284 = 3\,716`], [r`Part de la limite atteinte.`, r`\dfrac{3\,716}{4\,000} \approx 92{,}9\,\%`]] },
@@ -1164,21 +1183,26 @@ export default {
     { id: 'r13', notion: 'recurrentes', enonce: r`Dans le modèle NutriBox (600 nouveaux abonnés par mois, limite 4 000), le taux de résiliation passe de 15 % à 20 %. Le niveau de long terme devient :`, choix: ['3 000, soit une baisse de 25 %', '3 800, soit une baisse de 5 %', '3 600, soit une baisse de 10 %'], bonne: 0,
       pourquoi: [r`$c = 0{,}8\,c + 600$ donne $c = \dfrac{600}{0{,}2} = 3\,000$, soit $\dfrac{1\,000}{4\,000} = 25\,\%$ de moins.`, r`Le taux gagne 5 points, mais le niveau de long terme ne baisse pas de 5 % : il vaut $\dfrac{600}{0{,}20}$.`, r`C'est à peu près ce qu'affirme le directeur (« moins de 10 % »), à tort. On recalcule : $c = \dfrac{600}{0{,}20} = 3\,000$.`],
       correction: [[r`Avec 20 % de résiliations, il reste 80 % des abonnés.`, r`u_{n+1} = 0{,}8\,u_n + 600`], [r`Nouvelle solution constante.`, r`0{,}2\,c = 600 \iff c = 3\,000`], [r`Baisse par rapport à 4 000.`, r`\dfrac{4\,000 - 3\,000}{4\,000} = 25\,\%`]] },
-    { id: 'r14', notion: 'recurrentes', enonce: r`La solution générale de l'équation complète $(EC)$ : $x_{n+1} = a\,x_n + u_n$ est :`, choix: [r`la solution générale de $(EH)$ plus une solution particulière de $(EC)$`, r`la solution générale de $(EH)$ multipliée par une solution particulière de $(EC)$`, r`une solution particulière de $(EC)$, sans rien ajouter`], bonne: 0,
-      pourquoi: [r`$x_n = y_n + \bar{x}_n$, avec $y_n = a^{\,n} y_0$.`, r`On additionne, on ne multiplie pas : $x_n = y_n + \bar{x}_n$.`, r`Une solution particulière ne correspond qu'à une seule valeur de départ. Il faut ajouter $y_n = a^{\,n} y_0$ pour s'adapter à $x_0$.`] },
+    { id: 'r14', notion: 'recurrentes', enonce: r`Deux épargnants suivent la même règle $x_{n+1} = 1{,}1\,x_n + 1\,000$, l'un avec $x_0 = 5\,000$ €, l'autre avec $x_0 = 6\,000$ €. L'écart $d_n$ entre leurs capitaux l'année $n$ vaut :`, choix: [r`$1\,000 \times 1{,}1^{\,n}$`, r`$1\,000$ chaque année`, r`$1\,000 + 1\,000\,n$`], bonne: 0,
+      pourquoi: [r`Le $+\,1\,000$ s'annule dans la différence : $d_{n+1} = 1{,}1\,d_n$. L'écart vérifie $(EH)$, c'est une suite géométrique de raison 1,1 et de premier terme 1 000.`, r`L'écart de départ ne se conserve pas : les intérêts portent aussi sur ces 1 000 € de plus. Après un an : $7\,600 - 6\,500 = 1\,100$ €.`, r`Les deux reçoivent le même versement de 1 000 € : il n'augmente pas l'écart. C'est le taux de 10 % qui le fait grossir, de façon géométrique.`],
+      correction: [[r`On soustrait les deux équations.`, r`d_{n+1} = 1{,}1\,x'_n + 1\,000 - (1{,}1\,x_n + 1\,000) = 1{,}1\,d_n`], [r`Suite géométrique de premier terme $d_0 = 1\,000$.`, r`d_n = 1\,000 \times 1{,}1^{\,n}`]] },
     { id: 'r15', notion: 'recurrentes', enonce: r`Pour $(EC)$ : $x_{n+1} = a\,x_n + u_n$ avec un second membre $u_n = cn + d$, on cherche une solution particulière de la forme :`, choix: [r`$\bar{x}_n = An + B$`, r`$\bar{x}_n = k$ (constante)`, r`$\bar{x}_n = A \times a^{\,n}$`], bonne: 0,
       pourquoi: [r`On cherche $\bar{x}_n$ de la même forme que le second membre.`, r`Une constante convient quand le second membre est constant. Ici il dépend de $n$.`, r`$A \times a^{\,n}$ est la forme des solutions de l'équation <b>homogène</b>, pas d'une solution particulière.`] },
-    { id: 'r16', notion: 'recurrentes', enonce: r`La solution générale de l'équation homogène $(EH)$ : $y_{n+1} = a\,y_n$ est :`, choix: [r`$y_n = a^{\,n}\,y_0$`, r`$y_n = y_0 + na$`, r`$y_n = n\,a\,y_0$`], bonne: 0,
-      pourquoi: [r`C'est une suite géométrique de raison $a$.`, r`$y_0 + na$ est une suite arithmétique : on <b>ajouterait</b> $a$ à chaque étape. Ici on multiplie par $a$.`, r`On multiplie $n$ fois par $a$ : cela donne $a^{\,n}$, pas $n \times a$.`] },
+    { id: 'r16', notion: 'recurrentes', enonce: r`On considère l'équation homogène $(EH)$ : $y_{n+1} = -0{,}5\,y_n$. Ses solutions (avec $y_0 \neq 0$) :`, choix: [r`tendent toutes vers $0$, en changeant de signe à chaque rang`, r`n'ont pas de limite, car $a < 0$ fait alterner le signe`, r`sont des suites arithmétiques de raison $-0{,}5$`], bonne: 0,
+      pourquoi: [r`$y_n = (-0{,}5)^{n}\,y_0$ et $|a| = 0{,}5 < 1$ : $y_n \to 0$, quel que soit $y_0$.`, r`Le signe alterne, mais les termes sont divisés par 2 à chaque rang : avec $|a| < 1$, ils tendent vers 0.`, r`$y_{n+1} = a\,y_n$ <b>multiplie</b> par $a$ : la solution est géométrique, $y_n = a^{\,n}\,y_0$.`] },
     { id: 'rg1', notion: 'recurrentes', gen: () => {
-      let a, b, c, v;
-      do { a = tirer([.6, .75, .8, .9, 1.05, 1.1, 1.2, 1.25]); b = tirer([100, 300, 600, 1000, -500, -1500]); c = b / (1 - a); v = [c, -c, b / a].map(x => `$${fr(x, 2)}$`); } while (new Set(v).size < 3);
-      const A = fr(a), U = fr(1 - a);
-      return { enonce: r`Pour la suite récurrente $x_{n+1} = ${A}\,x_n ${sig(b)}$, la solution particulière constante $c$ vaut :`, choix: v, bonne: 0,
-        pourquoi: [r`$c = ${A}\,c ${sig(b)}$ donne $${U}\,c = ${fr(b)}$, donc $c = ${fr(c, 2)}$.`,
-          r`Erreur de signe. En passant $${A}\,c$ à gauche : $c - ${A}\,c = ${U}\,c$, donc $${U}\,c = ${fr(b)}$.`,
-          r`Tu as divisé par ${nb(a)}. En regroupant les $c$, c'est par $1 - ${A} = ${U}$ qu'on divise.`],
-        correction: [[r`Une suite constante vérifie $x_{n+1} = x_n = c$.`, r`c = ${A}\,c ${sig(b)}`], [r`On regroupe les $c$ à gauche.`, r`${U}\,c = ${fr(b)}`], [r`On divise.`, r`c = \dfrac{${fr(b)}}{${U}} = ${fr(c, 2)}`]] };
+      let a, b, c, X;
+      do {
+        a = tirer([1.1, 1.2, 1.05, 0.8, 0.9, 0.5]);
+        b = a > 1 ? tirer([-500, -200, -100, 100, 200, 300]) : tirer([100, 200, 300, 600]);
+        c = Math.round(b / (1 - a)); X = tirer([1000, 2000, 5000, 10000]);
+      } while (X === c || X + c === 0);
+      const ch = (y, k) => r`$x_n = ${fr(y)} \times ${fr(a)}^{\,n} ${sig(k)}$`;
+      return { enonce: r`On considère $x_{n+1} = ${fr(a)}\,x_n ${sig(b)}$ avec $x_0 = ${fr(X)}$. Pour tout $n$ :`, choix: [ch(X - c, c), ch(X, c), ch(X + c, -c)], bonne: 0,
+        pourquoi: [r`Solution constante : $c = ${fr(a)}\,c ${sig(b)}$ donne $c = ${fr(c)}$. En $n = 0$ : $x_0 = y_0 ${sig(c)}$, donc $y_0 = ${fr(X)} - ${par(c)} = ${fr(X - c)}$.`,
+          r`Tu as pris $y_0 = x_0$. Mais en $n = 0$, la formule donne $x_0 = y_0 + c$ : il faut $y_0 = x_0 - c = ${fr(X - c)}$.`,
+          r`Erreur de signe sur la solution constante : $c = \dfrac{${fr(b)}}{1 - ${fr(a)}} = ${fr(c)}$, pas $${fr(-c)}$.`],
+        correction: [[r`Solution constante $c$.`, r`c = ${fr(a)}\,c ${sig(b)} \;\Rightarrow\; c = \dfrac{${fr(b)}}{1 - ${fr(a)}} = ${fr(c)}`], [r`Solution générale.`, r`x_n = y_0 \times ${fr(a)}^{\,n} ${sig(c)}`], [r`Condition initiale, en $n = 0$.`, r`${fr(X)} = y_0 ${sig(c)} \;\Rightarrow\; y_0 = ${fr(X - c)}`]] };
     } },
     { id: 'rg2', notion: 'recurrentes', gen: () => {
       let N, t, u0, c;
@@ -1211,10 +1235,9 @@ export default {
         r`600 est le nombre de nouveaux abonnés, pas une raison : l'écart avec 4 000 est <b>multiplié</b> par 0,85 chaque mois, il n'augmente pas de 600.`,
         r`15 % est la part des abonnés qui partent. L'écart avec la limite, lui, est multiplié par ce qui reste : $1 - 0{,}15 = 0{,}85$.`],
       correction: [[r`On exprime $v_{n+1}$.`, r`v_{n+1} = 4\,000 - u_{n+1} = 4\,000 - 0{,}85\,u_n - 600 = 3\,400 - 0{,}85\,u_n`], [r`On factorise par 0,85, en remarquant que $3\,400 = 0{,}85 \times 4\,000$.`, r`v_{n+1} = 0{,}85\,(4\,000 - u_n) = 0{,}85\,v_n`], [r`Premier terme.`, r`v_0 = 4\,000 - 2\,000 = 2\,000`]] },
-    { id: 'nbx3', notion: 'recurrentes', enonce: r`Sur les douze premiers mois, le total des abonnements est $u_0 + u_1 + \cdots + u_{11} \approx 36\,563$ abonnements-mois. Chaque abonné paie 25 € par mois. Le chiffre d'affaires de l'année est d'environ :`, choix: ['914 075 €', '36 563 €', '1 200 000 €'], bonne: 0,
-      pourquoi: [r`$25 \times 36\,563 = 914\,075$.`,
-        r`36 563 est un nombre d'abonnements, pas un montant : il reste à multiplier par le prix, 25 €.`,
-        r`Tu as fait $25 \times 4\,000 \times 12$, comme si l'entreprise avait eu 4 000 abonnés toute l'année. 4 000 est seulement la limite : il y en avait 2 000 au départ.`] },
+    { id: 'nbx3', notion: 'recurrentes', enonce: r`Sur les douze premiers mois, le total des abonnements est $u_0 + u_1 + \cdots + u_{11} \approx 36\,563$ abonnements-mois. Chaque abonné paie 25 € par mois et coûte 9 € par mois à servir ; les frais fixes de l'année sont de 120 000 €. Le résultat de l'année est d'environ :`, choix: ['465 000 €', '794 000 €', '648 000 €'], bonne: 0,
+      pourquoi: [r`Marge de $25 - 9 = 16$ € par abonnement-mois : $36\,563 \times 16 - 120\,000 \approx 465\,000$ €.`, r`Tu as oublié le coût de 9 € par abonné : $36\,563 \times 25 - 120\,000 \approx 794\,000$ €. C'est le chiffre d'affaires moins les frais fixes, pas le résultat.`, r`Tu as compté 4 000 abonnés chaque mois. Mais la start-up part de 2 000 et n'approche 4 000 que peu à peu : il faut le total réel, 36 563.`],
+      correction: [[r`Marge par abonnement-mois.`, r`25 - 9 = 16`], [r`Résultat de l'année.`, r`36\,563 \times 16 - 120\,000 \approx 465\,008`]] },
 
     // Questions de cours (ajout du 2 décembre) : définitions, énoncés et conditions de validité, sans calcul
     // Vocabulaire
@@ -1239,10 +1262,10 @@ export default {
       pourquoi: [r`Entre les rangs $p$ et $n$, il y a $n - p$ étapes : on ajoute $n - p$ fois la raison.`,
         r`C'est la formule du cas $p = 0$ : $u_n = u_0 + nr$. En partant de $u_p$, il ne reste que $n - p$ étapes.`,
         r`On <b>retire</b> $p$ à $n$ : les $p$ premières étapes sont déjà comptées dans $u_p$.`] },
-    { id: 'qc6', notion: 'arith', enonce: r`Une suite arithmétique de raison $r = 0$ est :`, choix: [r`constante`, r`nulle : tous ses termes valent $0$`, r`strictement croissante`], bonne: 0,
+    { id: 'qc6', notion: 'arith', enonce: r`Une suite arithmétique de raison $r = 0$ est :`, choix: [r`constante`, r`nulle : tous ses termes valent $0$`, r`géométrique de raison $0$`], bonne: 0,
       pourquoi: [r`On ajoute 0 à chaque étape : tous les termes valent $u_0$ (proposition 1.4).`,
         r`Elle est constante, égale à $u_0$. Elle n'est nulle que si, en plus, $u_0 = 0$.`,
-        r`Strictement croissante demande $r > 0$. Avec $r = 0$, les termes ne bougent pas.`] },
+        r`Une suite constante (non nulle) est géométrique de raison 1, pas 0 : on multiplie par 1 pour garder la même valeur. Et le cours exige $q \neq 0$.`] },
     { id: 'qc7', notion: 'arith', enonce: r`Dans un placement à <b>intérêts simples</b>, le capital suit un modèle :`, choix: [r`arithmétique : les intérêts sont calculés chaque année sur le capital initial`, r`géométrique : les intérêts sont calculés chaque année sur le capital déjà acquis`, r`géométrique : les intérêts sont calculés chaque année sur le capital initial`], bonne: 0,
       pourquoi: [r`Les intérêts sont les mêmes chaque année : on ajoute toujours le même montant au capital.`,
         r`C'est la description des intérêts <b>composés</b>.`,
@@ -1269,10 +1292,10 @@ export default {
       pourquoi: [r`Définition 1.5 : si $(u_n)$ ne converge pas, on dit qu'elle diverge. Cela couvre deux cas : une limite infinie, ou pas de limite du tout.`,
         r`Une suite peut diverger en restant bornée : $(-1)^n$ reste entre $-1$ et $1$.`,
         r`« Indéterminée » qualifie une forme rencontrée dans un calcul de limite, comme $\dfrac{+\infty}{+\infty}$, pas une suite.`] },
-    { id: 'qc13', notion: 'convergence', enonce: r`Quand une suite converge, sa limite est :`, choix: [r`unique`, r`égale à son premier terme`, r`toujours égale à $0$`], bonne: 0,
+    { id: 'qc13', notion: 'convergence', enonce: r`Quand une suite converge, sa limite est :`, choix: [r`unique`, r`égale à son premier terme`, r`unique seulement si la suite est monotone`], bonne: 0,
       pourquoi: [r`Proposition 1.2 : une suite convergente n'a qu'une seule limite.`,
         r`$\dfrac{1}{1+n}$ part de $u_0 = 1$ et converge vers 0 : la limite n'a rien à voir avec le premier terme.`,
-        r`$\dfrac{3n-7}{2n+8}$ converge vers $\dfrac{3}{2}$ : une limite peut être n'importe quel réel.`] },
+        r`L'unicité vaut pour toute suite convergente, monotone ou non : $\dfrac{(-1)^n}{n+1}$ oscille et n'a qu'une limite, 0.`] },
     { id: 'qc14', notion: 'convergence', enonce: r`Dire que $(u_n)$ tend vers $+\infty$, c'est dire que :`, choix: [r`pour tout $A > 0$, on a $u_n > A$ pour $n$ assez grand`, r`il existe un $A > 0$ tel que $u_n > A$ pour $n$ assez grand`, r`$(u_n)$ est strictement croissante`], bonne: 0,
       pourquoi: [r`Définition 1.6 : les termes finissent par dépasser n'importe quel seuil $A$, aussi grand soit-il.`,
         r`Un seul seuil ne suffit pas : la suite constante $u_n = 5$ dépasse $A = 1$ sans tendre vers $+\infty$. Il faut dépasser <b>tous</b> les seuils.`,
@@ -1320,10 +1343,10 @@ export default {
       pourquoi: [r`Définition 1.8. La limite de $(S_n)$ se note alors $S = \displaystyle\sum_{n=0}^{+\infty} u_n$.`,
         r`Ce n'est pas la même chose : la suite constante $u_n = 1$ converge (vers 1), et pourtant $S_n = n + 1$ tend vers $+\infty$.`,
         r`Décroître ne suffit pas : $\dfrac{1}{n}$ décroît vers 0, et la série $\sum \dfrac{1}{n}$ diverge.`] },
-    { id: 'qc25', notion: 'series', enonce: r`Dans la règle de D'Alembert, on étudie la limite $l$ de :`, choix: [r`$\dfrac{u_{n+1}}{u_n}$`, r`$u_{n+1} - u_n$`, r`$\dfrac{u_n}{n}$`], bonne: 0,
+    { id: 'qc25', notion: 'series', enonce: r`Dans la règle de D'Alembert, on étudie la limite $l$ de :`, choix: [r`$\dfrac{u_{n+1}}{u_n}$`, r`$u_{n+1} - u_n$`, r`$\dfrac{u_n}{u_{n+1}}$`], bonne: 0,
       pourquoi: [r`Le quotient de deux termes consécutifs. Si $l < 1$ la série converge, si $l > 1$ elle diverge, si $l = 1$ le test ne conclut pas.`,
         r`La différence sert à étudier le sens de variation d'une suite, pas la convergence d'une série.`,
-        r`Ce quotient n'apparaît pas dans la règle : on compare un terme au terme précédent, $\dfrac{u_{n+1}}{u_n}$.`] },
+        r`Quotient renversé : la règle divise le terme <b>suivant</b> par le terme courant, $\dfrac{u_{n+1}}{u_n}$. Avec ton quotient, les conclusions $l < 1$ et $l > 1$ seraient inversées.`] },
     { id: 'qc26', notion: 'series', enonce: r`Une série de terme général $u_n$ est dite absolument convergente si :`, choix: [r`la série de terme général $|u_n|$ converge`, r`tous ses termes $u_n$ sont positifs`, r`la suite $(|u_n|)$ converge`], bonne: 0,
       pourquoi: [r`Proposition 1.15 : on remplace chaque terme par sa valeur absolue, et la nouvelle série doit converger.`,
         r`Ce n'est pas la définition : $\sum 1{,}1^{\,n}$ a tous ses termes positifs et diverge.`,
@@ -1601,5 +1624,206 @@ export default {
       pourquoi: [r`$\dfrac{800}{0{,}15} \approx 5\,333$, contre $\dfrac{600}{0{,}10} = 6\,000$ en fidélisant : l'acquisition rapporte moins ici.`,
         r`$\dfrac{800}{0{,}15} \approx 5\,333$ et $\dfrac{600}{0{,}10} = 6\,000$ : les deux leviers ne donnent pas le même niveau.`,
         r`$\dfrac{600}{0{,}10} = 6\,000$, plus que $\dfrac{800}{0{,}15} \approx 5\,333$ : dans ce modèle, fidéliser rapporte plus qu'acquérir. (La formule vient de la solution constante : $c = 0{,}85\,c + 600$ donne $0{,}15\,c = 600$.)`] },
+    // Questions d'interprétation, complément (ajout du 4 décembre)
+    { id: 'ixs1', notion: 'bases', visuel: ixNuages(10, [0, 24], [[k => 0.5 * (k - 4) ** 2 + 3]], { axes: ['n (années)', 'coût (k€)'] }),
+      enonce: r`Le graphique montre le coût de maintenance $u_n$ (en k€) d'une machine l'année $n$, avec $u_n = 0{,}5(n - 4)^2 + 3$. Quelle description est exacte ?`,
+      choix: [r`la suite est minorée par 3, mais elle n'est ni majorée ni monotone`, r`la suite est bornée, puisqu'elle est minorée par 3`, r`la suite est monotone : décroissante jusqu'à $n = 4$, puis croissante`], bonne: 0,
+      pourquoi: [r`$(n - 4)^2 \ge 0$, donc $u_n \ge 3$ : minorée par 3 (valeur atteinte en $n = 4$). Elle descend puis remonte : pas monotone. Et $(n - 4)^2$ grandit sans limite : pas majorée.`,
+        r`Bornée veut dire minorée <b>et</b> majorée. Ici $u_n$ dépasse n'importe quel plafond quand $n$ grandit ($u_{20} = 131$, $u_{100} = 4\,611$) : elle n'est pas majorée.`,
+        r`Monotone veut dire qu'elle ne change <b>jamais</b> de sens. Descendre puis remonter, c'est justement ne pas être monotone.`] },
+    { id: 'ixs2', notion: 'bases', enonce: r`Le stock $u_n$ d'un entrepôt (en unités) vérifie chaque mois $u_{n+1} - u_n = 50 - 0{,}1\,u_n$ : on reçoit 50 unités et on écoule 10 % du stock. Comment évolue le stock ?`,
+      choix: [r`il augmente chaque mois, puisqu'on reçoit 50 unités`, r`il diminue chaque mois, puisqu'on écoule 10 % du stock`, r`il augmente tant qu'il est sous 500 unités et diminue au-dessus`], bonne: 2,
+      pourquoi: [r`Les 50 unités reçues ne suffisent pas toujours : avec 800 unités en stock, on en écoule 80, et $u_{n+1} - u_n = 50 - 80 = -30 < 0$.`,
+        r`Avec 200 unités, on n'en écoule que 20 pour 50 reçues : $u_{n+1} - u_n = 30 > 0$, le stock monte.`,
+        r`Le sens de variation se lit sur le signe de $u_{n+1} - u_n = 50 - 0{,}1\,u_n$ : positif si $u_n < 500$, négatif si $u_n > 500$. Il dépend du niveau du stock.`] },
+    { id: 'ixs3', notion: 'bases', enonce: r`Les ventes mensuelles $u_n$ d'un produit, toujours positives, vérifient $\dfrac{u_{n+1}}{u_n} = 0{,}97 + 0{,}01\,n$. Comment évoluent-elles ?`,
+      choix: [r`elles baissent chaque mois, car le coefficient de départ, 0,97, est inférieur à 1`, r`elles baissent les premiers mois, puis repartent à la hausse : la suite n'est pas monotone`, r`elles augmentent chaque mois, car le coefficient grandit de 0,01 par mois`], bonne: 1,
+      pourquoi: [r`Le coefficient change chaque mois : dès $n = 4$, il vaut $1{,}01 > 1$ et les ventes repartent à la hausse.`,
+        r`Les ventes étant positives, $u_{n+1} < u_n$ quand le quotient est inférieur à 1 : c'est le cas pour $n = 0, 1, 2$ (0,97 ; 0,98 ; 0,99). Pour $n = 3$, il vaut 1 (ventes stables), puis il dépasse 1 : les ventes remontent. Elles changent de sens.`,
+        r`Un coefficient qui augmente n'est pas un coefficient supérieur à 1 : tant qu'il reste sous 1 ($n = 0, 1, 2$), on multiplie par moins que 1 et les ventes baissent.`] },
+    { id: 'ixs4', notion: 'bases', enonce: r`Deux épargnants suivent la même règle $u_{n+1} = 1{,}04\,u_n + 500$ (placement à 4 % et 500 € versés par an). L'un part de 1 000 €, l'autre de 5 000 €. Que peut-on dire de leurs deux suites ?`,
+      choix: [r`elles sont identiques à partir du rang 1, puisque la règle est la même`, r`elles sont différentes, et leur écart, 4 000 € au départ, se réduit peu à peu`, r`elles sont différentes, et leur écart, 4 000 € au départ, grandit chaque année`], bonne: 2,
+      pourquoi: [r`Une relation de récurrence ne suffit pas à définir une suite : il faut aussi le premier terme. Ici $u_1 = 1\,540$ € pour l'un et $5\,700$ € pour l'autre.`,
+        r`Les 500 € versés sont les mêmes pour les deux : ils ne rapprochent pas les capitaux. L'écart $e_n$ vérifie $e_{n+1} = 1{,}04\,e_n$ : il est multiplié par 1,04 chaque année.`,
+        r`En soustrayant les deux relations, les 500 € disparaissent : l'écart vérifie $e_{n+1} = 1{,}04\,e_n$. Suite géométrique de raison 1,04 : l'écart grandit (4 160 € après un an).`] },
+    { id: 'ixs5', notion: 'bases', visuel: ixNuages(11, [60, 140], [[k => 100 + 10 * Math.floor(k / 3)]], { axes: ['n (années)', 'prix (€)'] }),
+      enonce: r`Le graphique montre le prix $u_n$ (en €) d'un abonnement l'année $n$ : il est revu à la hausse tous les trois ans. Quelle affirmation est exacte ?`,
+      choix: [r`la suite n'est pas croissante, puisque le prix stagne certaines années`, r`la suite est croissante, mais pas strictement croissante`, r`la suite est strictement croissante, puisque le prix finit toujours par monter`], bonne: 1,
+      pourquoi: [r`Croissante veut dire $u_n \le u_{n+1}$ : l'égalité est permise. Un prix qui stagne puis monte, sans jamais baisser, est croissant.`,
+        r`Le prix ne baisse jamais ($u_n \le u_{n+1}$) : la suite est croissante. Mais certaines années $u_{n+1} = u_n$ : elle n'est pas <b>strictement</b> croissante, ce qui exigerait $u_n < u_{n+1}$ pour tout $n$.`,
+        r`Strictement croissante exige une hausse à <b>chaque</b> rang ($u_n < u_{n+1}$). De $u_0$ à $u_1$, le prix ne bouge pas : une hausse qui finit par venir ne suffit pas.`] },
+    { id: 'ixs6', notion: 'arith', enonce: r`Une machine achetée 12 000 € est amortie <b>linéairement</b> sur 8 ans : sa valeur comptable baisse du même montant chaque année et vaut 0 € au bout de 8 ans. La suite $(v_n)$ de ses valeurs est :`,
+      choix: [r`arithmétique de raison $-1\,500$`, r`géométrique de raison $\dfrac{7}{8}$`, r`arithmétique de raison $-\dfrac{1}{8}$`], bonne: 0,
+      pourquoi: [r`Même montant retiré chaque année : suite arithmétique. Pour passer de 12 000 € à 0 € en 8 étapes, on retire $\dfrac{12\,000}{8} = 1\,500$ € par an : $v_n = 12\,000 - 1\,500n$.`,
+        r`Une raison $\dfrac{7}{8}$ ferait perdre $\dfrac{1}{8}$ de la valeur <b>restante</b> chaque année : les montants retirés diminueraient et la valeur n'atteindrait jamais 0.`,
+        r`La raison d'une suite arithmétique est un <b>montant</b> qu'on ajoute, ici en euros. $\dfrac{1}{8}$ est la fraction de la valeur d'achat perdue chaque année : en euros, la raison vaut $-1\,500$.`] },
+    { id: 'ixs7', notion: 'arith', visuel: ixNuages(10, [0, 1200], [[k => 600 + 50 * k]], { axes: ['n (années)', 'loyer (€)'] }),
+      enonce: r`Le graphique montre un loyer $u_n$ (en €) qui augmente de 50 € chaque année. Que devient son augmentation <b>en pourcentage</b> d'une année à l'autre ?`,
+      choix: [r`elle reste constante, puisque les points sont alignés`, r`elle augmente, puisque le loyer est de plus en plus élevé`, r`elle diminue d'année en année`], bonne: 2,
+      pourquoi: [r`Des points alignés signifient un écart constant <b>en euros</b>. En pourcentage, 50 € pèsent de moins en moins sur un loyer qui grandit.`,
+        r`C'est l'inverse : la même hausse de 50 €, rapportée à un loyer plus grand, donne un pourcentage plus petit.`,
+        r`$\dfrac{50}{600} \approx 8{,}3\,\%$ la 1re année, mais $\dfrac{50}{1\,050} \approx 4{,}8\,\%$ la 10e : une hausse fixe en euros pèse de moins en moins. Une suite arithmétique croissante a un taux de croissance qui baisse.`] },
+    { id: 'ixs8', notion: 'arith', enonce: r`Laquelle de ces situations est modélisée par une suite <b>arithmétique</b> ?`,
+      choix: [r`un capital placé à 3 % par an à intérêts composés, sans versement`, r`un capital placé à 3 % par an à intérêts simples (calculés sur le capital initial), auquel on ajoute 100 € chaque année`, r`un nombre d'abonnés dont 3 % résilient chaque mois, avec 100 nouveaux abonnés par mois`], bonne: 1,
+      pourquoi: [r`Intérêts composés : on multiplie par 1,03 chaque année. C'est une suite géométrique.`,
+        r`Intérêts simples : on ajoute chaque année 3 % du capital <b>initial</b>, un montant fixe. Avec les 100 € versés, on ajoute toujours la même somme : suite arithmétique.`,
+        r`$u_{n+1} = 0{,}97\,u_n + 100$ : on multiplie <b>puis</b> on ajoute. Ni arithmétique ni géométrique : c'est une suite récurrente linéaire d'ordre 1.`] },
+    { id: 'ixs9', notion: 'geo', enonce: r`Placé à 7 % par an à intérêts composés, un capital double en environ 10 ans. En combien de temps est-il multiplié par 4 ?`,
+      choix: [r`environ 20 ans`, r`environ 30 ans`, r`environ 40 ans`], bonne: 0,
+      pourquoi: [r`Quadrupler, c'est doubler deux fois. Sur 10 ans, on multiplie toujours par $1{,}07^{10} \approx 1{,}97$, quel que soit le capital : 10 ans pour doubler, 10 de plus pour doubler encore ($1{,}07^{20} \approx 3{,}87$).`,
+        r`Ce raisonnement ajoute un capital initial tous les 10 ans (×2, puis ×3, puis ×4) : c'est un raisonnement d'intérêts simples. En composé, la deuxième période de 10 ans fait passer de 2 à 4 fois le capital.`,
+        r`Multiplier par 4 ne demande pas 4 fois plus de temps : chaque période de 10 ans <b>multiplie</b> le capital par 2, donc deux périodes donnent $2 \times 2 = 4$.`] },
+    { id: 'ixs10', notion: 'geo', visuel: { type: 'courbe', x: [-0.5, 25.5], y: [0, 4600], axes: ['n (années)', 'capital (€)'],
+        nuages: [{ pts: ivPts(k => 1000 * 1.06 ** k, 25), nom: 'A : points pleins' }, { pts: ivPts(k => 1500 * 1.03 ** k, 25), nom: 'B : points creux' }] },
+      enonce: r`Le graphique montre deux placements à intérêts composés : A, 1 000 € à 6 %, et B, 1 500 € à 3 %. A dépasse B vers la 14e année. Que se passe-t-il ensuite ?`,
+      choix: [r`B repasse devant plus tard, puisqu'il a démarré avec plus de capital`, r`l'écart entre A et B grandit sans cesse, en faveur de A`, r`l'écart se stabilise, puisque les deux placements augmentent`], bonne: 1,
+      pourquoi: [r`Une fois devant, A garde l'avantage : chaque année, il est multiplié par 1,06 et B seulement par 1,03. À long terme, c'est la raison qui décide, pas le capital de départ.`,
+        r`Le rapport $\dfrac{A_n}{B_n}$ est multiplié chaque année par $\dfrac{1{,}06}{1{,}03} \approx 1{,}029 > 1$ : il grandit sans limite, et l'écart en euros aussi.`,
+        r`Deux suites qui augmentent peuvent s'éloigner : A est multiplié par 1,06, B par 1,03. Sur le graphique, la distance entre les deux nuages s'agrandit après le croisement.`] },
+    { id: 'ixs11', notion: 'geo', enonce: r`Pour un placement d'un an, une banque propose 6 % par an ; une autre propose 0,5 % par mois, à intérêts composés chaque mois. Laquelle rapporte le plus ?`,
+      choix: [r`les deux rapportent autant, puisque $12 \times 0{,}5\,\% = 6\,\%$`, r`6 % par an, car le taux annuel porte d'emblée sur tout le capital`, r`0,5 % par mois`], bonne: 2,
+      pourquoi: [r`Additionner les taux mensuels revient à raisonner en intérêts simples. En composé, on multiplie : $1{,}005^{12} \approx 1{,}0617$, soit 6,17 % sur l'année.`,
+        r`Les deux placements partent du même capital. La différence vient des intérêts mensuels, qui s'ajoutent au capital et rapportent à leur tour : $1{,}005^{12} \approx 1{,}0617 > 1{,}06$.`,
+        r`Chaque mois, les intérêts s'ajoutent au capital et rapportent eux-mêmes des intérêts : $1{,}005^{12} \approx 1{,}0617$, soit 6,17 % sur l'année, plus que 6 %.`] },
+    { id: 'ixs12', notion: 'geo', enonce: r`La population d'une région baisse de 1 % par an. Un élu affirme : « Dans 100 ans, il n'y aura plus personne. » Qu'en penser ?`,
+      choix: [r`il a raison : $100 \times 1\,\% = 100\,\%$`, r`il a tort : la population ne s'annule jamais, il en resterait environ 37 % dans 100 ans`, r`il a tort : la baisse ralentit, donc la population se stabilise à un niveau positif`], bonne: 1,
+      pourquoi: [r`Les baisses de 1 % ne s'additionnent pas : chacune porte sur une population déjà réduite. On multiplie par 0,99 chaque année : $0{,}99^{100} \approx 0{,}366$.`,
+        r`Suite géométrique de raison 0,99 : $u_{100} = 0{,}99^{100}\,u_0 \approx 0{,}37\,u_0$. Un produit de nombres strictement positifs n'est jamais nul.`,
+        r`La baisse ralentit en nombre d'habitants, mais elle ne s'arrête pas : $0 < 0{,}99 < 1$, donc la population tend vers 0. Elle ne se stabilise pas à un niveau positif.`] },
+    { id: 'ixs13', notion: 'convergence', enonce: r`Sur un marché agricole, l'écart $e_n$ entre le prix de l'année $n$ et le prix d'équilibre vérifie $e_{n+1} = -0{,}6\,e_n$ : les producteurs sur-réagissent. Que se passe-t-il à long terme ?`,
+      choix: [r`le prix oscille autour du prix d'équilibre en s'en rapprochant`, r`le prix s'éloigne de l'équilibre, puisque la raison est négative`, r`le prix oscille sans fin autour de l'équilibre, comme $(-1)^n$`], bonne: 0,
+      pourquoi: [r`Suite géométrique de raison $-0{,}6$ : le signe change chaque année (prix tour à tour au-dessus et au-dessous de l'équilibre), et $|-0{,}6| < 1$, donc $e_n \to 0$. Le prix converge vers l'équilibre.`,
+        r`Le signe de la raison fait alterner le signe de l'écart, mais c'est $|q|$ qui décide : $|-0{,}6| = 0{,}6 < 1$, l'écart rétrécit de 40 % chaque année.`,
+        r`$(-1)^n$ a pour raison $-1$ : ses oscillations gardent la même taille. Ici, chaque écart vaut 60 % du précédent en valeur absolue : les oscillations s'écrasent.`] },
+    { id: 'ixs14', notion: 'convergence', visuel: ixNuages(12, [-20, 20], [[k => 2 * (-1.2) ** k]], { axes: ['n (années)', 'écart (€)'] }),
+      enonce: r`Le graphique montre l'écart $e_n = 2 \times (-1{,}2)^n$ entre le prix et le prix d'équilibre sur un autre marché. Que conclure ?`,
+      choix: [r`l'écart tend vers $+\infty$, puisque les points s'éloignent de l'axe`, r`les écarts se compensent : en moyenne, l'écart tend vers 0`, r`l'écart diverge sans avoir de limite, ni finie ni infinie`], bonne: 2,
+      pourquoi: [r`Les points s'éloignent de l'axe, mais un coup vers le haut, un coup vers le bas : les termes de rang impair sont de plus en plus négatifs. La suite ne tend pas vers $+\infty$.`,
+        r`Les écarts positifs et négatifs ne se compensent pas : ils grandissent en valeur absolue ($|e_n| = 2 \times 1{,}2^{\,n} \to +\infty$). Rien ne tend vers 0.`,
+        r`Raison $q = -1{,}2 \le -1$ : la suite géométrique diverge sans limite. Les oscillations s'amplifient : le marché est instable.`] },
+    { id: 'ixs15', notion: 'convergence', enonce: r`Les ventes mensuelles d'un produit saisonnier battent un nouveau record chaque mois de décembre, si bien qu'elles finissent par dépasser tout seuil fixé à l'avance ; mais chaque mois de janvier, elles retombent à environ 100 unités. Que peut-on affirmer ?`,
+      choix: [r`rien, puisque la suite des ventes n'est pas monotone`, r`les ventes ne convergent pas`, r`les ventes tendent forcément vers $+\infty$`], bonne: 1,
+      pourquoi: [r`Pas besoin de monotonie : la proposition 1.1 dit que toute suite convergente est bornée. Une suite qui dépasse tout seuil n'est pas majorée, donc elle ne converge pas.`,
+        r`Dépasser tout seuil, c'est ne pas être majorée. Or toute suite convergente est bornée (proposition 1.1) : ces ventes ne peuvent pas converger.`,
+        r`Tendre vers $+\infty$ exige qu'à partir d'un rang, <b>tous</b> les termes restent au-dessus du seuil. Ici, chaque janvier, les ventes retombent à 100 unités : elles ne tendent pas vers $+\infty$, elles divergent sans limite.`] },
+    { id: 'ixs16', notion: 'convergence', visuel: ixNuages(16, [0, 11], [[k => 7 + 2.5 * (-0.75) ** k]], { axes: ['n (trimestres)', 'taux (%)'] }),
+      enonce: r`Le graphique montre un taux de chômage $u_n$ (en %) trimestre après trimestre, avec $\lim u_n = 7$. Que garantit cette limite ?`,
+      choix: [r`le taux finira par valoir exactement 7 % un trimestre`, r`à partir d'un certain rang, le taux ne dépassera plus 7 %`, r`à partir d'un certain rang, le taux reste aussi près de 7 % qu'on le souhaite`], bonne: 2,
+      pourquoi: [r`Une limite peut n'être jamais atteinte : ici, aucun point n'est exactement à la hauteur 7, les termes passent tour à tour au-dessus et en dessous.`,
+        r`Une suite peut s'approcher de sa limite par au-dessus <b>et</b> par en dessous : sur le graphique, les points repassent au-dessus de 7 un trimestre sur deux.`,
+        r`C'est la définition : pour n'importe quelle marge (0,1 point, 0,01 point…), le taux finit par rester dans cette marge autour de 7 %. Il peut osciller autour sans jamais valoir 7.`] },
+    { id: 'ixs17', notion: 'theoremes', enonce: r`Le chiffre d'affaires $R_n$ et le coût total $C_n$ d'une entreprise tendent tous les deux vers $+\infty$. Que peut-on dire du bénéfice $R_n - C_n$ à long terme ?`,
+      choix: [r`il tend vers 0, puisque les deux infinis se compensent`, r`il tend vers $+\infty$, puisque le chiffre d'affaires tend vers $+\infty$`, r`on ne peut pas conclure sans connaître $R_n$ et $C_n$ plus précisément`], bonne: 2,
+      pourquoi: [r`$+\infty - (+\infty)$ ne fait pas 0 : c'est une forme indéterminée. Selon le cas, la différence peut tendre vers $+\infty$, vers $-\infty$ ou vers un nombre.`,
+        r`Le coût tend aussi vers $+\infty$, et il peut croître plus vite : avec $R_n = n$ et $C_n = n^2$, le bénéfice $n - n^2$ tend vers $-\infty$.`,
+        r`C'est la forme indéterminée $+\infty - (+\infty)$ : il faut transformer l'expression (factoriser) pour savoir qui l'emporte.`] },
+    { id: 'ixs18', notion: 'theoremes', enonce: r`Le chiffre d'affaires est $R_n = 50n$ et le coût $C_n = 0{,}1n^2 + 1\,000$ (en €) pour $n$ unités. Que devient le bénéfice $R_n - C_n$ quand $n$ devient très grand ?`,
+      choix: [r`il tend vers $-\infty$ : le coût, en $n^2$, finit par l'emporter`, r`il tend vers $+\infty$, car 50 est bien plus grand que 0,1`, r`il se stabilise, car recette et coût augmentent tous les deux`], bonne: 0,
+      pourquoi: [r`On factorise par le terme dominant : $R_n - C_n = n^2\left(\dfrac{50}{n} - 0{,}1 - \dfrac{1\,000}{n^2}\right)$. La parenthèse tend vers $-0{,}1$ et $n^2 \to +\infty$ : le bénéfice tend vers $-\infty$.`,
+        r`Comparer les coefficients ne suffit pas quand les puissances diffèrent : $0{,}1n^2$ dépasse $50n$ dès que $n > 500$. Le degré compte plus que le coefficient.`,
+        r`Augmenter tous les deux ne veut pas dire se compenser : le coût croît comme $n^2$, la recette comme $n$. L'écart se creuse au profit du coût.`] },
+    { id: 'ixs19', notion: 'theoremes', enonce: r`Un indicateur d'erreur $u_n$ doit tendre vers 0. Laquelle de ces informations suffit pour l'affirmer ?`,
+      choix: [r`$u_n \le \dfrac{2}{n+1}$ pour tout $n$`, r`$0 \le u_n \le \dfrac{2}{n+1}$ pour tout $n$`, r`$0 \le u_n \le 2$ pour tout $n$`], bonne: 1,
+      pourquoi: [r`Il manque un plancher : $u_n = -n$ vérifie $u_n \le \dfrac{2}{n+1}$ et tend vers $-\infty$. Il faut être coincé des deux côtés.`,
+        r`$u_n$ est coincée entre 0 et $\dfrac{2}{n+1}$, qui tendent tous les deux vers 0 : d'après la proposition 1.6 (suite encadrée, un cas du théorème des gendarmes), $u_n \to 0$.`,
+        r`Être entre 0 et 2 rend la suite bornée, pas convergente : $u_n = 1 + (-1)^n$ reste entre 0 et 2 sans converger.`] },
+    { id: 'ixs20', notion: 'theoremes', enonce: r`On veut démontrer que le chiffre d'affaires mensuel $u_n$ d'une start-up tend vers $+\infty$. Laquelle de ces informations le permet ?`,
+      choix: [r`$(u_n)$ est strictement croissante`, r`$u_n \le 1\,000 + 50n$ pour tout $n$`, r`$u_n \ge 1\,000 + 50n$ pour tout $n$`], bonne: 2,
+      pourquoi: [r`Une suite strictement croissante peut converger : $1 - \dfrac{1}{n+1}$ monte sans cesse mais reste sous 1.`,
+        r`Être <b>sous</b> une suite qui tend vers $+\infty$ ne force rien : la suite constante égale à 0 vérifie cette inégalité.`,
+        r`Proposition 1.8 : $u_n$ reste au-dessus de $1\,000 + 50n$, qui tend vers $+\infty$. Elle est entraînée vers $+\infty$, même si elle fluctue.`] },
+    { id: 'ixs21', notion: 'theoremes', visuel: { type: 'courbe', x: [-0.5, 12.5], y: [50, 125], axes: ['tour de négociation', 'prix (k€)'],
+        nuages: [{ pts: ivPts(k => 85 - 25 * 0.7 ** k, 12), nom: 'offre uₙ : points pleins' }, { pts: ivPts(k => 85 + 35 * 0.6 ** k, 12), nom: 'prix demandé vₙ : points creux' }] },
+      enonce: r`Dans une négociation, l'acheteur relève son offre $u_n$ à chaque tour, le vendeur baisse son prix $v_n$, on a toujours $u_n \le v_n$, et l'écart $v_n - u_n$ tend vers 0. Que peut-on conclure ?`,
+      choix: [r`les deux suites convergent vers un même prix, compris entre toutes les offres et tous les prix demandés`, r`le prix final est la moyenne de la première offre et du premier prix demandé`, r`rien de sûr : deux suites monotones ne convergent pas forcément`], bonne: 0,
+      pourquoi: [r`$(u_n)$ croissante, $(v_n)$ décroissante, $u_n \le v_n$ et $v_n - u_n \to 0$ : elles sont adjacentes. Elles ont la même limite $l$, avec $u_n \le l \le v_n$ à chaque tour.`,
+        r`Rien n'impose la moyenne : ici, 60 et 120 donnent 90, mais les deux suites se rejoignent vers 85. Le point de rencontre dépend du rythme des concessions.`,
+        r`Prises séparément, peut-être. Mais ici $(u_n)$ est majorée par $v_0$, $(v_n)$ minorée par $u_0$, et l'écart tend vers 0 : ce sont des suites adjacentes, qui convergent vers la même limite.`] },
+    { id: 'ixs22', notion: 'theoremes', visuel: ixNuages(12, [0, 110], [[k => 20 + 80 * 0.7 ** k]], { axes: ['n (années)', 'prix (€)'] }),
+      enonce: r`Le prix $p_n$ d'un composant électronique baisse strictement chaque année (graphique). Que peut-on en déduire avec certitude ?`,
+      choix: [r`il tend vers 0, puisqu'il baisse chaque année`, r`il converge, mais pas forcément vers 0`, r`rien : il faudrait connaître la vitesse de la baisse`], bonne: 1,
+      pourquoi: [r`Baisser chaque année n'oblige pas à tendre vers 0 : sur le graphique, la baisse ralentit et les points se tassent vers 20 €.`,
+        r`Un prix n'est jamais négatif : la suite est décroissante et minorée par 0, donc elle converge (suites monotones bornées). Mais la limite peut être n'importe quel nombre positif ou nul : ici, environ 20 €.`,
+        r`Le théorème des suites monotones bornées suffit : décroissante et minorée (un prix n'est jamais négatif) implique convergente, quelle que soit la vitesse.`] },
+    { id: 'ixs23', notion: 'sommes', enonce: r`Plan A : 20 mensualités de 100 €, 105 €, 110 €… jusqu'à 195 €. Plan B : 20 mensualités fixes de 147,50 €. Sans tout additionner, que peut-on dire du total payé ?`,
+      choix: [r`A coûte moins cher, car ses premières mensualités sont plus faibles`, r`A coûte plus cher, car ses dernières mensualités dépassent 147,50 €`, r`les deux plans coûtent exactement autant`], bonne: 2,
+      pourquoi: [r`Les petites mensualités du début sont compensées exactement par les grosses de la fin : 100 et 195, 105 et 190… chaque paire fait 295 €, soit 147,50 € en moyenne.`,
+        r`Les mensualités au-dessus de 147,50 € compensent exactement celles du dessous : la moyenne d'une suite arithmétique est la moyenne du premier et du dernier terme, $\dfrac{100 + 195}{2} = 147{,}50$ €.`,
+        r`Somme d'une suite arithmétique = nombre de termes × (premier + dernier) ÷ 2 $= 20 \times 147{,}50$ : exactement le total du plan B, 2 950 €.`] },
+    { id: 'ixs24', notion: 'sommes', enonce: r`Le chiffre d'affaires d'une entreprise augmente de 10 % par an : $u_n = 50\,000 \times 1{,}1^{\,n}$. Pour le cumul des années 0 à 8, un stagiaire calcule $9 \times u_8$. Que penser de son résultat ?`,
+      choix: [r`il surestime le cumul, car $u_8$ est le plus gros chiffre d'affaires de la période`, r`il est exact, puisque la croissance est régulière`, r`il sous-estime le cumul, car il ne tient pas compte de la croissance`], bonne: 0,
+      pourquoi: [r`Il fait comme si chaque année avait rapporté autant que la dernière, la meilleure. $9 \times u_8 \approx 964\,600$ €, contre environ 679 000 € pour le vrai cumul $50\,000 \times \dfrac{1{,}1^{9} - 1}{0{,}1}$.`,
+        r`Une croissance régulière en pourcentage ne donne pas des chiffres d'affaires égaux : ils vont de 50 000 € à environ 107 000 €. Il faut additionner 9 termes différents.`,
+        r`Le cumul porte sur les années 0 à 8, rien après. Et prendre $u_8$ pour toutes les années gonfle le total, puisque toutes les autres années ont rapporté moins.`] },
+    { id: 'ixs25', notion: 'sommes', visuel: ixNuages(10, [0, 520], [[k => 100 * sommeGeo(0.8, k)]], { axes: ['n (années)', 'CA cumulé (k€)'] }),
+      enonce: r`Le graphique montre le chiffre d'affaires <b>cumulé</b> $S_n = u_0 + \cdots + u_n$ d'un produit en fin de vie (en k€). Que peut-on dire du chiffre d'affaires annuel $u_n$ ?`,
+      choix: [r`il augmente, puisque le cumul augmente`, r`il diminue d'année en année, tout en restant positif`, r`il devient négatif, puisque le cumul ralentit`], bonne: 1,
+      pourquoi: [r`Le cumul augmente dès que $u_n > 0$, même si $u_n$ baisse. C'est la <b>hauteur des marches</b> $S_n - S_{n-1} = u_n$ qui renseigne sur $u_n$ : elles rapetissent.`,
+        r`Chaque marche $S_n - S_{n-1}$ est le CA de l'année $n$ : les marches sont positives (le cumul monte) mais de plus en plus petites. Le CA annuel baisse.`,
+        r`Un CA négatif ferait <b>descendre</b> le cumul. Ici il monte toujours, mais de moins en moins : le CA reste positif et diminue.`] },
+    { id: 'ixs26', notion: 'sommes', enonce: r`On verse 1 000 € à la fin de chaque année, pendant 10 ans, sur un placement à 5 %. Le capital final s'écrit $1\,000 + 1\,000 \times 1{,}05 + \cdots + 1\,000 \times 1{,}05^{9}$. Que représente le terme $1\,000 \times 1{,}05^{9}$ ?`,
+      choix: [r`le dernier versement, celui de la 10e année`, r`le capital accumulé au bout de 9 ans`, r`le premier versement, qui a rapporté des intérêts pendant 9 ans`], bonne: 2,
+      pourquoi: [r`Le versement de la 10e année est fait à la toute fin : il n'a pas le temps de rapporter. Il compte pour 1 000 €, le premier terme de la somme.`,
+        r`Le capital accumulé est une <b>somme</b> de plusieurs versements. $1\,000 \times 1{,}05^{9}$ n'est qu'un terme : la valeur finale d'un seul versement.`,
+        r`Le versement de la fin de la 1re année reste placé 9 ans : il est multiplié 9 fois par 1,05. Chaque terme de la somme est la valeur finale d'un versement.`] },
+    { id: 'ixs27', notion: 'sommes', visuel: ixNuages(9, [0, 2100], [[k => 1000 + 100 * k]], { axes: ['n (années)', 'prime (€)'] }),
+      enonce: r`Une prime annuelle augmente de 100 € chaque année pendant 10 ans (graphique). Comparée à la moitié du total des 10 primes, la somme des 5 premières primes est :`,
+      choix: [r`égale, puisque 5 années sur 10 se sont écoulées`, r`plus petite`, r`impossible à situer sans connaître le montant de la première prime`], bonne: 1,
+      pourquoi: [r`Ce serait vrai si toutes les primes étaient égales. Ici chaque prime de la 2e moitié dépasse de 500 € celle qui lui correspond dans la 1re ($u_5 = u_0 + 500$, $u_6 = u_1 + 500$…).`,
+        r`Les 5 dernières primes valent chacune 500 € de plus que les 5 premières ($u_{k+5} = u_k + 500$) : la 2e moitié pèse plus. Les 5 premières années représentent donc moins de la moitié du total.`,
+        r`Le montant de départ change la part exacte, mais pas le sens de la comparaison : quel que soit $u_0 > 0$, la 2e moitié dépasse la 1re de $5 \times 500 = 2\,500$ €.`] },
+    { id: 'ixs28', notion: 'sommes', enonce: r`Anaïs rembourse son crédit en 21 mensualités : 20 €, 22 €, 24 €… jusqu'à 60 €, soit 840 € au total. Que représente le nombre $\dfrac{840}{21} = 40$ € ?`,
+      choix: [r`la mensualité moyenne, qui est aussi celle du 11e mois, au milieu du crédit`, r`la mensualité moyenne ; aucun mois ne tombe exactement sur 40 €`, r`la mensualité moyenne, qui est aussi celle du 10e mois`], bonne: 0,
+      pourquoi: [r`Total = nombre de termes × moyenne du premier et du dernier : $\dfrac{20 + 60}{2} = 40$. Avec 21 mensualités, celle du milieu est la 11e (10 avant, 10 après) : $u_{11} = 18 + 2 \times 11 = 40$ €.`,
+        r`Pour une suite arithmétique, la moyenne tombe pile sur le terme du milieu : $u_{11} = 18 + 2 \times 11 = 40$ €.`,
+        r`Le 10e mois vaut $u_{10} = 38$ €. Le milieu de 21 mensualités est la 11e : 10 avant elle, 10 après.`] },
+    { id: 'ixs29', notion: 'series', enonce: r`Pour la série des revenus $u_n > 0$ d'un projet, on trouve $\lim \dfrac{u_{n+1}}{u_n} = 1$. Un analyste conclut : « le total des revenus sera infini ». Qu'en penser ?`,
+      choix: [r`il a raison : $l = 1$ n'est pas strictement inférieur à 1, donc la série diverge`, r`il conclut trop vite : avec $l = 1$, la règle de D'Alembert ne permet pas de trancher`, r`il a tort : avec $l = 1$, la série converge et sa somme vaut 1`], bonne: 1,
+      pourquoi: [r`La règle ne conclut à la divergence que pour $l > 1$. Le cas $l = 1$ est laissé ouvert.`,
+        r`$l = 1$ : test non concluant. Selon la série, le total peut être fini ou infini ; il faut une autre méthode (par exemple $\dfrac{1}{n}$ donne $l = 1$, et sa série diverge, mais ce n'est pas une règle générale).`,
+        r`$l$ n'est pas la somme de la série : c'est la limite d'un quotient de deux termes. Et $l = 1$ ne permet de conclure ni à la convergence ni à la divergence.`] },
+    { id: 'ixs30', notion: 'series', enonce: r`Une rente verse 100 € par an, sans fin. Comme 1 € reçu dans $n$ ans ne vaut que $0{,}95^{\,n}$ € aujourd'hui, la valeur actuelle de la rente est $\displaystyle\sum_{n=0}^{+\infty} 100 \times 0{,}95^{\,n}$. Pourquoi cette valeur est-elle finie ?`,
+      choix: [r`parce que la rente finit en pratique par s'arrêter`, r`parce que les versements, ramenés à aujourd'hui, tendent vers 0`, r`parce que c'est une série géométrique de raison $0{,}95$, avec $|0{,}95| < 1$`], bonne: 2,
+      pourquoi: [r`La rente est perpétuelle : on additionne bien une infinité de termes. C'est leur décroissance géométrique qui rend le total fini.`,
+        r`Tendre vers 0 est nécessaire mais pas suffisant : $\dfrac{1}{n}$ tend vers 0 et sa série diverge. Ce qui garantit la convergence ici, c'est la raison $0{,}95 < 1$.`,
+        r`Série géométrique de raison $|q| < 1$ : elle converge, et vaut $\dfrac{100}{1 - 0{,}95} = 2\,000$ €. Une infinité de versements a une valeur actuelle finie.`] },
+    { id: 'ixs31', notion: 'series', enonce: r`Un fonds alterne gains et pertes : $+100$, $-50$, $+25$, $-12{,}5$… (en €), soit $u_n = 100 \times (-0{,}5)^n$. Le total cumulé converge-t-il ?`,
+      choix: [r`oui : la série des valeurs absolues, $\sum 100 \times 0{,}5^{\,n}$, converge, donc la série converge`, r`non : une série dont les termes changent de signe ne converge pas`, r`on ne peut pas savoir : la règle de D'Alembert ne s'applique qu'aux termes positifs`], bonne: 0,
+      pourquoi: [r`$|u_n| = 100 \times 0{,}5^{\,n}$ : série géométrique convergente. La série est absolument convergente, donc convergente (vers $\dfrac{100}{1{,}5} \approx 66{,}67$ €).`,
+        r`Changer de signe n'empêche pas de converger : ici gains et pertes rétrécissent de moitié à chaque fois, et le cumul se stabilise.`,
+        r`C'est vrai pour D'Alembert, mais on a un autre outil : la convergence absolue. $\sum |u_n|$ converge, donc $\sum u_n$ aussi. (C'est d'ailleurs une série géométrique de raison $-0{,}5$.)`] },
+    { id: 'ixs32', notion: 'series', visuel: ixNuages(12, [0, 1.1], [[k => sommeGeo(-0.6, k)]]),
+      enonce: r`Le graphique montre les sommes partielles $S_n$ d'une série dont les termes changent de signe. Que suggère-t-il ?`,
+      choix: [r`la série diverge, puisque $(S_n)$ n'est pas monotone`, r`la série converge vers 0, puisque les termes $u_n$ tendent vers 0`, r`la série semble converger : les $S_n$ oscillent en se resserrant autour d'une valeur`], bonne: 2,
+      pourquoi: [r`Une suite peut converger sans être monotone : les $S_n$ sautent au-dessus puis au-dessous d'une même hauteur, avec des sauts de plus en plus petits.`,
+        r`Ce sont les <b>termes</b> $u_n$ (les sauts) qui tendent vers 0. La somme, elle, se stabilise vers la hauteur où les points se resserrent, environ 0,6, pas 0.`,
+        r`Les sauts $u_n = S_n - S_{n-1}$ rétrécissent et les $S_n$ se resserrent autour d'une valeur (ici $\dfrac{1}{1{,}6} = 0{,}625$) : la série converge.`] },
+    { id: 'ixs33', notion: 'series', enonce: r`Un brevet rapporte 10 000 € la première année, puis chaque année une fraction $q$ du revenu précédent, sans fin. Si les revenus déclinent moins vite ($q$ passe de 0,9 à 0,95), que devient le total de tous les revenus ?`,
+      choix: [r`il double, de 100 000 € à 200 000 €`, r`il augmente d'environ 5 %, comme $q$`, r`il ne change pas, puisque les revenus tendent toujours vers 0`], bonne: 0,
+      pourquoi: [r`$S = \dfrac{10\,000}{1 - q}$ : $\dfrac{10\,000}{0{,}1} = 100\,000$ € devient $\dfrac{10\,000}{0{,}05} = 200\,000$ €. Diviser $1 - q$ par 2 double la somme.`,
+        r`La somme dépend de $1 - q$, pas de $q$ directement : passer de 0,1 à 0,05 divise le dénominateur par 2. Près de 1, un petit changement de $q$ a un gros effet.`,
+        r`Les revenus tendent vers 0 dans les deux cas, mais plus lentement avec 0,95 : chaque année rapporte plus, et la somme $\dfrac{10\,000}{1 - q}$ passe de 100 000 € à 200 000 €.`] },
+    { id: 'ixs34', notion: 'series', enonce: r`Un projet rapporte 1 000 € la première année, puis 50 € de moins chaque année (950 €, 900 €…), et le modèle est prolongé sans fin. Que dit-il du cumul des revenus à très long terme ?`,
+      choix: [r`il converge, puisque les revenus diminuent`, r`il tend vers $-\infty$ : les revenus deviennent des pertes qui finissent par tout effacer`, r`il tend vers $+\infty$, puisqu'on additionne une infinité de revenus`], bonne: 1,
+      pourquoi: [r`Diminuer ne suffit pas : il faudrait au moins que les termes tendent vers 0. Ici $u_n = 1\,000 - 50n$ tend vers $-\infty$, et une série arithmétique diverge toujours.`,
+        r`Série arithmétique de raison $-50$ : à partir de la 22e année, les « revenus » sont négatifs, et de plus en plus. Le cumul atteint un maximum, puis tend vers $-\infty$. Le modèle n'a de sens que sur une durée limitée.`,
+        r`Les termes ne restent pas positifs : $1\,000 - 50n$ devient négatif dès $n = 21$. Les pertes s'accumulent et le cumul tend vers $-\infty$.`] },
+    { id: 'ixs35', notion: 'recurrentes', visuel: { type: 'courbe', x: [-0.5, 30.5], y: [0, 160000], axes: ['n (années)', 'capital (€)'],
+        nuages: [{ pts: ivPts(k => 80000 - 10000 * 1.05 ** k, 30), nom: 'départ 70 000 € : points pleins' }, { pts: ivPts(() => 80000, 30), nom: 'départs 80 000 € et 90 000 € : points creux' }, { pts: ivPts(k => 80000 + 10000 * 1.05 ** k, 30) }] },
+      enonce: r`Un capital placé à 5 % finance un retrait de 4 000 € par an : $x_{n+1} = 1{,}05\,x_n - 4\,000$, de solution constante 80 000 €. Le graphique montre l'évolution de trois capitaux de départ : 70 000 €, 80 000 € et 90 000 €. Qu'en conclure ?`,
+      choix: [r`80 000 € est un seuil : en dessous, le capital fond ; au-dessus, il croît sans limite`, r`tous les capitaux finissent par se rapprocher de 80 000 €, la solution constante`, r`le capital de départ ne change que le rythme : tous finissent par s'épuiser`], bonne: 0,
+      pourquoi: [r`$x_n = 80\,000 + (x_0 - 80\,000) \times 1{,}05^{\,n}$. Au-dessus de 80 000 €, les intérêts dépassent le retrait et l'écart grandit ; en dessous, c'est l'inverse (épuisement vers la 43e année en partant de 70 000 €).`,
+        r`Cela n'arrive que si $|a| < 1$, comme pour NutriBox. Ici $a = 1{,}05 > 1$ : l'écart à 80 000 € est multiplié par 1,05 chaque année, il grandit.`,
+        r`Avec 80 000 €, les intérêts (4 000 €) paient exactement le retrait : le capital ne bouge pas. Et au-dessus, il augmente.`] },
+    { id: 'ixs36', notion: 'recurrentes', enonce: r`NutriBox : $u_{n+1} = 0{,}85\,u_n + 600$, d'équilibre 4 000. On pose $v_n = u_n - 4\,000$, qui vérifie $v_{n+1} = 0{,}85\,v_n$. Que représente $v_n$, et que dit sa raison ?`,
+      choix: [r`l'écart à l'équilibre, qui se réduit de 15 % chaque mois`, r`le nombre d'abonnés perdus au mois $n$, qui baisse de 15 % chaque mois`, r`l'écart à l'équilibre, qui se réduit de 85 % chaque mois`], bonne: 0,
+      pourquoi: [r`$v_n$ mesure l'écart entre $u_n$ et l'équilibre (négatif ici : il manque des abonnés). Multiplier par 0,85, c'est garder 85 % de l'écart : il se réduit de 15 % par mois, d'où $u_n \to 4\,000$.`,
+        r`Les abonnés perdus au mois $n$ valent $0{,}15\,u_n$, pas $u_n - 4\,000$. $v_n$ compare $u_n$ au niveau d'équilibre.`,
+        r`Multiplier par 0,85, c'est <b>garder</b> 85 % de l'écart, donc le réduire de 15 %. Une réduction de 85 % multiplierait par 0,15.`] },
+    { id: 'ixs37', notion: 'recurrentes', enonce: r`Une entreprise de vélos en libre-service a un parc de $x_n$ vélos. Chaque année, 10 % des vélos sont mis au rebut, <b>puis</b> elle achète 60 vélos neufs. Quel modèle, et quelle conclusion ?`,
+      choix: [r`$x_{n+1} = 0{,}1\,x_n + 60$ : le parc se rapproche d'environ 67 vélos`, r`$x_{n+1} = 0{,}9\,(x_n + 60)$ : le parc se rapproche de 540 vélos`, r`$x_{n+1} = 0{,}9\,x_n + 60$ : le parc se rapproche de 600 vélos`], bonne: 2,
+      pourquoi: [r`0,1 est la part mise au rebut ; il <b>reste</b> 90 % du parc, donc on multiplie par 0,9.`,
+        r`Ce modèle met aussi au rebut 10 % des vélos neufs, comme si on achetait avant de trier. Ici le rebut vient d'abord : on garde $0{,}9\,x_n$, puis on ajoute 60.`,
+        r`On garde 90 % du parc puis on ajoute 60. Solution constante : $c = 0{,}9\,c + 60$, soit $c = 600$. Comme $|0{,}9| < 1$, le parc tend vers 600 vélos, quel que soit son niveau de départ.`] },
   ],
 };
