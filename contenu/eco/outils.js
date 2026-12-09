@@ -455,6 +455,7 @@ const genR2 = () => {
 export default {
   id: 'outils',
   nom: 'Outils quantitatifs',
+  horsEpreuve: true, // aucun TD n'est une section de l'examen final (consigne du 11 décembre) : plus de questions, chapitre signalé en rouge
   quoi: "Les outils des TD : fonctions, taux de croissance, lecture de graphiques, statistiques, régression.",
   figure: 'barres',
   notions: [

@@ -273,3 +273,6 @@ input.trou.faux{border-color:var(--rouge);color:var(--rouge);text-decoration:lin
 .deplie ul.dense li button{padding:.13em 10px}
 .deplie li button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .deplie h2{font-size:clamp(30px,2.9vw,42px)}
+
+.hors{color:var(--rouge);font-weight:600;letter-spacing:.01em;background:rgba(5,9,18,.82);padding:2px 8px;border-radius:6px;display:inline-block} /* chapitre hors épreuve, à la demande de l'étudiant (seule couleur hors bleu) */
+.replie .nb .hors{font-size:12px}

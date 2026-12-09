@@ -3,6 +3,11 @@ import { matieres } from './contenu/index.js';
 import { figureChapitre, monterVisuel } from './visuels.js';
 import { fmt, melanger, proche } from './outils.js';
 
+// Chapitre marqué horsEpreuve : il reste lisible, signalé en rouge, mais ne donne plus aucune question ni carte
+// et ne compte pas dans l'avancement (le contenu reste dans son fichier : retirer le drapeau suffit à le rétablir).
+for (const m of matieres) for (const c of m.chapitres) if (c.horsEpreuve) { c.questions = []; for (const n of c.notions) { n.cartes = []; for (const e of n.etapes) delete e.question; } }
+const HORS = '<span class="hors">Hors épreuve : ne tombera pas</span>';
+
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const CODE = '69EM'; // simple filtre entre amis, pas une protection : il est lisible dans ce fichier
@@ -72,11 +77,11 @@ function noter(c, notionId, ok) {
   sauver();
 }
 const jours = () => Math.max(0, Math.ceil((new Date(M.examen) - new Date()) / 864e5));
-const aFaire = () => M.chapitres.find(c => c.notions.length && acquises(c) < c.notions.length);
+const aFaire = () => M.chapitres.find(c => !c.horsEpreuve && c.notions.length && acquises(c) < c.notions.length);
 
 // Le message d'élan : où tu en es par rapport au temps qu'il reste, d'après tes réponses.
 function elan() {
-  const chap = M.chapitres.filter(c => c.notions.length);
+  const chap = M.chapitres.filter(c => !c.horsEpreuve && c.notions.length);
   const total = chap.reduce((s, c) => s + c.notions.length, 0), ok = chap.reduce((s, c) => s + acquises(c), 0);
   if (!total) return 'Les cours de cette matière ne sont pas encore en ligne.';
   const suivant = aFaire(), j = jours(), reste = total - ok, parJour = Math.ceil(reste / Math.max(1, j));
@@ -181,9 +186,9 @@ function ecranAccueil(arrivee) {
       const num = String(i + 1).padStart(2, '0'), m = maitrise(c), cible = c.notions.find(n => niveau(c, n) < 1) || c.notions[0];
       const etat = c.notions.length ? `${acquises(c)} sur ${c.notions.length}` : 'à venir';
       return `<div class="volet${c.id === ouvert ? ' ouvert' : ''}" data-id="${c.id}">
-        <button class="replie" data-chap="${c.id}" aria-label="${c.nom}, ${etat}"><span class="num">${num}</span>${figureChapitre(c.figure || c.id, m, i, 2.4)}<span class="nom">${c.nom}</span><span class="nb">${etat}</span></button>
+        <button class="replie" data-chap="${c.id}" aria-label="${c.nom}, ${etat}"><span class="num">${num}</span>${figureChapitre(c.figure || c.id, m, i, 2.4)}<span class="nom">${c.nom}</span><span class="nb">${c.horsEpreuve ? HORS : etat}</span></button>
         <div class="deplie">
-          <div><span class="num">Chapitre ${num}${c === aFaire() ? ', à travailler en premier' : ''}</span><h2 class="fin">${c.nom}</h2><p class="quoi">${c.quoi}</p></div>
+          <div><span class="num">Chapitre ${num}${c === aFaire() ? ', à travailler en premier' : ''}</span><h2 class="fin">${c.nom}</h2>${c.horsEpreuve ? `<p>${HORS}</p>` : ''}<p class="quoi">${c.quoi}</p></div>
           ${figureChapitre(c.figure || c.id, m, i, 1.15)}
           <ul class="${c.notions.length > 7 ? 'dense' : ''}">${c.notions.length ? c.notions.map(n => `<li><button data-lecon="${c.id}/${n.id}"><span class="etat ${etats[niveau(c, n)]}"></span>${n.nom}</button></li>`).join('') : `<li><p>${c.attente || "Ce chapitre n'est pas encore rédigé."}</p></li>`}</ul>
           <div class="actions">${c.notions.length ? `<button class="bouton plein" data-lecon="${c.id}/${cible.id}">${m ? 'Reprendre la leçon' : 'Commencer la leçon'}</button>
@@ -222,7 +227,7 @@ function rendreLecon() {
   const rang = c.notions.indexOf(n);
   afficher('lecon', `<section class="ecran lecon">
     <div class="barre"><button data-vers="accueil"><kbd>Esc</kbd>Retour aux chapitres</button>
-      <span>${c.nom}, notion ${rang + 1} sur ${c.notions.length} : ${n.nom}</span>
+      <span>${c.horsEpreuve ? HORS + ' ' : ''}${c.nom}, notion ${rang + 1} sur ${c.notions.length} : ${n.nom}</span>
       <button data-touche="f"><kbd>F</kbd>${memo()}</button></div>
     <div class="scene${vis ? '' : ' seul'}">
       <div class="texte"><h1 class="fin">${fmt(e.titre.replace(/ ([:;?!])/g, "\u00a0$1"))}</h1>${e.texte ? fmt(e.texte) : ''}
