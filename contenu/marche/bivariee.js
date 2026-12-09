@@ -341,7 +341,7 @@ export default {
             <p>Dans le cours, Excel le fabrique avec un <b>tableau croisé dynamique</b> : une variable en lignes (Q3_PreviousStay), l'autre en colonnes (Q5_ExtraServices), et on <b>compte</b> les répondants de chaque case.</p>
             <div class="piege"><b>Piège.</b> On compte des personnes : additionner les codes 0 et 1 ne voudrait rien dire.</div>` },
         { titre: 'Étapes 2 et 3 : fréquences attendues, puis valeur p', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
-          texte: r`<p><b>Étape 2.</b> On construit le tableau des fréquences attendues : chaque case vaut total de ligne × total de colonne ÷ total général. Dans l'exemple du cours, la première case vaut $110 	imes 122 \div 180 pprox 74{,}56$.</p>
+          texte: r`<p><b>Étape 2.</b> On construit le tableau des fréquences attendues : chaque case vaut total de ligne × total de colonne ÷ total général. Dans l'exemple du cours, la première case vaut $110 \times 122 \div 180 \approx 74{,}56$.</p>
             <p><b>Étape 3.</b> Excel compare les deux tableaux (fréquences observées et fréquences attendues) et renvoie la <b>valeur p</b> du Khi-deux.</p>
             <div class="regle">L'idée : plus les fréquences observées s'éloignent des fréquences attendues, plus la valeur p est petite.</div>` },
         { titre: 'Rendre la valeur p lisible', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
