@@ -767,7 +767,7 @@ export default {
         r`Faux : on conclut aussi un entretien qui débouche sur une avancée ou une affaire à suivre.`,
         r`Conclure l'entretien, c'est repartir avec un plan clair, pas forcément tenter de conclure la vente.`] },
     { id: 'v4', notion: 'suivi', enonce: r`Lequel de ces éléments est un exemple de suivi (Follow-Through) ?`,
-      choix: [r`Proposer une formation à l'utilisation ou à l'entretien du produit`, r`Comprendre les raisons de l'échec`, r`Demander s'il y a d'autres objections`], bonne: 0,
+      choix: [r`Proposer une formation à l'utilisation ou à l'entretien du produit`, r`Comprendre les raisons de l'échec après le refus du prospect`, r`Demander s'il y a d'autres objections avant de prendre la commande`], bonne: 0,
       pourquoi: [r`C'est l'un des sept exemples de Follow-Through.`,
         r`Cela relève de la rubrique « Échec » du Follow-Up.`,
         r`C'est une case du schéma « Conclure l'accord », avant la commande.`] },

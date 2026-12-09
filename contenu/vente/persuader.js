@@ -742,7 +742,7 @@ export default {
       choix: [r`Menez des conversations intéressantes`, r`Soyez concis`, r`Documentez vos idées`], bonne: 0,
       pourquoi: [r`Les trois moyens : soyez ouvert au feedback, menez des conversations intéressantes, faites preuve d'intégrité.`, r`« Soyez concis » est un conseil pour communiquer efficacement.`, r`« Documentez vos idées » sert à faire valoir son expérience.`] },
     { id: 'gr4', notion: 'gravite', enonce: r`Dans la liste sur la gravité, que signifie « Faites preuve d'intégrité » ?`,
-      choix: [r`Oser prendre la parole et donner son point de vue, surtout quand il diffère de celui des autres`, r`Faire systématiquement ce que l'on a dit que l'on ferait`, r`Parler de ses erreurs et des leçons que l'on en a tirées`], bonne: 0,
+      choix: [r`Oser donner son point de vue, surtout quand il diffère de celui des autres`, r`Faire systématiquement ce que l'on a dit, pour que ses actes correspondent à ses paroles`, r`Être transparent et vulnérable : parler de ses erreurs et de ce qu'on en a appris`], bonne: 0,
       pourquoi: [r`On se démarque, mais avec authenticité : c'est le sens donné à l'intégrité dans cette liste.`, r`C'est la cohérence, un des quatre conseils de communication.`, r`C'est l'humilité, un autre conseil de communication.`] },
     { id: 'gr5', notion: 'gravite', enonce: r`Dire « nous avons atteint cette étape ensemble » plutôt que « j'ai fait en sorte que cela se produise », c'est :`,
       choix: [r`utiliser un langage qui favorise l'intégration`, r`faire preuve d'humilité`, r`être concis`], bonne: 0,
