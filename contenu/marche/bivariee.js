@@ -146,7 +146,7 @@ export default {
           visuel: { type: 'schema', forme: 'etapes', titre: 'La démarche, résumée', items: [
             { nom: 'Poser les hypothèses', detail: "H : une relation existe entre les variables. H₀ : aucune relation, les variables sont indépendantes." },
             { nom: 'Choisir le test', detail: 'Le test varie selon la nature des variables : Khi-deux, corrélation, ANOVA ou test t.' },
-            { nom: 'Obtenir la valeur p', detail: 'Excel la calcule. Si elle est illisible, on affiche 4 décimales.' },
+            { nom: 'Obtenir la valeur p', detail: 'Le test la donne. Très petite, elle s\'écrit p < 0,001.' },
             { nom: 'Comparer à 0,05', detail: 'En dessous de 0,05 : relation statistiquement significative. Au-dessus : aucune relation statistiquement significative.' },
             { nom: 'Conclure avec une phrase', detail: "On rejette ou on ne rejette pas l'hypothèse nulle, puis on décrit ce que montrent les moyennes, les fréquences ou le r." },
           ] } },
@@ -303,9 +303,9 @@ export default {
             <ul><li>Nouveaux clients sans service : <b>90 observés</b> contre 74,56 attendus. Il y en a <b>plus</b> que prévu.</li>
             <li>Clients fidèles avec service : <b>38 observés</b> contre 22,56 attendus. Il y en a <b>plus</b> que prévu.</li></ul>
             <div class="piege"><b>Piège.</b> Plus les fréquences observées s'éloignent des fréquences attendues, moins l'idée « les deux variables sont indépendantes » tient. Mais un écart à l'œil ne suffit pas : c'est la <b>valeur p</b> du test qui dit si l'association est statistiquement significative.</div>` },
-        { titre: 'Et dans Excel ? Trois étapes',
-          texte: r`<p class="idee">Excel propose une fonction pour effectuer le test du Khi-deux, mais plusieurs étapes doivent être réalisées au préalable.</p>
-            <p>Pour effectuer un test du Khi-deux entre deux variables qualitatives, il faut enchaîner trois étapes, toujours dans cet ordre. Le détail de chacune est dans la notion suivante.</p>`,
+        { titre: 'Et dans Excel ? Trois étapes', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p class="idee">L'idée à retenir : on compare un tableau des fréquences observées à un tableau des fréquences attendues, et le test donne une valeur p.</p>
+            <p>Dans Excel, cela se fait en trois étapes. Les menus et les fonctions ne sont pas à apprendre.</p>`,
           visuel: { type: 'schema', forme: 'etapes', titre: 'Le Khi-deux sur Excel', items: [
             { nom: 'Créer un tableau des fréquences observées', detail: "À l'aide d'un tableau croisé dynamique (la même fonction que celle utilisée lors du cours précédent)." },
             { nom: 'Calculer les fréquences attendues', detail: 'À partir des fréquences observées, et créer un tableau correspondant des effectifs attendus.' },
@@ -334,36 +334,20 @@ export default {
     },
     /* ------------------------------------------------------------------ */
     {
-      id: 'khiexcel', nom: 'Khi-deux : Excel et interprétation',
+      id: 'khiexcel', nom: 'Khi-deux : interprétation (Excel hors épreuve)',
       etapes: [
-        { titre: 'Étape 1 : le tableau croisé dynamique',
-          texte: r`<p class="idee">Première des trois étapes : obtenir le tableau des fréquences observées. Excel le fabrique pour toi.</p>
-            <p>On crée d'abord un <b>tableau croisé dynamique (Pivot table)</b> dans une nouvelle feuille de calcul.</p>
-            <ol><li>Clique sur <b>Insert</b> dans le ruban, puis sur <b>PivotTable</b> (Tableau croisé dynamique).</li>
-            <li>Dans la nouvelle fenêtre, indique l'ensemble des données dans <b>Tableau/Plage</b>.</li>
-            <li>Indique « <b>Nouvelle feuille de calcul</b> » comme emplacement, puis OK.</li>
-            <li>Fais glisser <b>Q3_PreviousStay</b> vers <b>Rows</b> et vers <b>Values</b>, et <b>Q5_ExtraServices</b> vers <b>Columns</b>.</li>
-            <li>Clique sur le symbole <b>i</b> dans le champ de valeur et sélectionne <b>COUNT (Nombre)</b>.</li></ol>
-            <div class="piege"><b>Piège.</b> Par défaut Excel propose « Sum » (la somme des codes 0 et 1), ce qui ne veut rien dire. Il faut <b>COUNT</b> : on compte des personnes.</div>
-            <p>Ensuite : nomme le tableau <b>Fréquence observée</b>, ajoute des libellés aux valeurs des deux variables qualitatives, puis copie le tableau et <b>colle-le comme valeurs</b> juste en dessous. Ce second tableau s'appellera <b>Fréquence attendue</b>.</p>` },
-        { titre: 'Étapes 2 et 3 : fréquences attendues, puis CHISQ.TEST',
-          texte: r`<p><b>Étape 2.</b> Dans le tableau « Fréquence attendue », remplace chaque case par la formule total de ligne × total de colonne ÷ total général. Dans l'exemple du cours, la première case contient <b>=(D12*B14)/D14</b>, soit $110 \times 122 \div 180$.</p>
-            <p class="note">Sur la capture de la diapositive, l'étiquette rouge « Row Total » est posée sur 122, qui est en réalité le total de la <b>colonne</b>. Le total de ligne est 110 et le total général 180 : la formule, elle, est juste.</p>
-            <p><b>Étape 3.</b> Dans une cellule à côté des deux tableaux, insère la fonction <b>CHISQ.TEST</b> :</p>
-            <ul><li>tape <b>=CHISQ.TEST(</b> directement dans la cellule et sélectionne les plages des fréquences observées et attendues ;</li>
-            <li>ou clique sur le bouton <b>fx</b> dans la barre de formule et choisis CHISQ.TEST dans la liste des fonctions.</li></ul>
-            <div class="regle">Dans <b>Plage réelle</b> : les cellules du tableau Fréquence observée. Dans <b>Plage attendue</b> : les cellules du tableau Fréquence attendue. Puis « Terminé ».</div>
-            <p class="note">Sur la capture du cours, les plages sont B4:C5 et B12:C13 : seulement les quatre cases du milieu, sans les totaux.</p>`,
-          visuel: { type: 'schema', forme: 'colonnes', items: [
-            { nom: 'Plage réelle (Actual_range)', points: ['Fréquences du tableau Fréquence observée', 'Exemple : 90, 20, 32, 38'] },
-            { nom: 'Plage attendue (Expected_range)', points: ['Fréquences du tableau Fréquence attendue', 'Exemple : 74,56 ; 35,44 ; 47,44 ; 22,56'] },
-          ] } },
-        { titre: 'Rendre la valeur p lisible',
-          texte: r`<p>Excel calcule la <b>valeur p</b>, mais le nombre peut s'afficher en <b>notation scientifique</b> ou avec trop de décimales, ce qui le rend difficile à lire. Dans l'exemple, Excel affiche <b>4,35123E-07</b>.</p>
-            <p>« E-07 » veut dire : décale la virgule de 7 rangs vers la gauche. Le nombre vaut 0,000000435 : minuscule.</p>
-            <div class="regle">Pour améliorer la lisibilité : clic droit sur la cellule, <b>Format de cellule</b>, <b>Nombre</b>, <b>4</b> décimales.</div>
-            <p>La cellule affiche alors <b>0,0000</b>. On écrit dans le rapport : <b>p &lt; 0,001</b>.</p>
-            <div class="piege"><b>Piège.</b> « E-07 » n'est pas une erreur, et 0,0000 ne veut pas dire « pas de résultat ». C'est une valeur p très petite, donc un lien très significatif.</div>` },
+        { titre: 'Étape 1 : le tableau croisé dynamique', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p class="idee">Première des trois étapes : obtenir le tableau des fréquences observées, c'est-à-dire compter combien de répondants tombent dans chaque case du tableau croisé.</p>
+            <p>Dans le cours, Excel le fabrique avec un <b>tableau croisé dynamique</b> : une variable en lignes (Q3_PreviousStay), l'autre en colonnes (Q5_ExtraServices), et on <b>compte</b> les répondants de chaque case.</p>
+            <div class="piege"><b>Piège.</b> On compte des personnes : additionner les codes 0 et 1 ne voudrait rien dire.</div>` },
+        { titre: 'Étapes 2 et 3 : fréquences attendues, puis valeur p', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p><b>Étape 2.</b> On construit le tableau des fréquences attendues : chaque case vaut total de ligne × total de colonne ÷ total général. Dans l'exemple du cours, la première case vaut $110 	imes 122 \div 180 pprox 74{,}56$.</p>
+            <p><b>Étape 3.</b> Excel compare les deux tableaux (fréquences observées et fréquences attendues) et renvoie la <b>valeur p</b> du Khi-deux.</p>
+            <div class="regle">L'idée : plus les fréquences observées s'éloignent des fréquences attendues, plus la valeur p est petite.</div>` },
+        { titre: 'Rendre la valeur p lisible', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p>La valeur p du Khi-deux de l'exemple est minuscule : environ 0,0000004. Arrondie à quatre décimales, elle s'écrit 0,0000.</p>
+            <div class="regle">Dans le rapport, on écrit : <b>p &lt; 0,001</b>.</div>
+            <div class="piege"><b>Piège.</b> 0,0000 ne veut pas dire « pas de résultat ». C'est une valeur p très petite, donc un lien très significatif.</div>` },
         { titre: 'Interpréter le résultat',
           texte: r`<p class="idee">Une interprétation tient en deux temps : le verdict du test, puis ce que montrent les fréquences.</p>
             <p><b>Interprétation du cours :</b> le test du Khi-deux indique une <b>relation statistiquement significative</b> entre les séjours précédents à l'hôtel (Q3) et l'utilisation de services supplémentaires (Q5). La valeur p est inférieure à 0,001, bien en dessous du seuil de signification conventionnel de 0,05. Cela signifie que l'utilisation de services supplémentaires <b>diffère significativement</b> entre les nouveaux clients et les clients fidèles.</p>
@@ -396,17 +380,10 @@ export default {
               r`Ce serait un pourcentage du total général (38 sur 180). Ici la base est la ligne : les 70 clients fidèles.`] } },
       ],
       formules: [
-        { titre: 'Le Khi-deux sur Excel : 3 étapes', quand: "1. Créer un tableau des fréquences observées à l'aide d'un tableau croisé dynamique. 2. Calculer les fréquences attendues. 3. Calculer la valeur p à l'aide de la fonction CHISQ.TEST.", mots: 'khi-deux excel étapes tableau croisé dynamique' },
-        { titre: '=CHISQ.TEST(plage réelle ; plage attendue)', quand: 'Fonction Excel qui renvoie la valeur p du Khi-deux. Plage réelle : fréquences observées. Plage attendue : fréquences attendues.', mots: 'CHISQ.TEST fonction excel valeur p' },
-        { titre: 'Tableau croisé dynamique (PivotTable)', quand: 'Insert, PivotTable, Nouvelle feuille de calcul. Une variable dans Rows et Values, l\'autre dans Columns. Champ de valeur : COUNT (Nombre).', mots: 'pivot table tableau croisé dynamique count' },
         { titre: 'Valeur p illisible (4,35123E-07)', quand: 'Clic droit, Format de cellule, Nombre, 4 décimales. Si la cellule affiche 0,0000, on écrit p < 0,001.', mots: 'notation scientifique format cellule décimales' },
         { titre: 'Présenter un Khi-deux', quand: 'Dire si la relation est significative avec la valeur p, puis décrire le tableau avec des pourcentages plutôt que des fréquences brutes.', mots: 'présenter khi-deux pourcentages' },
       ],
       cartes: [
-        { recto: r`Quelles sont les trois étapes du Khi-deux sur Excel ?`, verso: r`Tableau des fréquences observées (tableau croisé dynamique), fréquences attendues, puis valeur p avec CHISQ.TEST.` },
-        { recto: r`Quelle fonction Excel calcule la valeur p du Khi-deux ?`, verso: r`CHISQ.TEST, avec la plage réelle (observées) et la plage attendue (attendues).` },
-        { recto: r`Dans le tableau croisé dynamique, quel calcul choisir pour le champ de valeur ?`, verso: r`COUNT (Nombre) : on compte les répondants.` },
-        { recto: r`Excel affiche 4,35123E-07. Que fais-tu ?`, verso: r`Format de cellule, Nombre, 4 décimales. La cellule affiche 0,0000 et on écrit p < 0,001.` },
         { recto: r`Pourcentages ou fréquences brutes dans le rapport ?`, verso: r`Des pourcentages : ils facilitent l'interprétation et la comparaison entre les groupes.` },
         { recto: r`Qui décide quels résultats du tableau mettre en avant dans le rapport ?`, verso: r`C'est à vous de décider : cela dépend de vos objectifs de recherche et du message que vous souhaitez faire passer avec les données.` },
         { recto: r`Q3 et Q4 : p = 0,6963. Conclusion ?`, verso: r`Aucune relation statistiquement significative. Nous ne rejetons pas l'hypothèse nulle : nouveaux clients et clients fidèles ne diffèrent pas quant au motif du séjour.` },
@@ -441,13 +418,9 @@ export default {
             { nom: 'De –0,8 à –0,6 : négative modérée', detail: "Quand l'une augmente, l'autre diminue, avec de la dispersion." },
             { nom: 'De –1 à –0,8 : négative forte', detail: "Quand l'une augmente, l'autre diminue, de façon très nette." },
           ] } },
-        { titre: 'La corrélation dans Excel',
-          texte: r`<ol><li>Clique sur <b>Analyse de données</b> (« Data Analysis » sur les captures) depuis le ruban <b>Données</b>.</li>
-            <li>Sélectionne <b>Corrélation</b> (« Correlation »), puis OK.</li>
-            <li><b>Plage d'entrée :</b> sélectionne les données depuis la première observation jusqu'à la dernière pour Q9 (Satisfaction globale) et Q10 (Intention de recommandation).</li>
-            <li>Coche l'option <b>Étiquettes en première ligne</b>.</li>
-            <li>Sous « Output range », sélectionne <b>Nouvelle feuille</b> et donne-lui un nom pertinent (par exemple Correlation_Q9_Q10).</li></ol>
-            <div class="piege"><b>Important.</b> Les deux variables doivent se trouver dans des <b>colonnes adjacentes</b>. Si ce n'est pas le cas, copie et colle l'une des variables pour que les deux colonnes soient côte à côte avant de lancer l'analyse.</div>` },
+        { titre: 'La corrélation dans Excel', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p class="idee">L'idée à retenir : on demande à Excel le r de Pearson entre deux variables quantitatives, par exemple Q9 (satisfaction globale) et Q10 (intention de recommandation).</p>
+            <p>Dans le cours, cela passe par l'utilitaire d'analyse de données. Les menus et les réglages ne sont pas à apprendre.</p>` },
         { titre: 'Lire le tableau de corrélation',
           texte: r`<p>Excel renvoie un petit tableau qui croise les deux variables.</p>
             ${tableau(['', 'Q9_OverallSatisfaction', 'Q10_RecommendationIntention'], [['Q9_OverallSatisfaction', '1', ''], ['Q10_RecommendationIntention', '<b>0,76908081</b>', '1']])}
@@ -467,7 +440,6 @@ export default {
         { tex: r`-1 \le r \le +1`, quand: '–1 : négative parfaite. +1 : positive parfaite. r = 0 : aucune relation linéaire, les deux variables sont indépendantes.', mots: 'r pearson bornes' },
         { titre: 'Signe et ampleur de r', quand: "Le signe (+ / –) indique la direction ; l'ampleur de la valeur indique la force. Proche de 1 ou –1 : forte. Proche de 0 : faible.", mots: 'signe direction force ampleur' },
         { titre: 'Échelle de force du cours', quand: 'De 0,8 à 1 : forte. De 0,6 à 0,8 : modérée. Entre –0,6 et 0,6 : faible. Même découpage du côté négatif.', mots: 'forte modérée faible échelle 0,6 0,8' },
-        { titre: 'Corrélation dans Excel', quand: 'Ruban Données, Analyse de données, Corrélation. Colonnes adjacentes, « Étiquettes en première ligne », sortie dans une nouvelle feuille.', mots: 'excel analyse de données corrélation adjacentes' },
       ],
       cartes: [
         { recto: r`Que mesure la corrélation ?`, verso: r`La force et la direction de la relation linéaire entre deux variables quantitatives.` },
@@ -475,7 +447,6 @@ export default {
         { recto: r`Que signifie $r = 0$ ?`, verso: r`Aucune relation linéaire : les deux variables sont indépendantes.` },
         { recto: r`Dans r, qu'indique le signe ? Et l'ampleur ?`, verso: r`Le signe indique la direction, l'ampleur de la valeur indique la force.` },
         { recto: r`$r = 0{,}77$ : comment la qualifier avec l'échelle du cours ?`, verso: r`Positive et modérée (entre 0,6 et 0,8).` },
-        { recto: r`Quelle condition sur les colonnes avant de lancer la corrélation dans Excel ?`, verso: r`Les deux variables doivent se trouver dans des colonnes adjacentes (côte à côte).` },
       ],
     },
     /* ------------------------------------------------------------------ */
@@ -484,33 +455,17 @@ export default {
       etapes: [
         { titre: 'Un r ne suffit pas',
           texte: r`<p class="idee">$r = 0{,}77$, c'est une corrélation positive et modérée. « Mais est-ce significatif ? » demande la diapositive. Tant qu'on n'a pas la valeur p, on ne sait pas si ce lien peut venir du hasard.</p>
-            <div class="regle">Excel <b>n'estime pas automatiquement la valeur p</b> de la corrélation. Vous devez la calculer avec une formule.</div>
-            <p>C'est la différence avec les deux autres tests : CHISQ.TEST renvoie directement une valeur p, la sortie de l'ANOVA en contient une. Pour la corrélation, l'outil ne donne que $r$.</p>` },
-        { titre: 'La formule de la valeur p',
-          texte: r`<div class="regle"><b>=T.DIST.2T(ABS(r*SQRT((n-2)/(1-r^2)));n-2)</b></div>
-            <ul><li><b>r</b> : la valeur r de Pearson calculée précédemment (dans ce cas 0,76908081).</li>
-            <li><b>n</b> : la taille de l'échantillon (dans ce cas 180).</li></ul>
-            <p>Comment faire, d'après le cours :</p>
-            <ol><li>Ajoute une ligne indiquant la <b>taille de l'échantillon (N)</b> sous le tableau de corrélation.</li>
-            <li>Saisis la formule dans une cellule proche, en <b>remplaçant r et n</b> par les valeurs ou par les références des cellules où elles se trouvent. Dans l'exemple : =T.DIST.2T(ABS(B3*SQRT((B5-2)/(1-B3^2)));B5-2).</li>
-            <li>Excel renvoie alors la valeur p.</li></ol>
-            <p class="note">Pas besoin de comprendre l'intérieur de la formule. Retiens son nom (T.DIST.2T), ses deux ingrédients (r et n), et le fait qu'elle renvoie la valeur p. ABS veut dire valeur absolue, SQRT racine carrée.</p>`,
-          visuel: { type: 'schema', forme: 'etapes', titre: 'Tester la significativité de r', items: [
-            { nom: 'Ajouter la taille de l\'échantillon (N)', detail: 'Une ligne sous le tableau de corrélation. Dans le cours : N = 180.' },
-            { nom: 'Saisir la formule', detail: '=T.DIST.2T(ABS(r*SQRT((n-2)/(1-r^2)));n-2), avec r et n remplacés par les valeurs ou les références de cellules.' },
-            { nom: 'Lire la valeur p', detail: 'Excel renvoie la valeur p. Dans le cours : 1,93189E-36.' },
-            { nom: 'Ajuster le format', detail: 'Clic droit, Format de cellule, Nombre, 4 décimales. La cellule affiche 0,0000.' },
-            { nom: 'Conclure', detail: 'La valeur p est < 0,001 : la corrélation entre les deux variables est significative.' },
-          ] } },
-        { titre: 'Si la formule ne fonctionne pas',
-          texte: r`<div class="piege"><b>Important.</b> Cette formule peut ne pas fonctionner correctement selon la <b>version linguistique</b> de ton Excel et les <b>paramètres régionaux</b> de ton ordinateur. Même de petites différences, comme l'utilisation d'une <b>virgule (,)</b> au lieu d'un <b>point-virgule (;)</b> comme séparateur, peuvent provoquer des erreurs.</div>
-            <p>Le problème est généralement lié à des différences de <b>noms de fonctions</b>, de <b>séparateurs</b> ou de <b>configuration locale</b>.</p>
-            <p>Conseil de la diapositive : si la formule ne fonctionne pas ou si un message d'erreur apparaît, utilise un outil d'IA pour identifier la version de la formule compatible avec la langue de ton Excel et tes paramètres régionaux.</p>` },
-        { titre: 'Rendre la valeur p lisible',
-          texte: r`<p>Excel renvoie <b>1,93189E-36</b>. La valeur p contient de nombreux zéros non significatifs et peut ne pas s'afficher clairement.</p>
-            <ol><li>Clic droit sur la valeur p.</li>
-            <li><b>Format de cellule</b>.</li>
-            <li><b>Nombre</b>, puis <b>4</b> comme nombre de décimales, puis OK.</li></ol>
+            <div class="regle">Le r de Pearson donne la direction et la force, pas la significativité : il faut aussi calculer la <b>valeur p</b> de la corrélation.</div>
+            <p>L'idée à retenir : un r seul ne dit pas si la corrélation est significative. Il faut aussi sa valeur p.</p>` },
+        { titre: 'La formule de la valeur p', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p class="idee">L'idée à retenir : la valeur p d'une corrélation se calcule à partir de deux ingrédients, le <b>r de Pearson</b> (0,77 dans l'exemple) et la <b>taille de l'échantillon n</b> (180).</p>
+            <p>Dans le cours, on tape pour cela une formule dans une cellule. La formule elle-même n'est pas à apprendre.</p>
+            <div class="regle">Dans l'exemple, la valeur p est &lt; 0,001 : la corrélation entre les deux variables est significative.</div>` },
+        { titre: 'Si la formule ne fonctionne pas', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p>La formule peut ne pas fonctionner selon la langue d'Excel et les paramètres régionaux de l'ordinateur (noms de fonctions, virgule ou point-virgule comme séparateur). Le cours conseille alors de demander à un outil d'IA la version compatible.</p>
+            <p class="note">Rien de tout cela ne tombera : c'est un problème pratique d'Excel.</p>` },
+        { titre: 'Rendre la valeur p lisible', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p>La valeur p de l'exemple est minuscule. Arrondie à quatre décimales, elle s'écrit 0,0000.</p>
             ${tableau(['', 'Q9_OverallSatisfaction', 'Q10_RecommendationIntention', 'valeur p'], [['Q9_OverallSatisfaction', '1', '', ''], ['Q10_RecommendationIntention', '0,76908081', '1', '<b>0,0000</b>'], ['N', '180', '', '']])}
             <div class="regle">La valeur p est &lt; 0,001. Cela signifie que la corrélation entre les deux variables est <b>significative</b>.</div>
             <div class="piege"><b>Piège.</b> 0,0000 ne veut pas dire « corrélation nulle ». C'est la valeur p qui est presque nulle. Le r, lui, vaut 0,77.</div>` },
@@ -525,7 +480,7 @@ export default {
         { titre: 'Deuxième exemple : petit-déjeuner et satisfaction globale',
           texte: r`<p>Le cours demande ensuite une corrélation entre <b>Q7 Satisfaction petit-déjeuner</b> et <b>Q9 Satisfaction globale</b>, avec deux rappels :</p>
             <ul><li>Calcule un <b>indice composite</b> pour la satisfaction du petit-déjeuner. Q7 comporte trois affirmations notées de 1 à 5 : on en fait la moyenne pour chaque répondant (séance 5).</li>
-            <li>Assure-toi que les deux variables sont <b>adjacentes</b>.</li></ul>
+            <li>Place les deux variables côte à côte (manipulation Excel : hors épreuve).</li></ul>
             ${tableau(['', 'Q7_Breakfast_Sat', 'Q9_OverallSatisfaction', 'valeur p'], [['Q7_Breakfast_Sat', '1', '', ''], ['Q9_OverallSatisfaction', '<b>0,396381841</b>', '1', '0,0000'], ['n', '180', '', '']])}
             <p><b>Phrase du cours :</b> « La corrélation entre les variables est positive, modérée et significative (r de Pearson = 0,40, p &lt; 0,001). Une augmentation de la satisfaction concernant le petit-déjeuner est associée à une augmentation de la satisfaction globale. »</p>
             <p class="note">Attention : la diapositive écrit « modérée » pour $r = 0{,}40$, alors que l'échelle du cours range 0,40 dans « corrélation faible » (entre –0,6 et 0,6). Les deux diapositives ne s'accordent pas. Au partiel, cite la valeur de r et justifie ton adjectif avec l'échelle.</p>` },
@@ -535,18 +490,14 @@ export default {
             pourquoi: [r`La force se lit sur r (0,15 : faible), la significativité sur p (0,03 < 0,05). On donne r, p et une courte phrase.`, r`C'est p, pas r, qui dit si la relation est significative : 0,03 < 0,05.`, r`p dit si la relation est significative, pas si elle est forte : r = 0,15 reste une corrélation faible.`] } },
       ],
       formules: [
-        { titre: '=T.DIST.2T(ABS(r*SQRT((n-2)/(1-r^2)));n-2)', quand: "Formule Excel de la valeur p d'une corrélation. r : le r de Pearson. n : la taille de l'échantillon. Excel n'estime pas automatiquement cette valeur p.", mots: 'T.DIST.2T valeur p corrélation formule' },
         { titre: 'Présenter une corrélation', quand: "Indiquer le r de Pearson, la valeur p, et expliquer le résultat par une courte phrase.", mots: 'présenter corrélation r valeur p phrase' },
         { titre: 'Phrase modèle', quand: "« La corrélation entre les variables est positive, modérée et significative (r de Pearson = 0,77, p < 0,001). Une augmentation de la satisfaction globale est associée à une augmentation de l'intention de recommander l'hôtel. »", mots: 'phrase modèle corrélation interprétation' },
-        { titre: 'Si la formule plante', quand: "Version linguistique d'Excel et paramètres régionaux : noms de fonctions, séparateurs (virgule ou point-virgule), configuration locale.", mots: 'erreur formule séparateur point-virgule' },
         { titre: 'Indice composite', quand: "Pour une échelle de Likert à plusieurs items (Q7 petit-déjeuner) : moyenne des items pour chaque répondant, à calculer avant la corrélation.", mots: 'indice composite likert items moyenne' },
       ],
       cartes: [
-        { recto: r`Excel donne-t-il la valeur p d'une corrélation ?`, verso: r`Non, pas automatiquement. Il faut la calculer avec la formule =T.DIST.2T(ABS(r*SQRT((n-2)/(1-r^2)));n-2).` },
-        { recto: r`Dans la formule de la valeur p, que sont r et n ?`, verso: r`r : le r de Pearson calculé précédemment. n : la taille de l'échantillon.` },
         { recto: r`Quels éléments indiquer pour présenter une corrélation ?`, verso: r`Le r de Pearson, la valeur p et une courte phrase qui explique le résultat.` },
-        { recto: r`La formule renvoie une erreur. Cause la plus probable ?`, verso: r`La version linguistique d'Excel ou les paramètres régionaux : noms de fonctions, virgule ou point-virgule comme séparateur.` },
-        { recto: r`Que faire avant de corréler Q7 (trois items) et Q9 ?`, verso: r`Calculer un indice composite pour Q7 et placer les deux variables dans des colonnes adjacentes.` },
+        { recto: r`Que faire avant de corréler Q7 (trois items) et Q9 ?`, verso: r`Calculer un indice composite pour Q7 : la moyenne des trois items pour chaque répondant.` },
+        { recto: r`Un r de Pearson suffit-il pour conclure qu'une corrélation est significative ?`, verso: r`Non : il faut aussi la valeur p, calculée à partir de r et de la taille de l'échantillon n.` },
         { recto: r`La valeur p affichée est 0,0000. Qu'écris-tu ?`, verso: r`p < 0,001 : la corrélation est significative.` },
       ],
     },
@@ -564,30 +515,20 @@ export default {
             { nom: 'Variable indépendante (X)', points: ['Toujours catégorielle (qualitative)', 'Elle définit les groupes', 'Exemple : Q3, nouveau client ou client fidèle'] },
             { nom: 'Variable dépendante (Y)', points: ['Toujours numérique (quantitative)', 'On compare sa moyenne entre les groupes', 'Exemple : Q9, satisfaction globale'] },
           ] } },
-        { titre: 'Préparer les données : une colonne par groupe',
+        { titre: 'Préparer les données : une colonne par groupe', horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
           texte: r`<p>Le cours veut examiner si la satisfaction globale (Q9) diffère entre les clients fidèles et les nouveaux visiteurs (Q3).</p>
-            <div class="regle">Avant de comparer les groupes définis par la variable qualitative, nous devons <b>réorganiser les données</b> : une nouvelle feuille de calcul contenant les valeurs de la variable quantitative <b>séparément pour chaque catégorie</b> de la variable qualitative.</div>
-            <div class="piege"><b>Important.</b> Les deux colonnes doivent être <b>adjacentes (côte à côte)</b> pour pouvoir exécuter l'ANOVA avec l'outil Analyse de données d'Excel.</div>`,
-          visuel: { type: 'schema', forme: 'etapes', titre: 'Réorganiser les données', items: [
-            { nom: 'Trier la base selon Q3', detail: "Sélectionne la colonne Q3_Previous staying, clique sur la flèche grise, puis sur « Croissant ». Cela trie cette colonne, ainsi que le reste de la base de données, selon la modalité de Q3." },
-            { nom: 'Créer une nouvelle feuille', detail: 'Donne-lui un nom pertinent. Crée deux colonnes adjacentes intitulées « Nouveaux clients » et « Clients fidèles » : une colonne pour chaque catégorie de Q3.' },
-            { nom: 'Copier les scores de Q9', detail: 'Les scores de satisfaction globale des clients avec Q3 = 0 (nouveaux clients) dans la première colonne, ceux des clients avec Q3 = 1 (clients fidèles) dans la seconde.' },
-            { nom: "Exécuter l'ANOVA", detail: 'Pour comprendre si les nouveaux clients sont significativement plus ou moins satisfaits que les clients fidèles.' },
-          ] } },
-        { titre: "Lancer l'ANOVA dans Excel",
-          texte: r`<ol><li>Clique sur <b>Données</b> dans le ruban, puis sur <b>Analyse de données</b>.</li>
-            <li>Dans la nouvelle fenêtre, sélectionne <b>ANOVA : Facteur unique</b> (« Anova: Single Factor »).</li>
-            <li>Dans <b>Plage d'entrée</b>, sélectionne toutes les cellules des deux colonnes, en commençant par la première cellule en haut (y compris les étiquettes de colonnes) jusqu'à inclure toutes les observations.</li>
-            <li>Coche <b>Étiquettes en première ligne</b>, afin qu'Excel reconnaisse les en-têtes de colonnes comme des noms de groupes plutôt que des valeurs de données.</li>
-            <li>Sous <b>Options de sortie</b>, sélectionne <b>Plage de sortie</b> et indique une cellule en haut de la feuille.</li></ol>
-            <div class="piege"><b>Piège.</b> La liste d'Excel propose trois ANOVA. Celle du cours est la première, « Facteur unique » : un seul facteur, la variable qualitative.</div>` },
+            <div class="regle">L'idée : on sépare les valeurs de la variable quantitative (Q9) <b>selon chaque catégorie</b> de la variable qualitative (Q3), pour comparer la moyenne de chaque groupe.</div>
+            <p>Dans Excel, cela veut dire trier la base selon Q3 et copier les scores de Q9 dans une colonne « Nouveaux clients » et une colonne « Clients fidèles ». Ces manipulations ne sont pas à apprendre.</p>` },
+        { titre: "Lancer l'ANOVA dans Excel", horsEpreuve: "Excel : hors épreuve, retiens seulement l'idée générale",
+          texte: r`<p>Dans le cours, l'ANOVA se lance avec l'utilitaire d'analyse de données d'Excel, sur les deux colonnes de groupes. Excel renvoie ensuite un tableau de résultats.</p>
+            <p class="note">Les menus et les cases à cocher ne sont pas à apprendre. Retiens ce que l'ANOVA compare : les moyennes de Q9 dans chaque groupe de Q3.</p>` },
         { titre: 'Lire la sortie',
           texte: r`<p>Excel renvoie deux tableaux. Le premier, <b>RÉSUMÉ</b>, décrit chaque groupe.</p>
             ${tableau(['Groupes', 'Nombre', 'Somme', 'Moyenne', 'Variance'], [['Nouveau client', '110', '322', '<b>2,927</b>', '1,096'], ['Client fidèle', '70', '250', '<b>3,571</b>', '0,712']])}
             <p>Le second, <b>ANOVA</b>, donne le test.</p>
             ${tableau(['Source des variations', 'SCE', 'ddl', 'CM', 'F', 'Probabilité', 'F critique'], [['Entre Groupes', '17,75', '1', '17,75', '<b>18,744</b>', '<b>2,4905E-05</b>', '3,894'], ["À l'intérieur des groupes", '168,56', '178', '0,947', '', '', ''], ['Total', '186,31', '179', '', '', '', '']])}
-            <div class="regle">Trois endroits à regarder : la colonne <b>Moyenne</b> (une par groupe), la colonne <b>F</b>, et la colonne <b>Probabilité</b>, qui est la <b>valeur p</b>.</div>
-            <p>Comme pour la corrélation, la valeur p s'affiche mal (2,4905E-05). Clic droit, Format de cellule, Nombre, 4 décimales : elle devient <b>0,0000</b>, donc p &lt; 0,001.</p>
+            <div class="regle">Trois résultats à retenir : la <b>moyenne</b> de chaque groupe, la valeur <b>F</b> et la <b>valeur p</b>.</div>
+            <p>Ici la valeur p est minuscule (environ 0,00002) : on écrit <b>p &lt; 0,001</b>.</p>
             <p class="note">Pour aller plus loin, hors diapositives : SCE = somme des carrés des écarts, ddl = degrés de liberté, CM = carré moyen. Le cours ne demande pas de les interpréter.</p>` },
         { titre: 'Interpréter et présenter',
           texte: r`<p><b>Interprétation du cours :</b> la valeur p est très faible (p &lt; 0,001), bien en dessous du seuil de signification conventionnel de 0,05. Il existe donc une <b>relation statistiquement significative</b> entre Q3 (expérience préalable) et Q9 (satisfaction globale). Les scores moyens de satisfaction des nouveaux clients et des clients fidèles diffèrent significativement, les clients fidèles rapportant des niveaux de satisfaction plus élevés.</p>
@@ -608,25 +549,21 @@ export default {
             { nom: 'Q3 et Q1 : non significatif', points: ['M = 3,98 (nouveaux) et M = 3,63 (fidèles)', 'F = 1,55', 'p = 0,2145, donc p > 0,05', 'La durée du séjour ne diffère pas entre les deux groupes'] },
           ] } },
         { titre: 'À toi',
-          question: { enonce: r`ANOVA entre le motif du séjour (Q4, cinq groupes) et la satisfaction globale (Q9) : moyennes de 3,0 à 3,4 selon les groupes ; F = 1,12 ; Probabilité = 0,35. Que conclus-tu ?`,
+          question: { enonce: r`ANOVA entre le motif du séjour (Q4, cinq groupes) et la satisfaction globale (Q9) : moyennes de 3,0 à 3,4 selon les groupes ; F = 1,12 ; p = 0,35. Que conclus-tu ?`,
             choix: [r`La satisfaction globale ne diffère pas significativement selon le motif du séjour`, r`Les clients du groupe à 3,4 sont significativement plus satisfaits que les autres`, r`La différence est significative, car F est supérieur à 1`], bonne: 0,
-            pourquoi: [r`On lit la Probabilité : 0,35 > 0,05. On ne rejette pas l'hypothèse nulle.`, r`Les moyennes diffèrent dans l'échantillon, mais p = 0,35 : l'écart peut être dû au hasard.`, r`On ne compare pas F à 1 : c'est la Probabilité qu'on compare à 0,05.`] } },
+            pourquoi: [r`p = 0,35 > 0,05 : on ne rejette pas l'hypothèse nulle.`, r`Les moyennes diffèrent dans l'échantillon, mais p = 0,35 : l'écart peut être dû au hasard.`, r`On ne compare pas F à 1 : c'est la valeur p qu'on compare à 0,05.`] } },
       ],
       formules: [
         { titre: 'ANOVA (Analyse de variance)', quand: "Mesure la relation entre une variable quantitative et une variable qualitative. Compare les moyennes d'une variable numérique selon différentes valeurs d'une variable qualitative.", mots: 'anova analyse variance moyennes définition' },
         { titre: 'X et Y dans une ANOVA', quand: 'La variable indépendante (X) est toujours catégorielle. La variable dépendante (Y) est toujours numérique.', mots: 'anova indépendante catégorielle dépendante numérique' },
         { titre: 'Test t à la place de l\'ANOVA', quand: "Possible lorsque la variable catégorielle n'a que 2 modalités.", mots: 'test t deux modalités anova' },
-        { titre: 'ANOVA dans Excel', quand: 'Une colonne par catégorie, colonnes adjacentes. Données, Analyse de données, ANOVA : Facteur unique. Plage d\'entrée avec les étiquettes, « Étiquettes en première ligne », Plage de sortie.', mots: 'excel anova facteur unique analyse de données' },
         { titre: 'Présenter une ANOVA', quand: 'Indiquer la valeur F, la valeur p et les moyennes de chaque modalité de la variable qualitative. Exemple : (F = 18,74, p < 0,001), M = 3,57 et M = 2,93.', mots: 'présenter anova F p moyennes' },
-        { titre: 'Lire la sortie Excel', quand: 'Tableau RÉSUMÉ : colonne Moyenne de chaque groupe. Tableau ANOVA : colonne F et colonne Probabilité (la valeur p).', mots: 'sortie anova probabilité moyenne résumé' },
       ],
       cartes: [
         { recto: r`Que compare une ANOVA ?`, verso: r`Les moyennes d'une variable numérique selon différentes valeurs d'une variable qualitative.` },
         { recto: r`Que veut dire ANOVA ?`, verso: r`Analyse de variance.` },
         { recto: r`Dans une ANOVA, quelle variable est catégorielle ? Laquelle est numérique ?`, verso: r`L'indépendante (X) est toujours catégorielle, la dépendante (Y) toujours numérique.` },
-        { recto: r`Quel outil Excel pour l'ANOVA du cours ?`, verso: r`Données, Analyse de données, « ANOVA : Facteur unique ».` },
         { recto: r`Que faut-il indiquer pour présenter une ANOVA ?`, verso: r`La valeur F, la valeur p et les moyennes de chaque modalité de la variable qualitative.` },
-        { recto: r`Dans la sortie Excel de l'ANOVA, où lit-on la valeur p ?`, verso: r`Dans la colonne « Probabilité » du tableau ANOVA.` },
         { recto: r`D'après la diapositive sur l'ANOVA, que permet d'inférer ce test ?`, verso: r`Des relations causales entre les variables indépendantes (X) et les variables dépendantes (Y).` },
       ],
     },
@@ -636,21 +573,21 @@ export default {
       etapes: [
         { titre: 'Le tableau à connaître par cœur',
           texte: r`<p class="idee">L'avant-dernière diapositive de contenu résume toute la séance en un tableau. Si tu ne retiens qu'une chose, c'est lui.</p>
-            ${tableau(['Technique', 'Variables', 'Statistique clé', 'Outil Excel'], [
-              ['Khi-deux', '2 qualitatives', 'χ²', '=CHISQ.TEST()'],
-              ['Corrélation', '2 quantitatives', 'r', 'Analyse de données → Corrélation'],
-              ['ANOVA', 'Y quantitative, X qualitative', 'F', 'Analyse de données → ANOVA : Facteur unique'],
+            ${tableau(['Technique', 'Variables', 'Statistique clé'], [
+              ['Khi-deux', '2 qualitatives', 'χ²'],
+              ['Corrélation', '2 quantitatives', 'r'],
+              ['ANOVA', 'Y quantitative, X qualitative', 'F'],
             ], true)}
-            <p class="note">La diapositive annonce « quatre techniques », mais son tableau n'en contient que trois. La quatrième est sans doute le test t, cité avec l'ANOVA.</p>`,
+            <p class="note">La diapositive annonce « quatre techniques », mais son tableau n'en contient que trois. La quatrième est sans doute le test t, cité avec l'ANOVA. Sa dernière colonne, « Outil Excel », est hors épreuve : retiens seulement quel test pour quelles variables, et sa statistique clé.</p>`,
           visuel: { type: 'schema', forme: 'colonnes', items: [
-            { nom: 'Khi-deux', points: ['2 qualitatives', 'Statistique clé : χ²', '=CHISQ.TEST()'] },
-            { nom: 'Corrélation', points: ['2 quantitatives', 'Statistique clé : r', 'Analyse de données, Corrélation'] },
-            { nom: 'ANOVA', points: ['Y quantitative, X qualitative', 'Statistique clé : F', 'Analyse de données, ANOVA : Facteur unique'] },
+            { nom: 'Khi-deux', points: ['2 qualitatives', 'Statistique clé : χ²'] },
+            { nom: 'Corrélation', points: ['2 quantitatives', 'Statistique clé : r'] },
+            { nom: 'ANOVA', points: ['Y quantitative, X qualitative', 'Statistique clé : F'] },
           ] } },
         { titre: 'Les points clés du cours',
           texte: r`<ul><li>L'analyse bivariée indique <b>si</b>, et <b>avec quelle intensité</b>, deux variables sont liées.</li>
             <li><b>Adaptez la technique au type de vos variables :</b> la corrélation pour deux variables quantitatives, l'ANOVA pour une variable quantitative et une qualitative, le Khi-deux pour deux variables qualitatives.</li>
-            <li>L'<b>utilitaire d'analyse de données</b> d'Excel (onglet <b>Données</b>) permet d'exécuter directement la corrélation et l'ANOVA.</li>
+            <li>L'utilitaire d'analyse de données d'Excel permet d'exécuter directement la corrélation et l'ANOVA (manipulation Excel : hors épreuve).</li>
             <li>Interprétez la <b>significativité statistique (valeur p)</b> conjointement avec la <b>taille de l'effet</b> (r, moyennes de groupe).</li>
             <li>N'oubliez pas de traiter les <b>échelles de Likert</b> comme des variables d'intervalle (= variables quantitatives).</li></ul>
             <p class="note">« Conjointement » : la valeur p dit <b>s'il y a</b> un lien, le r ou l'écart entre les moyennes dit <b>s'il est grand</b>. Un bon commentaire donne les deux.</p>` },
@@ -684,7 +621,7 @@ export default {
           visuel: { type: 'schema', forme: 'etapes', titre: 'Les six paires du devoir', items: [
             { nom: 'Q14 et Q15 : corrélation', detail: 'Satisfaction envers le refuge (indice composite des 3 affirmations) et probabilité de recommander : deux quantitatives. Même logique que Q9 et Q10 dans le cours.' },
             { nom: 'Q14 et Q17 : corrélation', detail: 'Deux échelles de Likert, donc deux indices composites à calculer d\'abord, puis une corrélation.' },
-            { nom: 'Q2 et Q5 : Khi-deux', detail: 'Genre et type d\'animal adopté : deux qualitatives. Tableau croisé dynamique, fréquences attendues, CHISQ.TEST.' },
+            { nom: 'Q2 et Q5 : Khi-deux', detail: 'Genre et type d\'animal adopté : deux qualitatives.' },
             { nom: 'Q7 et Q6', detail: 'Q7 est qualitative (oui / non). Si Q6 est traitée comme un nombre d\'animaux : ANOVA (Q7 en X, Q6 en Y). Si Q6 est traitée comme des catégories : Khi-deux.' },
             { nom: 'Q6 et Q10', detail: 'Q10 est quantitative (m²). Si Q6 est traitée comme un nombre : corrélation. Si Q6 est traitée comme des catégories : ANOVA.' },
             { nom: 'Q5 et Q11, chien ou chat seulement : ANOVA', detail: 'Type d\'animal (qualitative, X) et taille du jardin en m² (quantitative, Y). En ne gardant que chien et chat, il reste 2 modalités : d\'après le cours, un test t serait aussi possible.' },
@@ -692,23 +629,21 @@ export default {
         { titre: 'À toi',
           question: { enonce: r`Refuge : tu dois étudier la relation entre le genre (Q2) et le type d'animal adopté (Q5). Quelle analyse ?`,
             choix: [r`Un test du Khi-deux`, r`Une corrélation`, r`Une ANOVA`], bonne: 0,
-            pourquoi: [r`Deux variables qualitatives : test du Khi-deux, avec =CHISQ.TEST().`,
+            pourquoi: [r`Deux variables qualitatives : test du Khi-deux.`,
               r`La corrélation demande deux variables quantitatives. Ni le genre ni le type d'animal ne sont des nombres.`,
               r`L'ANOVA demande une variable quantitative (Y) dont on compare les moyennes. Ici aucune des deux n'est quantitative.`] } },
       ],
       formules: [
-        { titre: 'Khi-deux', quand: 'Variables : 2 qualitatives. Statistique clé : χ². Outil Excel : =CHISQ.TEST().', mots: 'résumé khi-deux quel test' },
-        { titre: 'Corrélation', quand: 'Variables : 2 quantitatives. Statistique clé : r. Outil Excel : Analyse de données → Corrélation.', mots: 'résumé corrélation quel test' },
-        { titre: 'ANOVA', quand: 'Variables : Y quantitative, X qualitative. Statistique clé : F. Outil Excel : Analyse de données → ANOVA : Facteur unique.', mots: 'résumé anova quel test' },
+        { titre: 'Khi-deux', quand: 'Variables : 2 qualitatives. Statistique clé : χ².', mots: 'résumé khi-deux quel test' },
+        { titre: 'Corrélation', quand: 'Variables : 2 quantitatives. Statistique clé : r.', mots: 'résumé corrélation quel test' },
+        { titre: 'ANOVA', quand: 'Variables : Y quantitative, X qualitative. Statistique clé : F.', mots: 'résumé anova quel test' },
         { titre: 'Valeur p et taille de l\'effet', quand: "Interpréter la significativité statistique (valeur p) conjointement avec la taille de l'effet (r, moyennes de groupe).", mots: 'taille effet significativité' },
-        { titre: 'Utilitaire d\'analyse de données', quand: "Dans Excel, onglet Données. Il exécute directement la corrélation et l'ANOVA (le Khi-deux passe par la fonction CHISQ.TEST).", mots: 'utilitaire analyse de données onglet données' },
       ],
       cartes: [
-        { recto: r`Khi-deux : variables, statistique clé, outil Excel ?`, verso: r`2 qualitatives, χ², =CHISQ.TEST().` },
-        { recto: r`Corrélation : variables, statistique clé, outil Excel ?`, verso: r`2 quantitatives, r, Analyse de données → Corrélation.` },
-        { recto: r`ANOVA : variables, statistique clé, outil Excel ?`, verso: r`Y quantitative et X qualitative, F, Analyse de données → ANOVA : Facteur unique.` },
+        { recto: r`Khi-deux : quelles variables, quelle statistique clé ?`, verso: r`2 qualitatives, χ².` },
+        { recto: r`Corrélation : quelles variables, quelle statistique clé ?`, verso: r`2 quantitatives, r.` },
+        { recto: r`ANOVA : quelles variables, quelle statistique clé ?`, verso: r`Y quantitative et X qualitative, F.` },
         { recto: r`Avec quoi interprète-t-on la valeur p « conjointement » ?`, verso: r`Avec la taille de l'effet : le r, ou les moyennes de groupe.` },
-        { recto: r`Quels tests l'utilitaire d'analyse de données exécute-t-il directement ?`, verso: r`La corrélation et l'ANOVA (onglet Données).` },
         { recto: r`Refuge : que faire avant d'analyser Q14, mesurée par trois affirmations ?`, verso: r`Créer un indice composite : la moyenne des trois items pour chaque répondant.` },
       ],
     },
@@ -775,7 +710,7 @@ export default {
     { id: 'h9', notion: 'hypothese', enonce: r`Le Khi-deux entre l'expérience précédente et le motif du séjour donne $p = 0{,}6963$. Quelle phrase est correcte ?`,
       choix: [r`Nous rejetons l'hypothèse nulle : les deux variables sont liées`, r`Nous ne rejetons pas l'hypothèse nulle : aucune relation statistiquement significative`, r`La relation est forte, car la valeur p est proche de 1`], bonne: 1,
       pourquoi: [r`On rejette l'hypothèse nulle seulement si la valeur p est inférieure à 0,05.`, r`0,6963 est supérieur à 0,05. C'est la formulation du cours : nous ne rejetons pas l'hypothèse nulle.`, r`La valeur p ne mesure pas la force d'une relation. Une grande valeur p signale l'absence de relation significative.`] },
-    { id: 'h10', notion: 'hypothese', enonce: r`Excel affiche une valeur p de 0,0000 (4 décimales), que l'on note $p < 0{,}001$. Le résultat est-il significatif ?`,
+    { id: 'h10', notion: 'hypothese', enonce: r`Arrondie à quatre décimales, une valeur p s'écrit 0,0000, ce que l'on note $p < 0{,}001$. Le résultat est-il significatif ?`,
       choix: [r`Oui, car 0,001 est bien en dessous du seuil de 0,05`, r`Non, car une valeur aussi petite est négligeable`, r`Non, car la valeur p doit dépasser 0,05 pour être significative`], bonne: 0,
       pourquoi: [r`0,001 = 0,1 %, bien en dessous de 5 %. Plus la valeur p est petite, plus le lien est significatif.`, r`C'est le piège : une petite valeur p n'est pas « négligeable », elle signale au contraire un lien très significatif.`, r`C'est l'inverse : la relation est significative quand la valeur p est inférieure à 0,05.`] },
     { id: 'h11', notion: 'hypothese', enonce: r`Laquelle de ces propositions est une hypothèse de recherche (H) ?`,
@@ -857,7 +792,7 @@ export default {
         correction: [[r`On multiplie le total de la ligne par le total de la colonne.`, r`${L} \times ${C} = ${fr(L * C)}`], [r`On divise par le total général (diviser par 100 : on enlève deux zéros).`, r`\dfrac{${fr(L * C)}}{100} = ${att}`]] };
     } },
     { id: 'k7', notion: 'khideux', enonce: r`Hôtel : on observe 90 nouveaux clients sans service supplémentaire, alors que la fréquence attendue est 74,56. Que montre cet écart ?`,
-      choix: [r`Plus de nouveaux clients sans service que sous l'hypothèse d'indépendance`, r`Une erreur de calcul dans le tableau croisé dynamique`, r`74,56 % des nouveaux clients n'ont utilisé aucun service`], bonne: 0,
+      choix: [r`Plus de nouveaux clients sans service que sous l'hypothèse d'indépendance`, r`Une erreur de calcul dans le tableau de contingence`, r`74,56 % des nouveaux clients n'ont utilisé aucun service`], bonne: 0,
       pourquoi: [r`La fréquence attendue est ce qu'on aurait compté sans lien entre les variables. On en observe davantage.`, r`Un écart entre observé et attendu n'est pas une erreur : c'est justement ce que le test mesure.`, r`74,56 est un nombre de personnes (une fréquence attendue), pas un pourcentage.`] },
     { id: 'k8', notion: 'khideux', enonce: r`Les fréquences attendues sont :`,
       choix: [r`les effectifs réellement comptés dans la base de données`, r`les pourcentages en ligne du tableau croisé`, r`les effectifs qu'on obtiendrait si les deux variables étaient indépendantes`], bonne: 2,
@@ -879,44 +814,17 @@ export default {
       attendu: [r`La <b>formule</b> et le calcul : $60 \times 65 \div 130 = 30$.`, r`La comparaison : <b>40 observés</b> contre <b>30 attendus</b>.`, r`Le sens de l'écart : les hommes préfèrent B plus souvent que sous indépendance.`, r`La prudence : il faut la <b>valeur p</b> pour conclure.`] },
 
     /* ---------- Khi-deux : Excel et interprétation ---------- */
-    { id: 'e1', notion: 'khiexcel', enonce: r`Dans quel ordre réalise-t-on un test du Khi-deux sur Excel ?`,
-      choix: [r`Tableau des fréquences observées, fréquences attendues, puis CHISQ.TEST`, r`CHISQ.TEST, fréquences attendues, puis tableau des fréquences observées`, r`Fréquences attendues, tableau des fréquences observées, puis CHISQ.TEST`], bonne: 0,
-      pourquoi: [r`Les trois étapes du cours, dans cet ordre.`, r`CHISQ.TEST a besoin des deux tableaux : il ne peut venir qu'à la fin.`, r`Les fréquences attendues se calculent à partir des fréquences observées : il faut d'abord le tableau observé.`] },
-    { id: 'e2', notion: 'khiexcel', enonce: r`Quelle fonction Excel calcule la valeur p du test du Khi-deux ?`,
-      choix: [r`T.DIST.2T`, r`CHISQ.TEST`, r`ANOVA : Facteur unique`], bonne: 1,
-      pourquoi: [r`T.DIST.2T sert à calculer la valeur p d'une corrélation.`, r`=CHISQ.TEST(plage réelle ; plage attendue) renvoie la valeur p.`, r`C'est l'outil de l'utilitaire d'analyse pour comparer des moyennes, pas pour le Khi-deux.`] },
-    { id: 'e3', notion: 'khiexcel', enonce: r`Avec quel outil Excel crée-t-on le tableau des fréquences observées ?`,
-      choix: [r`L'utilitaire Analyse de données`, r`La fonction CHISQ.TEST`, r`Un tableau croisé dynamique (PivotTable)`], bonne: 2,
-      pourquoi: [r`L'utilitaire d'analyse sert à la corrélation et à l'ANOVA.`, r`CHISQ.TEST calcule la valeur p, une fois les deux tableaux prêts.`, r`Insert, puis PivotTable : la même fonction que celle utilisée lors du cours précédent.`] },
-    { id: 'e4', notion: 'khiexcel', enonce: r`Dans le tableau croisé dynamique, quel calcul sélectionne-t-on pour le champ de valeur ?`,
-      choix: [r`COUNT (Nombre)`, r`Sum (Somme)`, r`Average (Moyenne)`], bonne: 0,
-      pourquoi: [r`On veut le nombre de répondants dans chaque case : COUNT.`, r`La somme additionnerait les codes 0 et 1, ce qui ne donne pas un nombre de personnes.`, r`La moyenne d'une variable qualitative codée n'a pas de sens.`] },
-    { id: 'e5', notion: 'khiexcel', enonce: r`Dans CHISQ.TEST, que met-on dans « Plage réelle » ?`,
-      choix: [r`Les fréquences du tableau Fréquence attendue`, r`Les fréquences du tableau Fréquence observée`, r`Les totaux de lignes et de colonnes`], bonne: 1,
-      pourquoi: [r`Elles vont dans « Plage attendue ».`, r`Plage réelle : les fréquences observées. Plage attendue : les fréquences attendues.`, r`Dans l'exemple du cours, les plages ne contiennent que les cases du milieu, sans les totaux.`] },
-    { id: 'e6', notion: 'khiexcel', enonce: r`Excel affiche la valeur p sous la forme 4,35123E-07. Que fais-tu ?`,
-      choix: [r`Je recommence le calcul : c'est un message d'erreur`, r`Je conclus que la valeur p vaut 4,35, donc qu'il n'y a pas de relation`, r`Clic droit, Format de cellule, Nombre, 4 décimales, puis j'écris p < 0,001`], bonne: 2,
-      pourquoi: [r`Ce n'est pas une erreur : c'est la notation scientifique d'un nombre très petit.`, r`« E-07 » décale la virgule de 7 rangs vers la gauche : le nombre vaut 0,000000435, pas 4,35.`, r`C'est la manipulation du cours. La cellule affiche 0,0000 et on note p < 0,001.`] },
     { id: 'e7', notion: 'khiexcel', enonce: r`Khi-deux entre Q3 (séjours précédents) et Q5 (services supplémentaires) : p < 0,001. Quelle interprétation est correcte ?`,
       choix: [r`L'utilisation de services supplémentaires diffère significativement entre les nouveaux clients et les clients fidèles`, r`Les nouveaux clients et les clients fidèles utilisent les services dans les mêmes proportions`, r`Moins de 0,1 % des clients ont utilisé un service supplémentaire`], bonne: 0,
       pourquoi: [r`La valeur p est bien en dessous de 0,05 : relation statistiquement significative entre Q3 et Q5.`, r`Ce serait la conclusion d'un test non significatif (valeur p supérieure à 0,05).`, r`La valeur p n'est pas un pourcentage de clients. D'après le tableau, 32,22 % des clients ont utilisé un service.`] },
-    { id: 'e8', notion: 'khiexcel', enonce: r`Nouveaux clients : 20 utilisateurs de services sur 110. Clients fidèles : 38 sur 70. Pourquoi présenter des pourcentages dans le rapport ?`, choix: [r`Les groupes n'ont pas la même taille : les pourcentages se comparent`, r`CHISQ.TEST ne fonctionne qu'avec des pourcentages`, r`Pour ne pas révéler la taille des groupes, jugée confidentielle`], bonne: 0,
-      pourquoi: [r`Les pourcentages facilitent l'interprétation et la comparaison entre les groupes.`, r`CHISQ.TEST s'applique aux fréquences observées et attendues, pas aux pourcentages.`, r`Rien de confidentiel : c'est une question de lisibilité.`] },
+    { id: 'e8', notion: 'khiexcel', enonce: r`Nouveaux clients : 20 utilisateurs de services sur 110. Clients fidèles : 38 sur 70. Pourquoi présenter des pourcentages dans le rapport ?`, choix: [r`Les groupes n'ont pas la même taille : les pourcentages se comparent`, r`Le Khi-deux ne se calcule qu'avec des pourcentages`, r`Pour ne pas révéler la taille des groupes, jugée confidentielle`], bonne: 0,
+      pourquoi: [r`Les pourcentages facilitent l'interprétation et la comparaison entre les groupes.`, r`Le Khi-deux compare des fréquences observées et attendues, pas des pourcentages.`, r`Rien de confidentiel : c'est une question de lisibilité.`] },
     { id: 'e9', notion: 'khiexcel', enonce: r`Khi-deux entre Q3 (séjours précédents) et Q4 (motif du séjour) : p = 0,6963. Que conclure ?`,
       choix: [r`Les nouveaux clients viennent significativement plus souvent pour affaires`, r`Il existe une relation significative, car 0,6963 est supérieur à 0,05`, r`Nouveaux et fidèles ne diffèrent pas significativement quant au motif du séjour`], bonne: 2,
       pourquoi: [r`Sans relation significative, on ne commente pas de différence entre les groupes.`, r`C'est l'inverse : la relation est significative quand la valeur p est inférieure à 0,05.`, r`Valeur p supérieure à 0,05 : nous ne rejetons pas l'hypothèse nulle.`] },
     { id: 'e10', notion: 'khiexcel', enonce: r`Tableau en pourcentages du cours : « Client pour la première fois, Non » = 81,82 %. Quelle phrase est correcte ?`,
       choix: [r`81,82 % des clients qui n'ont utilisé aucun service sont des nouveaux clients`, r`81,82 % des nouveaux clients n'ont utilisé aucun service supplémentaire`, r`81,82 % de tous les clients sont des nouveaux clients sans service`], bonne: 1,
       pourquoi: [r`Ce serait un pourcentage en colonne (90 sur 122, soit 73,77 %).`, r`Chaque ligne fait 100 % : 90 nouveaux clients sur 110, soit 81,82 %.`, r`Ce serait un pourcentage du total général (90 sur 180, soit 50 %).`] },
-    { id: 'e11', notion: 'khiexcel', enonce: r`Après avoir créé le tableau croisé dynamique des fréquences observées, comment prépare-t-on le tableau « Fréquence attendue » ?`,
-      choix: [r`On copie le tableau et on le colle comme valeurs, puis on applique la formule à chaque case`, r`On relance un second tableau croisé dynamique avec l'option « Average »`, r`On laisse CHISQ.TEST le créer automatiquement`], bonne: 0,
-      pourquoi: [r`Copier, coller comme valeurs, nommer « Fréquence attendue », puis total de ligne × total de colonne ÷ total général dans chaque case.`, r`La moyenne ne donne pas les fréquences attendues : il faut la formule des totaux.`, r`CHISQ.TEST a besoin que la plage attendue existe déjà : il ne la calcule pas.`] },
-    { id: 'e12', notion: 'khiexcel', enonce: r`Que renvoie la fonction CHISQ.TEST ?`,
-      choix: [r`Le tableau des fréquences attendues`, r`Le coefficient de corrélation`, r`La valeur p du test du Khi-deux`], bonne: 2,
-      pourquoi: [r`Les fréquences attendues se calculent avant, case par case.`, r`Le coefficient de corrélation vient de l'outil Corrélation, pour deux variables quantitatives.`, r`Troisième étape du cours : calculer la valeur p à l'aide de CHISQ.TEST.`] },
-    { id: 'eo1', notion: 'khiexcel', ouverte: true, enonce: r`Décrivez les étapes à suivre pour réaliser un test du Khi-deux dans Excel.`,
-      modele: r`On crée d'abord un tableau des fréquences observées à l'aide d'un tableau croisé dynamique (une variable en lignes et en valeurs, l'autre en colonnes, avec le calcul COUNT). On calcule ensuite les fréquences attendues à partir des fréquences observées, en appliquant à chaque case la formule total de ligne × total de colonne ÷ total général. Enfin, on calcule la valeur p avec la fonction CHISQ.TEST, en indiquant la plage des fréquences observées et celle des fréquences attendues. Si la valeur p s'affiche en notation scientifique, on règle le format de la cellule sur 4 décimales.`,
-      attendu: [r`Étape 1 : <b>tableau des fréquences observées</b> avec un tableau croisé dynamique.`, r`Étape 2 : <b>fréquences attendues</b> (total de ligne × total de colonne ÷ total général).`, r`Étape 3 : valeur p avec <b>CHISQ.TEST</b> (plage réelle, plage attendue).`, r`Le bon <b>ordre</b> des trois étapes.`] },
     { id: 'eo2', notion: 'khiexcel', ouverte: true, enonce: r`Un test du Khi-deux entre « client pour la première fois / client fidèle » et « a utilisé un service supplémentaire : non / oui » donne p < 0,001. En ligne : 81,82 % des nouveaux clients ont répondu non ; 54,29 % des clients fidèles ont répondu oui. Rédigez l'interprétation.`,
       modele: r`Le test du Khi-deux révèle une relation statistiquement significative entre les séjours précédents et l'utilisation de services supplémentaires (p < 0,001), la valeur p étant bien inférieure au seuil de 0,05. L'utilisation de services supplémentaires diffère donc significativement entre les nouveaux clients et les clients fidèles. Plus précisément, la plupart des nouveaux clients (81,82 %) n'ont utilisé aucun service supplémentaire, alors qu'environ la moitié des clients fidèles (54,29 %) en ont utilisé au moins un.`,
       attendu: [r`Le verdict : relation <b>statistiquement significative</b>, avec <b>p &lt; 0,001</b> cité.`, r`La comparaison au <b>seuil de 0,05</b>.`, r`La description avec les <b>pourcentages</b> des deux groupes.`, r`Le sens : les clients fidèles utilisent davantage les services.`] },
@@ -930,8 +838,8 @@ export default {
 
     /* ---------- La corrélation et le r de Pearson ---------- */
     { id: 'r1', notion: 'correlation', enonce: r`Q9 et Q10 : $r = 0{,}77$. Que mesure ce nombre ?`, choix: [r`La force et la direction de la relation linéaire entre les deux variables`, r`La part des clients satisfaits qui recommandent l'hôtel`, r`La probabilité que la relation soit due au hasard`], bonne: 0,
-      pourquoi: [r`C'est la définition du r de Pearson.`, r`r n'est pas un pourcentage de clients.`, r`Dire si la relation peut être due au hasard, c'est le rôle de la valeur p (qu'Excel ne donne pas avec r), pas celui de r.`] },
-    { id: 'r2', notion: 'correlation', enonce: r`Excel renvoie $r = 1{,}24$ pour une corrélation. Que conclure ?`, choix: [r`C'est impossible : r est toujours compris entre –1 et +1`, r`La corrélation est positive et très forte`, r`La corrélation est significative, car r dépasse 1`], bonne: 0,
+      pourquoi: [r`C'est la définition du r de Pearson.`, r`r n'est pas un pourcentage de clients.`, r`Dire si la relation peut être due au hasard, c'est le rôle de la valeur p, pas celui de r.`] },
+    { id: 'r2', notion: 'correlation', enonce: r`Un camarade annonce $r = 1{,}24$ pour une corrélation. Que conclure ?`, choix: [r`C'est impossible : r est toujours compris entre –1 et +1`, r`La corrélation est positive et très forte`, r`La corrélation est significative, car r dépasse 1`], bonne: 0,
       pourquoi: [r`Le r de Pearson est toujours compris entre –1 et +1.`, r`Au-delà de 1, ce n'est pas « très fort » : ce n'est pas un r.`, r`La significativité se lit sur la valeur p, et r ne peut pas dépasser 1.`] },
     { id: 'r3', notion: 'correlation', enonce: r`Que signifie $r = 0$ ?`,
       choix: [r`Une corrélation positive parfaite entre les deux variables`, r`Un résultat statistiquement significatif au seuil de 0,05`, r`Aucune relation linéaire entre les deux variables`], bonne: 2,
@@ -948,12 +856,6 @@ export default {
     { id: 'r7', notion: 'correlation', enonce: r`Laquelle de ces trois corrélations est la plus forte ?`,
       choix: [r`$r = -0{,}90$`, r`$r = 0{,}70$`, r`$r = 0{,}30$`], bonne: 0,
       pourquoi: [r`La force se lit sur l'ampleur, sans le signe : 0,90 est la plus proche de 1.`, r`0,70 est modérée : moins proche de 1 que 0,90.`, r`0,30 est proche de 0 : c'est la plus faible des trois.`] },
-    { id: 'r8', notion: 'correlation', enonce: r`Où trouve-t-on l'outil Corrélation dans Excel ?`,
-      choix: [r`Insert, puis PivotTable (tableau croisé dynamique)`, r`Ruban Données, Analyse de données, Corrélation`, r`Bouton fx, puis fonction CHISQ.TEST`], bonne: 1,
-      pourquoi: [r`C'est le chemin du tableau croisé dynamique, utilisé pour le Khi-deux.`, r`Analyse de données depuis le ruban Données, puis Corrélation.`, r`CHISQ.TEST calcule la valeur p du Khi-deux.`] },
-    { id: 'r9', notion: 'correlation', enonce: r`Avant de lancer la corrélation dans Excel, les deux variables doivent :`,
-      choix: [r`être triées par ordre croissant`, r`être transformées en pourcentages`, r`se trouver dans des colonnes adjacentes`], bonne: 2,
-      pourquoi: [r`Le tri sert à préparer l'ANOVA, pas la corrélation.`, r`On garde les valeurs brutes : aucun passage en pourcentages.`, r`Si elles ne sont pas côte à côte, on copie et on colle l'une des variables à côté de l'autre.`] },
     { id: 'r10', notion: 'correlation', enonce: r`Nuage de points : quand le prix augmente, la quantité achetée baisse, et les points sont très proches d'une droite. Quel r est le plus plausible ?`, choix: [r`$r = -0{,}90$`, r`$r = 0{,}90$`, r`$r = -0{,}30$`], bonne: 0,
       pourquoi: [r`Sens opposé : signe moins. Points très proches d'une droite : forte (entre 0,8 et 1 en valeur absolue).`, r`Le signe + voudrait dire que les deux variables augmentent ensemble.`, r`–0,30 est une corrélation faible : les points seraient très dispersés.`] },
     { id: 'r11', notion: 'correlation', gen: () => {
@@ -969,60 +871,45 @@ export default {
       return { enonce: r`Avec l'échelle du cours, comment qualifier $r = ${fr(val, 2, true)}$ ?`, choix, bonne: 0, pourquoi,
         correction: [[r`Le signe donne la direction.`, r`r ${signe > 0 ? '>' : '<'} 0 \;\Rightarrow\; \text{${dir}}`], [r`L'ampleur (la valeur sans le signe) donne la force : de 0,8 à 1 forte, de 0,6 à 0,8 modérée, en dessous de 0,6 faible.`, r`${fr(a, 2, true)}`]] };
     } },
-    { id: 'r12', notion: 'correlation', enonce: r`Excel renvoie 0,76908081 entre Q9 (satisfaction globale) et Q10 (intention de recommandation). Quelle lecture est correcte ?`,
+    { id: 'r12', notion: 'correlation', enonce: r`Le r de Pearson vaut 0,77 entre Q9 (satisfaction globale) et Q10 (intention de recommandation). Quelle lecture est correcte ?`,
       choix: [r`76,9 % des clients satisfaits recommandent l'hôtel`, r`Plus la satisfaction est élevée, plus l'intention de recommander l'est`, r`La relation est significative, car 0,77 est supérieur à 0,05`], bonne: 1,
       pourquoi: [r`r n'est pas un pourcentage de clients : c'est un coefficient entre –1 et +1.`, r`Corrélation positive et modérée : les deux variables varient dans le même sens.`, r`C'est la valeur p qu'on compare à 0,05, pas le r. La significativité reste à tester.`] },
     { id: 'ro1', notion: 'correlation', ouverte: true, enonce: r`Définissez la corrélation et expliquez comment on interprète le coefficient r de Pearson.`,
       modele: r`La corrélation mesure la force et la direction de la relation linéaire entre deux variables quantitatives. Elle est exprimée par le r de Pearson, qui varie de –1 (négative parfaite) à +1 (positive parfaite). Le signe indique la direction : positif, les deux variables varient dans le même sens ; négatif, elles varient en sens opposé. L'ampleur indique la force : plus r est proche de 1 ou de –1, plus la corrélation est forte ; plus il est proche de 0, plus elle est faible, et r = 0 signifie aucune relation linéaire.`,
       attendu: [r`Force et direction de la relation <b>linéaire</b> entre deux variables <b>quantitatives</b>.`, r`Le <b>r de Pearson</b>, de –1 à +1.`, r`Le <b>signe</b> donne la direction.`, r`L'<b>ampleur</b> donne la force ; r = 0 : aucune relation linéaire.`] },
-    { id: 'ro2', notion: 'correlation', ouverte: true, enonce: r`Excel renvoie un r de Pearson de 0,77 entre la satisfaction globale et l'intention de recommander l'hôtel. Interprétez la direction et la force de cette corrélation. Que reste-t-il à vérifier ?`,
-      modele: r`Le coefficient est positif : les deux variables varient dans le même sens. Sa valeur, 0,77, se situe entre 0,6 et 0,8 : la corrélation est modérée. Plus le client est satisfait globalement, plus son intention de recommander l'hôtel est élevée. Il reste à tester la significativité, c'est-à-dire à calculer la valeur p, car Excel ne la donne pas automatiquement.`,
+    { id: 'ro2', notion: 'correlation', ouverte: true, enonce: r`Le r de Pearson vaut 0,77 entre la satisfaction globale et l'intention de recommander l'hôtel. Interprétez la direction et la force de cette corrélation. Que reste-t-il à vérifier ?`,
+      modele: r`Le coefficient est positif : les deux variables varient dans le même sens. Sa valeur, 0,77, se situe entre 0,6 et 0,8 : la corrélation est modérée. Plus le client est satisfait globalement, plus son intention de recommander l'hôtel est élevée. Il reste à tester la significativité, c'est-à-dire à calculer la valeur p : r ne dit pas si le lien peut venir du hasard.`,
       attendu: [r`Direction : <b>positive</b>.`, r`Force : <b>modérée</b> (entre 0,6 et 0,8).`, r`La phrase concrète : plus de satisfaction, plus d'intention de recommander.`, r`Il reste à tester la <b>significativité</b> (valeur p).`] },
 
     /* ---------- Corrélation : significativité et présentation ---------- */
-    { id: 's1', notion: 'corrsig', enonce: r`Excel donne-t-il automatiquement la valeur p d'une corrélation ?`,
-      choix: [r`Non, il faut la calculer avec une formule`, r`Oui, elle apparaît dans le tableau de corrélation`, r`Oui, avec la fonction CHISQ.TEST`], bonne: 0,
-      pourquoi: [r`Excel n'estime pas automatiquement la valeur p de la corrélation.`, r`Le tableau de corrélation ne contient que les coefficients r.`, r`CHISQ.TEST calcule la valeur p d'un Khi-deux, pas d'une corrélation.`] },
-    { id: 's2', notion: 'corrsig', enonce: r`Quelle fonction Excel est au cœur de la formule qui donne la valeur p d'une corrélation ?`,
-      choix: [r`CHISQ.TEST`, r`T.DIST.2T`, r`COUNT`], bonne: 1,
-      pourquoi: [r`CHISQ.TEST sert au Khi-deux.`, r`=T.DIST.2T(ABS(r*SQRT((n-2)/(1-r^2)));n-2).`, r`COUNT sert à compter les répondants dans le tableau croisé dynamique.`] },
-    { id: 's3', notion: 'corrsig', enonce: r`Dans la formule de la valeur p d'une corrélation, que représente n ?`,
-      choix: [r`Le nombre de variables analysées`, r`Le nombre de décimales à afficher`, r`La taille de l'échantillon`], bonne: 2,
-      pourquoi: [r`Une corrélation porte toujours sur deux variables. n compte les répondants.`, r`Le nombre de décimales (4) se règle dans le format de cellule.`, r`n est la taille de l'échantillon : 180 dans l'exemple de l'hôtel.`] },
     { id: 's4', notion: 'corrsig', enonce: r`$r = 0{,}77$ entre Q9 et Q10, mais tu n'as pas encore calculé la valeur p. Que peux-tu écrire ?`, choix: [r`Qu'elle est positive et modérée, sans dire si elle est significative`, r`Qu'elle est significative, puisque r dépasse le seuil de 0,05`, r`Qu'elle est forte, puisque r dépasse le seuil de 0,6`], bonne: 0,
       pourquoi: [r`r donne la direction et la force ; « Mais est-ce significatif ? » demande la valeur p.`, r`On compare p à 0,05, jamais r.`, r`Entre 0,6 et 0,8, la corrélation est modérée ; forte commence à 0,8.`] },
-    { id: 's5', notion: 'corrsig', enonce: r`Après mise en forme à 4 décimales, la valeur p de la corrélation s'affiche 0,0000. Que conclure ?`,
+    { id: 's5', notion: 'corrsig', enonce: r`Arrondie à quatre décimales, la valeur p d'une corrélation vaut 0,0000. Que conclure ?`,
       choix: [r`La corrélation est nulle, puisque p vaut 0`, r`La valeur p est inférieure à 0,001 : c'est significatif`, r`Le calcul a échoué : une valeur p ne vaut jamais 0`], bonne: 1,
-      pourquoi: [r`C'est la valeur p qui est presque nulle, pas le r. Le r vaut 0,77.`, r`Une valeur p inférieure à 0,001 est bien en dessous de 0,05.`, r`0,0000 est l'affichage arrondi d'un nombre très petit (1,93189E-36), pas une erreur.`] },
+      pourquoi: [r`C'est la valeur p qui est presque nulle, pas le r. Le r vaut 0,77.`, r`Une valeur p inférieure à 0,001 est bien en dessous de 0,05.`, r`0,0000 est l'arrondi d'un nombre très petit, pas une erreur.`] },
     { id: 's6', notion: 'corrsig', enonce: r`r = 0,77 et p < 0,001 entre satisfaction globale et intention de recommander. Quelle phrase suit le modèle du cours ?`,
       choix: [r`« Il existe une différence significative entre les deux groupes (F = 0,77, p < 0,001). »`, r`« La satisfaction cause la recommandation dans 77 % des cas (p < 0,001). »`, r`« La corrélation est positive, modérée et significative (r de Pearson = 0,77, p < 0,001). »`], bonne: 2,
       pourquoi: [r`C'est le vocabulaire de l'ANOVA (groupes, F). Ici il n'y a pas de groupes.`, r`r n'est pas un pourcentage de cas : c'est un coefficient entre –1 et +1. La phrase du cours parle d'une augmentation « associée à » une autre.`, r`Direction, force, significativité, puis r et p entre parenthèses.`] },
-    { id: 's7', notion: 'corrsig', enonce: r`La formule de la valeur p renvoie un message d'erreur. Quelle est la cause la plus probable d'après le cours ?`,
-      choix: [r`La version linguistique d'Excel ou le séparateur (virgule ou point-virgule)`, r`L'échantillon est trop grand pour la fonction T.DIST.2T`, r`Le r de Pearson est positif, alors que la formule attend un r négatif`], bonne: 0,
-      pourquoi: [r`Le problème est généralement lié à des différences de noms de fonctions, de séparateurs ou de configuration locale.`, r`La taille de l'échantillon entre dans la formule sans poser de problème.`, r`La formule prend la valeur absolue de r (ABS) : le signe ne gêne pas.`] },
     { id: 's8', notion: 'corrsig', enonce: r`Avant de corréler la satisfaction du petit-déjeuner (Q7, trois affirmations) et la satisfaction globale (Q9), que faut-il faire ?`,
-      choix: [r`Trier la base selon Q7, puis créer une colonne par modalité de Q7`, r`Calculer l'indice composite de Q7, en colonne adjacente à Q9`, r`Construire un tableau croisé dynamique entre Q7 et Q9`], bonne: 1,
-      pourquoi: [r`C'est la préparation d'une ANOVA.`, r`Ce sont les deux rappels de la diapositive.`, r`Le tableau croisé dynamique sert au Khi-deux, pour deux variables qualitatives.`] },
+      choix: [r`Séparer les scores de Q9 selon chaque modalité de Q7`, r`Calculer l'indice composite de Q7 : la moyenne des trois items`, r`Construire un tableau de contingence entre Q7 et Q9`], bonne: 1,
+      pourquoi: [r`C'est la préparation d'une ANOVA, qui compare des groupes. Q7 n'est pas une variable qualitative.`, r`C'est le rappel de la diapositive : une échelle à plusieurs items devient un indice composite avant la corrélation.`, r`Le tableau de contingence sert au Khi-deux, pour deux variables qualitatives.`] },
     { id: 's9', notion: 'corrsig', enonce: r`Entre la satisfaction du petit-déjeuner et la satisfaction globale : r = 0,40 et p < 0,001. Quelle phrase est correcte ?`,
       choix: [r`Une augmentation de la satisfaction du petit-déjeuner est associée à une diminution de la satisfaction globale`, r`Il n'existe aucune relation significative entre les deux variables`, r`Une augmentation de la satisfaction concernant le petit-déjeuner est associée à une augmentation de la satisfaction globale`], bonne: 2,
       pourquoi: [r`r est positif : les deux variables varient dans le même sens.`, r`p < 0,001 est inférieur à 0,05 : la corrélation est significative.`, r`Corrélation positive et significative : les deux satisfactions augmentent ensemble.`] },
     { id: 's10', notion: 'corrsig', enonce: r`Une corrélation donne r = 0,30 et p = 0,20. Que conclure ?`,
       choix: [r`La corrélation n'est pas statistiquement significative`, r`La corrélation est significative, car r est positif`, r`La corrélation est significative, car 0,20 est inférieur à 0,30`], bonne: 0,
       pourquoi: [r`La valeur p (0,20) est supérieure à 0,05 : aucune relation statistiquement significative.`, r`Le signe de r donne la direction, pas la significativité.`, r`On ne compare pas p à r. On compare p au seuil de 0,05.`] },
-    { id: 's11', notion: 'corrsig', enonce: r`Dans la formule du cours, par quoi remplace-t-on r et n ?`,
-      choix: [r`Par les noms des deux variables, entre guillemets`, r`Par leurs valeurs, ou par les références de leurs cellules`, r`Par la valeur p et le seuil de 0,05`], bonne: 1,
-      pourquoi: [r`La formule attend des nombres, pas des noms de variables.`, r`Exemple du cours : B3 pour r et B5 pour N.`, r`La valeur p est ce que la formule renvoie, pas ce qu'on y met.`] },
     { id: 'so1', notion: 'corrsig', ouverte: true, enonce: r`Sur 180 clients, la corrélation entre la satisfaction globale et l'intention de recommander l'hôtel donne r = 0,77 et p < 0,001. Rédigez la présentation de ce résultat.`,
       modele: r`La corrélation entre la satisfaction globale et l'intention de recommander l'hôtel est positive, modérée et significative (r de Pearson = 0,77, p < 0,001). Une augmentation de la satisfaction globale est associée à une augmentation de l'intention de recommander l'hôtel.`,
       attendu: [r`La <b>direction</b> (positive) et la <b>force</b> (modérée).`, r`La <b>significativité</b>, avec la valeur p citée.`, r`Les deux chiffres : <b>r de Pearson = 0,77</b> et <b>p &lt; 0,001</b>.`, r`Une <b>courte phrase</b> qui explique le résultat concrètement.`] },
-    { id: 'so2', notion: 'corrsig', ouverte: true, enonce: r`Comment teste-t-on la significativité d'une corrélation dans Excel, et pourquoi est-ce nécessaire ?`,
-      modele: r`Le r de Pearson donne la direction et la force de la relation, mais il ne dit pas si elle est significative. Excel n'estime pas automatiquement la valeur p de la corrélation : il faut la calculer avec la formule =T.DIST.2T(ABS(r*SQRT((n-2)/(1-r^2)));n-2), où r est le r de Pearson et n la taille de l'échantillon. On affiche ensuite la valeur p avec 4 décimales et on la compare à 0,05 : en dessous, la corrélation est significative.`,
-      attendu: [r`r donne direction et force, <b>pas la significativité</b>.`, r`Excel <b>ne calcule pas automatiquement</b> la valeur p de la corrélation.`, r`La formule <b>T.DIST.2T</b>, avec <b>r</b> et <b>n</b> (taille de l'échantillon).`, r`La comparaison de la valeur p à <b>0,05</b>.`] },
+    { id: 'so2', notion: 'corrsig', ouverte: true, enonce: r`Pourquoi un r de Pearson ne suffit-il pas pour conclure à une relation entre deux variables ? Que faut-il ajouter ?`,
+      modele: r`Le r de Pearson donne la direction et la force de la relation linéaire, mais il ne dit pas si elle est significative, c'est-à-dire si elle ne peut pas être due au hasard. Il faut donc calculer la valeur p de la corrélation, à partir de r et de la taille de l'échantillon n, et la comparer à 0,05 : en dessous, la corrélation est significative. On présente ensuite le r, la valeur p et une courte phrase.`,
+      attendu: [r`r donne direction et force, <b>pas la significativité</b>.`, r`Il faut la <b>valeur p</b> de la corrélation (calculée avec r et n).`, r`La comparaison de la valeur p à <b>0,05</b>.`] },
     { id: 'dur-s1', notion: 'corrsig', enonce: r`Sur 8 répondants : $r = 0{,}65$ et $p = 0{,}08$. Au seuil de 0,05, quelle conclusion ?`, choix: [r`Positive modérée, mais non significative`, r`Positive modérée et significative`, r`Faible, et donc non significative`], bonne: 0,
       pourquoi: [r`0,65 tombe entre 0,6 et 0,8 : modérée. Mais 0,08 > 0,05 : pas significative.`, r`La valeur p (0,08) dépasse 0,05 : le lien peut être dû au hasard.`, r`0,65 n'est pas faible ; c'est la valeur p qui empêche de conclure.`] },
 
     /* ---------- L'ANOVA ---------- */
-    { id: 'a1', notion: 'anova', enonce: r`Pourquoi le cours fait-il une ANOVA, et non un Khi-deux, entre Q3 (nouveau ou fidèle) et Q9 (satisfaction de 1 à 5) ?`, choix: [r`Q9 est traitée comme quantitative : on compare ses moyennes entre les deux groupes de Q3`, r`Q3 n'a que deux modalités, ce que le Khi-deux n'accepte pas`, r`Le Khi-deux ne fonctionne pas sous Excel avec des variables codées 0 ou 1`], bonne: 0,
+    { id: 'a1', notion: 'anova', enonce: r`Pourquoi le cours fait-il une ANOVA, et non un Khi-deux, entre Q3 (nouveau ou fidèle) et Q9 (satisfaction de 1 à 5) ?`, choix: [r`Q9 est traitée comme quantitative : on compare ses moyennes entre les deux groupes de Q3`, r`Q3 n'a que deux modalités, or le Khi-deux exige au moins trois modalités par variable`, r`Le Khi-deux ne s'applique pas aux variables codées 0 ou 1, comme Q3 (nouveau ou fidèle)`], bonne: 0,
       pourquoi: [r`Une qualitative (X) et une quantitative (Y) : ANOVA ou test t.`, r`Le cours fait un Khi-deux entre Q3 et Q5, toutes deux à deux modalités.`, r`Le codage n'a rien à voir : c'est la nature de Q9 qui décide.`] },
     { id: 'a2', notion: 'anova', enonce: r`Que compare une ANOVA ?`,
       choix: [r`Les fréquences observées et les fréquences attendues`, r`Les moyennes d'une variable quantitative entre les groupes`, r`Le r de Pearson de plusieurs paires de variables`], bonne: 1,
@@ -1030,32 +917,17 @@ export default {
     { id: 'a3', notion: 'anova', enonce: r`Dans une ANOVA, la variable indépendante est toujours :`,
       choix: [r`numérique`, r`une échelle de Likert`, r`catégorielle`], bonne: 2,
       pourquoi: [r`C'est la variable dépendante qui est toujours numérique.`, r`Une échelle de Likert est traitée comme quantitative : elle peut être la variable dépendante, pas l'indépendante.`, r`La variable indépendante (X) est toujours catégorielle : elle définit les groupes.`] },
-    { id: 'a4', notion: 'anova', enonce: r`Sortie Excel : F = 1,55 ; Probabilité = 0,2145 ; F critique = 3,89. Un camarade conclut « significatif, car F est supérieur à 1 ». Que corriges-tu ?`, choix: [r`On compare la Probabilité à 0,05 : 0,2145 > 0,05, la différence n'est pas significative`, r`Rien : F supérieur à 1 indique une différence significative`, r`On compare F à 0,05 : 1,55 > 0,05, la différence est donc significative`], bonne: 0,
-      pourquoi: [r`La valeur p se lit dans la colonne Probabilité.`, r`F n'est pas comparé à 1 : la conclusion se lit sur la valeur p.`, r`C'est la valeur p qu'on compare à 0,05, pas F.`] },
-    { id: 'a5', notion: 'anova', enonce: r`Comment réorganise-t-on les données avant une ANOVA dans Excel ?`,
-      choix: [r`On construit un tableau croisé dynamique avec COUNT`, r`On crée une colonne par groupe, avec les valeurs de Y dessous`, r`On calcule les fréquences attendues de chaque case`], bonne: 1,
-      pourquoi: [r`C'est la première étape du Khi-deux.`, r`Exemple : une colonne « Nouveaux clients » et une colonne « Clients fidèles », avec les scores de Q9, côte à côte.`, r`C'est la deuxième étape du Khi-deux.`] },
-    { id: 'a6', notion: 'anova', enonce: r`Quel outil Excel le cours utilise-t-il pour l'ANOVA ?`,
-      choix: [r`Insert, puis PivotTable (tableau croisé)`, r`La fonction T.DIST.2T, dans la barre fx`, r`Données, Analyse de données, ANOVA : Facteur unique`], bonne: 2,
-      pourquoi: [r`C'est le tableau croisé dynamique du Khi-deux.`, r`C'est la fonction de la valeur p d'une corrélation.`, r`« Anova: Single Factor » dans la fenêtre Analyse de données.`] },
-    { id: 'a7', notion: 'anova', enonce: r`À quoi sert de cocher « Étiquettes en première ligne » ?`,
-      choix: [r`Que les en-têtes soient lus comme des noms de groupes`, r`Que la valeur p s'affiche avec 4 décimales`, r`Que la base soit triée par ordre croissant`], bonne: 0,
-      pourquoi: [r`Sans cette case, Excel prendrait « Nouveaux clients » pour une donnée.`, r`Les décimales se règlent dans Format de cellule, Nombre.`, r`Le tri se fait avant, avec la flèche grise de la colonne.`] },
-    { id: 'a8', notion: 'anova', enonce: r`Sortie Excel : Moyenne « Nouveau client » = 2,93 ; Moyenne « Client fidèle » = 3,57 ; F = 18,74 ; Probabilité = 2,4905E-05. Que conclure ?`,
-      choix: [r`Les deux groupes ont la même satisfaction, car la probabilité est presque nulle`, r`Les clients fidèles sont significativement plus satisfaits que les nouveaux clients`, r`Les nouveaux clients sont significativement plus satisfaits que les clients fidèles`], bonne: 1,
-      pourquoi: [r`Une probabilité (valeur p) presque nulle signale au contraire une différence significative.`, r`p < 0,001, donc significatif, et la moyenne des clients fidèles (3,57) est la plus élevée.`, r`La différence est bien significative, mais dans l'autre sens : 3,57 est supérieur à 2,93.`] },
+    { id: 'a4', notion: 'anova', enonce: r`ANOVA : F = 1,55 ; p = 0,2145. Un camarade conclut « significatif, car F est supérieur à 1 ». Que corriges-tu ?`, choix: [r`On compare p à 0,05 : 0,2145 > 0,05, la différence n'est pas significative`, r`Rien : F supérieur à 1 indique une différence significative`, r`On compare F à 0,05 : 1,55 > 0,05, la différence est donc significative`], bonne: 0,
+      pourquoi: [r`La conclusion se lit sur la valeur p, comparée au seuil de 0,05.`, r`F n'est pas comparé à 1 : la conclusion se lit sur la valeur p.`, r`C'est la valeur p qu'on compare à 0,05, pas F.`] },
+    { id: 'a8', notion: 'anova', enonce: r`ANOVA : moyenne des nouveaux clients = 2,93 ; moyenne des clients fidèles = 3,57 ; F = 18,74 ; p < 0,001. Que conclure ?`,
+      choix: [r`Les deux groupes ont la même satisfaction, car la valeur p est presque nulle`, r`Les clients fidèles sont significativement plus satisfaits que les nouveaux clients`, r`Les nouveaux clients sont significativement plus satisfaits que les clients fidèles`], bonne: 1,
+      pourquoi: [r`Une valeur p presque nulle signale au contraire une différence significative.`, r`p < 0,001, donc significatif, et la moyenne des clients fidèles (3,57) est la plus élevée.`, r`La différence est bien significative, mais dans l'autre sens : 3,57 est supérieur à 2,93.`] },
     { id: 'a9', notion: 'anova', enonce: r`Que doit-on indiquer en présentant une ANOVA ?`,
       choix: [r`Le r de Pearson et la valeur p`, r`Les pourcentages en ligne du tableau croisé et la valeur p`, r`La valeur F, la valeur p et les moyennes de chaque groupe`], bonne: 2,
       pourquoi: [r`C'est la présentation d'une corrélation.`, r`C'est la présentation d'un Khi-deux.`, r`Consigne du cours. Exemple : (F = 18,74, p < 0,001), M = 3,57 et M = 2,93.`] },
-    { id: 'a10', notion: 'anova', enonce: r`ANOVA entre l'expérience préalable (Q3) et la durée du séjour (Q1) : moyennes 3,98 et 3,63 nuits, F = 1,55, Probabilité = 0,2145. Que conclure ?`,
+    { id: 'a10', notion: 'anova', enonce: r`ANOVA entre l'expérience préalable (Q3) et la durée du séjour (Q1) : moyennes 3,98 et 3,63 nuits, F = 1,55, p = 0,2145. Que conclure ?`,
       choix: [r`La durée du séjour ne diffère pas significativement entre les deux groupes`, r`Les nouveaux clients restent significativement plus longtemps (3,98 nuits)`, r`La relation est significative, car F est supérieur à 0,05`], bonne: 0,
       pourquoi: [r`La valeur p (0,2145) est supérieure à 0,05 : pas de relation statistiquement significative (F = 1,55, p > 0,05).`, r`3,98 est un peu au-dessus de 3,63, mais l'écart n'est pas significatif : on ne peut pas l'affirmer.`, r`C'est la valeur p qu'on compare à 0,05, pas F.`] },
-    { id: 'a11', notion: 'anova', enonce: r`Dans le tableau ANOVA d'Excel, dans quelle colonne lit-on la valeur p ?`,
-      choix: [r`F critique`, r`Probabilité`, r`Variance`], bonne: 1,
-      pourquoi: [r`« F critique » est une autre colonne. La valeur p est dans « Probabilité ».`, r`La colonne « Probabilité » contient la valeur p.`, r`« Variance » est dans le tableau RÉSUMÉ et décrit la dispersion de chaque groupe.`] },
-    { id: 'a12', notion: 'anova', enonce: r`Comment trie-t-on la base selon Q3 avant de copier les scores de Q9 ?`,
-      choix: [r`On supprime les lignes où Q3 vaut 0, puis on copie Q9`, r`On crée un tableau croisé dynamique entre Q3 et Q9`, r`On sélectionne Q3, flèche grise, puis « Croissant »`], bonne: 2,
-      pourquoi: [r`On ne supprime rien : on a besoin des deux groupes.`, r`Le tableau croisé dynamique compte des répondants. Ici on veut regrouper les lignes.`, r`Le tri range d'abord les Q3 = 0, puis les Q3 = 1, avec le reste de la base.`] },
     { id: 'a13', notion: 'anova', enonce: r`D'après le cours, quand peut-on remplacer une ANOVA par un test t ?`,
       choix: [r`Lorsque la variable catégorielle n'a que 2 modalités`, r`Lorsque les deux variables sont quantitatives`, r`Lorsque la valeur p est supérieure à 0,05`], bonne: 0,
       pourquoi: [r`Un test t peut être effectué à la place d'une ANOVA lorsque la variable catégorielle n'a que 2 modalités.`, r`Deux variables quantitatives : on fait une corrélation.`, r`Le choix du test dépend du type des variables, pas du résultat obtenu.`] },
@@ -1068,10 +940,10 @@ export default {
     { id: 'a16', notion: 'anova', enonce: r`D'après la diapositive du cours sur l'ANOVA, ce test permet :`,
       choix: [r`d'inférer des relations causales entre les variables indépendantes (X) et les variables dépendantes (Y)`, r`de mesurer la force et la direction d'une relation linéaire entre deux variables quantitatives`, r`de comparer les fréquences observées aux fréquences attendues`], bonne: 0,
       pourquoi: [r`C'est la phrase de la diapositive : « Ce test permet d'inférer des relations causales entre les variables indépendantes (X) et les variables dépendantes (Y). »`, r`C'est la définition de la corrélation.`, r`C'est ce que fait le test du Khi-deux.`] },
-    { id: 'ao1', notion: 'anova', ouverte: true, enonce: r`Une ANOVA compare la satisfaction globale des nouveaux clients (110 clients, moyenne 2,93) et des clients fidèles (70 clients, moyenne 3,57). Excel indique F = 18,74 et une probabilité de 0,0000 (4 décimales). Interprétez et présentez ce résultat.`,
+    { id: 'ao1', notion: 'anova', ouverte: true, enonce: r`Une ANOVA compare la satisfaction globale des nouveaux clients (110 clients, moyenne 2,93) et des clients fidèles (70 clients, moyenne 3,57). Le test donne F = 18,74 et p < 0,001. Interprétez et présentez ce résultat.`,
       modele: r`La valeur p est inférieure à 0,001, bien en dessous du seuil de signification de 0,05 : il existe une relation statistiquement significative entre l'expérience préalable et la satisfaction globale. Nous avons trouvé une différence significative entre les deux groupes de clients (F = 18,74, p < 0,001). Plus précisément, les clients fidèles sont significativement plus satisfaits (M = 3,57) que les nouveaux clients (M = 2,93).`,
       attendu: [r`La valeur p comparée à <b>0,05</b> : différence <b>significative</b>.`, r`Les chiffres : <b>F = 18,74</b> et <b>p &lt; 0,001</b>.`, r`Les <b>moyennes de chaque groupe</b> (3,57 et 2,93).`, r`Le sens : les <b>clients fidèles</b> sont plus satisfaits.`] },
-    { id: 'ao2', notion: 'anova', ouverte: true, enonce: r`Une ANOVA compare la durée du séjour des nouveaux clients (moyenne 3,98 nuits) et des clients fidèles (moyenne 3,63 nuits). Excel indique F = 1,55 et une probabilité de 0,2145. Interprétez et présentez ce résultat.`,
+    { id: 'ao2', notion: 'anova', ouverte: true, enonce: r`Une ANOVA compare la durée du séjour des nouveaux clients (moyenne 3,98 nuits) et des clients fidèles (moyenne 3,63 nuits). Le test donne F = 1,55 et p = 0,2145. Interprétez et présentez ce résultat.`,
       modele: r`La valeur p (0,2145) est supérieure au seuil de signification conventionnel de 0,05. Il n'existe donc pas de relation statistiquement significative entre l'expérience préalable et la durée du séjour (F = 1,55, p > 0,05). Les moyennes des nouveaux clients et des clients fidèles ne diffèrent pas significativement : la durée du séjour ne diffère pas entre les deux groupes.`,
       attendu: [r`La valeur p <b>supérieure à 0,05</b>.`, r`<b>Pas de relation</b> statistiquement significative.`, r`Les chiffres : <b>F = 1,55, p &gt; 0,05</b>.`, r`Ne pas conclure que les nouveaux clients restent plus longtemps.`] },
     { id: 'ao3', notion: 'anova', ouverte: true, enonce: r`Dans quel cas utilise-t-on une ANOVA ? Précisez le rôle et le type de chaque variable, et l'alternative possible.`,
@@ -1079,16 +951,13 @@ export default {
       attendu: [r`Une variable <b>quantitative</b> et une variable <b>qualitative</b>.`, r`Elle <b>compare les moyennes</b> entre les groupes.`, r`X <b>catégorielle</b>, Y <b>numérique</b>.`, r`Le <b>test t</b> si la variable catégorielle n'a que 2 modalités.`] },
 
     /* ---------- Résumé : quel test, quand ? ---------- */
-    { id: 'z1', notion: 'resume', enonce: r`Une sortie indique « F = 18,74 ; Probabilité = 2,49E-05 ». De quel test s'agit-il, et que conclure ?`, choix: [r`Une ANOVA ; la différence de moyennes est significative`, r`Un Khi-deux ; l'association est significative`, r`Une ANOVA ; aucune différence, car la probabilité est négligeable`], bonne: 0,
-      pourquoi: [r`F est la statistique clé de l'ANOVA ; 2,49E-05 = 0,0000249 < 0,05.`, r`La statistique clé du Khi-deux est χ², pas F.`, r`Une probabilité quasi nulle est une valeur p très petite : significatif.`] },
+    { id: 'z1', notion: 'resume', enonce: r`Un résultat indique « F = 18,74 ; p < 0,001 ». De quel test s'agit-il, et que conclure ?`, choix: [r`Une ANOVA ; la différence de moyennes est significative`, r`Un Khi-deux ; l'association est significative`, r`Une ANOVA ; aucune différence, car la valeur p est négligeable`], bonne: 0,
+      pourquoi: [r`F est la statistique clé de l'ANOVA ; p < 0,001, bien en dessous de 0,05.`, r`La statistique clé du Khi-deux est χ², pas F.`, r`Une valeur p quasi nulle signale au contraire un résultat significatif.`] },
     { id: 'z2', notion: 'resume', enonce: r`Que présente-t-on, dans l'ordre, pour un Khi-deux, une corrélation et une ANOVA ?`, choix: [r`Valeur p et pourcentages ; r et valeur p ; F, valeur p et moyennes des groupes`, r`F et valeur p ; r et valeur p ; pourcentages et valeur p`, r`r et valeur p ; pourcentages et valeur p ; F, valeur p et moyennes des groupes`], bonne: 0,
       pourquoi: [r`Khi-deux : significativité puis tableau en pourcentages. Corrélation : r, p, une phrase. ANOVA : F, p et les moyennes de chaque modalité.`, r`F appartient à l'ANOVA, pas au Khi-deux.`, r`r appartient à la corrélation, pas au Khi-deux.`] },
-    { id: 'z3', notion: 'resume', enonce: r`Quelles analyses l'utilitaire d'analyse de données d'Excel (onglet Données) exécute-t-il directement ?`,
-      choix: [r`Le Khi-deux et la corrélation`, r`Le Khi-deux et l'ANOVA`, r`La corrélation et l'ANOVA`], bonne: 2,
-      pourquoi: [r`Le Khi-deux passe par un tableau croisé dynamique et la fonction CHISQ.TEST.`, r`Le Khi-deux ne se lance pas depuis l'utilitaire : il utilise CHISQ.TEST.`, r`Point clé du cours : l'utilitaire permet d'exécuter directement la corrélation et l'ANOVA.`] },
     { id: 'z4', notion: 'resume', enonce: r`D'après les points clés, la significativité statistique (valeur p) s'interprète conjointement avec :`,
-      choix: [r`la taille de l'effet (r, moyennes de groupe)`, r`le nombre de questions du questionnaire`, r`la version linguistique d'Excel`], bonne: 0,
-      pourquoi: [r`La valeur p dit s'il y a un lien ; le r ou l'écart entre les moyennes dit s'il est grand.`, r`La longueur du questionnaire n'entre pas dans l'interprétation.`, r`La version d'Excel explique des erreurs de formule, pas le sens d'un résultat.`] },
+      choix: [r`la taille de l'effet (r, moyennes de groupe)`, r`le nombre de questions du questionnaire`, r`le nombre de modalités de la variable`], bonne: 0,
+      pourquoi: [r`La valeur p dit s'il y a un lien ; le r ou l'écart entre les moyennes dit s'il est grand.`, r`La longueur du questionnaire n'entre pas dans l'interprétation.`, r`Le nombre de modalités sert à choisir entre test t et ANOVA, pas à interpréter la valeur p.`] },
     { id: 'z5', notion: 'resume', enonce: r`Refuge : relation entre le genre (Q2) et le type d'animal adopté (Q5 : chien, chat, lapin, oiseau, petit mammifère). Quelle analyse ?`,
       choix: [r`Une corrélation`, r`Un test du Khi-deux`, r`Une ANOVA`], bonne: 1,
       pourquoi: [r`La corrélation demande deux variables quantitatives.`, r`Deux variables qualitatives : Khi-deux.`, r`L'ANOVA demande une variable quantitative dont on compare les moyennes.`] },
@@ -1105,30 +974,106 @@ export default {
       choix: [r`Deux variables qualitatives`, r`Deux variables quantitatives`, r`Y quantitative, X qualitative`], bonne: 2,
       pourquoi: [r`2 qualitatives : Khi-deux.`, r`2 quantitatives : corrélation.`, r`ANOVA : Y quantitative, X qualitative.`] },
     { id: 'z10', notion: 'resume', enonce: r`Refuge : relation entre la satisfaction envers le refuge (Q14) et le soutien futur (Q17, deux affirmations de 1 à 7). Quelle démarche ?`,
-      choix: [r`Calculer un indice composite pour chaque échelle, puis une corrélation`, r`Construire un tableau croisé dynamique, puis CHISQ.TEST`, r`Créer une colonne par modalité de Q14, puis une ANOVA`], bonne: 0,
+      choix: [r`Calculer un indice composite pour chaque échelle, puis une corrélation`, r`Faire un test du Khi-deux entre les deux échelles`, r`Créer une colonne par modalité de Q14, puis une ANOVA`], bonne: 0,
       pourquoi: [r`Deux échelles de Likert, donc deux variables quantitatives après indice composite : corrélation.`, r`Le Khi-deux concerne deux variables qualitatives.`, r`Q14 n'est pas une variable qualitative qui définit des groupes.`] },
     { id: 'z11', notion: 'resume', enonce: r`Le questionnaire du refuge demande l'âge en tranches (18-24, 25-34, 35-44…). Cette variable est :`,
       choix: [r`quantitative, comme tout âge`, r`qualitative ordinale`, r`une échelle de Likert`], bonne: 1,
       pourquoi: [r`L'âge en années serait quantitatif. Ici la réponse est une tranche, pas un nombre.`, r`Des catégories classées dans un ordre : variable ordinale, donc qualitative (rappel de la séance 5).`, r`Une échelle de Likert mesure un degré d'accord avec une affirmation.`] },
-    { id: 'z12', notion: 'resume', enonce: r`Quel outil Excel correspond au Khi-deux dans le tableau de résumé ?`,
-      choix: [r`Analyse de données → Corrélation`, r`Analyse de données → ANOVA : Facteur unique`, r`=CHISQ.TEST()`], bonne: 2,
-      pourquoi: [r`C'est l'outil de la corrélation.`, r`C'est l'outil de l'ANOVA.`, r`Le Khi-deux utilise la fonction =CHISQ.TEST().`] },
     { id: 'z13', notion: 'resume', enonce: r`Refuge, Q5 limité à « chien » et « chat », croisé avec la taille du jardin (Q11). D'après le cours, quel autre test que l'ANOVA devient possible ?`,
       choix: [r`Le test t, car la variable qualitative n'a plus que deux modalités`, r`Le Khi-deux, car il n'y a plus que deux catégories`, r`La corrélation, car le jardin se mesure en m²`], bonne: 0,
       pourquoi: [r`Un test t peut être effectué à la place d'une ANOVA lorsque la variable catégorielle n'a que 2 modalités.`, r`Le Khi-deux demande deux variables qualitatives, quel que soit le nombre de modalités.`, r`La corrélation demande que les deux variables soient quantitatives.`] },
     { id: 'z14', notion: 'resume', enonce: r`Dans le devoir sur le refuge, que demande la partie A avant les analyses bivariées ?`,
       choix: [r`De rédiger le questionnaire du refuge`, r`De mesurer les données manquantes, puis de faire les univariées`, r`De calculer directement les valeurs p des six paires`], bonne: 1,
       pourquoi: [r`Le questionnaire est fourni : le devoir porte sur l'analyse de la base de données.`, r`Même ordre que les étapes de l'analyse des données : préparer la base, univarié, puis bivarié.`, r`Les valeurs p relèvent de la partie B (analyse bivariée).`] },
-    { id: 'zo1', notion: 'resume', ouverte: true, enonce: r`Pour le Khi-deux, la corrélation et l'ANOVA, indiquez le type de variables concernées, la statistique clé et l'outil Excel.`,
-      modele: r`Le Khi-deux s'applique à deux variables qualitatives ; sa statistique clé est χ² et on utilise la fonction =CHISQ.TEST(). La corrélation s'applique à deux variables quantitatives ; sa statistique clé est r et on passe par Analyse de données, Corrélation. L'ANOVA s'applique à une variable dépendante quantitative (Y) et une variable indépendante qualitative (X) ; sa statistique clé est F et on passe par Analyse de données, ANOVA : Facteur unique.`,
-      attendu: [r`Khi-deux : <b>2 qualitatives</b>, χ², <b>=CHISQ.TEST()</b>.`, r`Corrélation : <b>2 quantitatives</b>, r, <b>Analyse de données → Corrélation</b>.`, r`ANOVA : <b>Y quantitative, X qualitative</b>, F, <b>ANOVA : Facteur unique</b>.`] },
-    { id: 'zo2', notion: 'resume', ouverte: true, enonce: r`Un refuge pour animaux veut savoir si la satisfaction des adoptants envers le refuge (trois affirmations notées de 1 à 7) est liée à la probabilité qu'ils le recommandent (échelle à sept échelons). Quelle analyse recommandez-vous, quelles étapes suivez-vous et que présentez-vous ?`,
-      modele: r`Les deux variables sont des échelles traitées comme des variables d'intervalle, donc quantitatives : je recommande une corrélation. Je calcule d'abord un indice composite de satisfaction (la moyenne des trois affirmations pour chaque répondant), je place les deux variables dans des colonnes adjacentes, puis je lance Analyse de données, Corrélation. Comme Excel ne donne pas la valeur p, je la calcule avec la formule T.DIST.2T. Je présente le r de Pearson, la valeur p et une courte phrase qui explique la direction et la force de la relation.`,
-      attendu: [r`Le choix : <b>corrélation</b>, car deux variables <b>quantitatives</b> (échelles traitées comme d'intervalle).`, r`L'<b>indice composite</b> pour l'échelle à trois affirmations.`, r`La <b>valeur p</b> calculée par formule (T.DIST.2T).`, r`La présentation : <b>r de Pearson, valeur p, courte phrase</b>.`] },
+    { id: 'zo1', notion: 'resume', ouverte: true, enonce: r`Pour le Khi-deux, la corrélation et l'ANOVA, indiquez le type de variables concernées et la statistique clé.`,
+      modele: r`Le Khi-deux s'applique à deux variables qualitatives ; sa statistique clé est χ². La corrélation s'applique à deux variables quantitatives ; sa statistique clé est le r de Pearson. L'ANOVA s'applique à une variable dépendante quantitative (Y) et une variable indépendante qualitative (X) ; sa statistique clé est F. Un test t peut remplacer l'ANOVA quand la variable qualitative n'a que deux modalités.`,
+      attendu: [r`Khi-deux : <b>2 qualitatives</b>, χ².`, r`Corrélation : <b>2 quantitatives</b>, r.`, r`ANOVA : <b>Y quantitative, X qualitative</b>, F.`] },
+    { id: 'zo2', notion: 'resume', ouverte: true, enonce: r`Un refuge pour animaux veut savoir si la satisfaction des adoptants envers le refuge (trois affirmations notées de 1 à 7) est liée à la probabilité qu'ils le recommandent (échelle à sept échelons). Quelle analyse recommandez-vous, que faites-vous avant et que présentez-vous ?`,
+      modele: r`Les deux variables sont des échelles traitées comme des variables d'intervalle, donc quantitatives : je recommande une corrélation. Je calcule d'abord un indice composite de satisfaction (la moyenne des trois affirmations pour chaque répondant), puis je calcule le r de Pearson et sa valeur p, que je compare à 0,05. Je présente le r de Pearson, la valeur p et une courte phrase qui explique la direction et la force de la relation.`,
+      attendu: [r`Le choix : <b>corrélation</b>, car deux variables <b>quantitatives</b> (échelles traitées comme d'intervalle).`, r`L'<b>indice composite</b> pour l'échelle à trois affirmations.`, r`La <b>valeur p</b> comparée à 0,05.`, r`La présentation : <b>r de Pearson, valeur p, courte phrase</b>.`] },
     { id: 'zo3', notion: 'resume', ouverte: true, enonce: r`Le même refuge veut savoir si le type d'animal adopté (chien, chat, lapin, oiseau, petit mammifère) dépend du genre de l'adoptant. Quelle analyse recommandez-vous, et comment présentez-vous le résultat ?`,
-      modele: r`Le genre et le type d'animal sont deux variables qualitatives : je recommande un test du Khi-deux. Je construis le tableau des fréquences observées avec un tableau croisé dynamique, je calcule les fréquences attendues, puis la valeur p avec CHISQ.TEST. Si la valeur p est inférieure à 0,05, la relation est statistiquement significative. Je présente la valeur p et je décris le tableau avec des pourcentages plutôt que des fréquences brutes, car ils facilitent la comparaison entre les groupes.`,
-      attendu: [r`Le choix : <b>Khi-deux</b>, car deux variables <b>qualitatives</b>.`, r`Les <b>trois étapes</b> : fréquences observées, fréquences attendues, CHISQ.TEST.`, r`La lecture de la <b>valeur p</b> par rapport à 0,05.`, r`Une présentation en <b>pourcentages</b>.`] },
+      modele: r`Le genre et le type d'animal sont deux variables qualitatives : je recommande un test du Khi-deux. Le test compare les fréquences observées aux fréquences attendues si les deux variables étaient indépendantes. Si la valeur p est inférieure à 0,05, la relation est statistiquement significative. Je présente la valeur p et je décris le tableau avec des pourcentages plutôt que des fréquences brutes, car ils facilitent la comparaison entre les groupes.`,
+      attendu: [r`Le choix : <b>Khi-deux</b>, car deux variables <b>qualitatives</b>.`, r`La comparaison <b>fréquences observées / fréquences attendues</b>.`, r`La lecture de la <b>valeur p</b> par rapport à 0,05.`, r`Une présentation en <b>pourcentages</b>.`] },
     { id: 'dur-z1', notion: 'resume', enonce: r`Sur 2 000 clients : $r = 0{,}08$ et $p = 0{,}0003$ entre l'âge et la satisfaction. Que retenir, d'après les points clés ?`, choix: [r`Significative, mais très faible`, r`Forte, puisque p est très petite`, r`Non significative, car r est inférieur à 0,05`], bonne: 0,
       pourquoi: [r`p < 0,05 : significatif. Mais r = 0,08 : corrélation faible. Les deux se lisent ensemble.`, r`p dit si le lien peut venir du hasard, pas s'il est fort.`, r`On compare p à 0,05, pas r.`] },
+    // Questions dans le style des quiz de la prof (ajout du 9 décembre)
+    { id: 'qz1', notion: 'bivariee', enonce: r`En quoi consiste l'analyse bivariée ?`,
+      choix: [r`Décrire une seule variable à la fois`, r`Rechercher des relations entre deux variables`, r`Vérifier l'exhaustivité de la base de données`, r`Étudier trois variables ou plus en même temps`], bonne: 1,
+      pourquoi: [r`C'est l'analyse univariée, qui vient avant.`, r`C'est la définition du cours : l'analyse bivariée recherche des relations entre deux variables.`, r`C'est la première étape de l'analyse des données : vérifier et préparer la base.`, r`Plus de deux variables à la fois, c'est l'analyse multivariée.`] },
+    { id: 'qz2', notion: 'bivariee', enonce: r`Dans une analyse bivariée, la variable dépendante est :`,
+      choix: [r`La variable qui sert à expliquer l'autre`, r`La variable posée en premier dans le questionnaire`, r`La variable dont on cherche à expliquer les résultats`, r`Toujours la variable qualitative du couple`], bonne: 2,
+      pourquoi: [r`C'est la variable indépendante (X).`, r`L'ordre des questions ne décide pas du rôle des variables.`, r`On explique les résultats de la variable dépendante (Y) à travers les valeurs de la variable indépendante (X).`, r`Dans une ANOVA, la variable dépendante est au contraire toujours numérique.`] },
+    { id: 'qz3', notion: 'bivariee', enonce: r`En analyse bivariée, à quoi sert le test d'hypothèse ?`,
+      choix: [r`À décrire la répartition d'une variable`, r`À traiter les données manquantes de la base`, r`À choisir la taille de l'échantillon`, r`À s'assurer que le lien observé n'est pas dû au hasard`], bonne: 3,
+      pourquoi: [r`Décrire une variable, c'est l'analyse univariée.`, r`Les données manquantes se traitent pendant la préparation de la base.`, r`La taille de l'échantillon se décide dans le plan de recherche, avant le terrain.`, r`Le test vérifie que la relation observée n'est pas due au hasard, mais statistiquement significative.`] },
+    { id: 'qz4', notion: 'bivariee', enonce: r`L'analyse multivariée étudie les liens entre :`,
+      choix: [r`Plus de deux variables à la fois`, r`Exactement deux variables`, r`Les modalités d'une seule variable`, r`Les répondants d'un même groupe`], bonne: 0,
+      pourquoi: [r`Multivariée : plusieurs variables (plus de deux) ensemble.`, r`Deux variables, c'est l'analyse bivariée.`, r`Les modalités d'une seule variable se décrivent par une analyse univariée.`, r`On relie des variables, pas des répondants.`] },
+    { id: 'qz5', notion: 'hypothese', enonce: r`D'après le cours, qu'est-ce qu'une hypothèse (H) ?`,
+      choix: [r`Un résultat démontré par un test statistique significatif`, r`La valeur critique fixée à 0,05 en sciences sociales`, r`Une affirmation non prouvée sur un phénomène qui intéresse le chercheur`, r`Une question ouverte posée aux répondants du questionnaire`], bonne: 2,
+      pourquoi: [r`Une hypothèse n'est justement pas encore prouvée : le test sert à la vérifier.`, r`0,05 est le seuil de la valeur p, pas une hypothèse.`, r`C'est la définition du cours. Elle prédit souvent une relation entre deux variables.`, r`Une question du questionnaire est une variable, pas une hypothèse.`] },
+    { id: 'qz6', notion: 'hypothese', enonce: r`Les tests statistiques servent à déterminer s'il existe suffisamment de preuves pour :`,
+      choix: [r`Rejeter l'hypothèse nulle et soutenir l'hypothèse de recherche`, r`Prouver que l'hypothèse nulle est vraie`, r`Rejeter l'hypothèse de recherche et garder l'hypothèse nulle`, r`Calculer la moyenne de chaque variable`], bonne: 0,
+      pourquoi: [r`C'est la formulation du cours.`, r`Un test ne prouve pas H₀ : au mieux, on ne la rejette pas.`, r`C'est l'inverse : on cherche des preuves contre H₀, pour soutenir H.`, r`Une moyenne décrit une variable ; elle ne teste aucune hypothèse.`] },
+    { id: 'qz7', notion: 'hypothese', enonce: r`En sciences sociales, quel seuil de valeur p utilise-t-on comme règle générale ?`,
+      choix: [r`0,001`, r`0,10`, r`0,50`, r`0,05`], bonne: 3,
+      pourquoi: [r`0,001 sert à écrire une valeur p très petite (p < 0,001), pas à fixer le seuil.`, r`0,10 est l'exemple du cours d'une valeur p non significative.`, r`0,50 est bien trop élevé : on accepterait presque n'importe quel lien.`, r`La valeur critique est fixée à 0,05 (5 %) en sciences sociales ; en médecine, elle est beaucoup plus basse.`] },
+    { id: 'qz8', notion: 'hypothese', enonce: r`Pour valider un test, on compare une valeur calculée avec :`,
+      choix: [r`La moyenne de l'échantillon`, r`Une valeur critique (la valeur p)`, r`Le r de Pearson`, r`La taille de l'échantillon`], bonne: 1,
+      pourquoi: [r`La moyenne décrit une variable ; elle ne sert pas de point de comparaison au test.`, r`C'est la procédure de validation du cours : valeur calculée contre valeur critique, fixée à 0,05.`, r`r mesure la force et la direction d'une corrélation, pas le seuil d'un test.`, r`La taille de l'échantillon n'est pas le point de comparaison du test.`] },
+    { id: 'qz9', notion: 'choix', enonce: r`Deux variables qualitatives : quel test ?`,
+      choix: [r`L'ANOVA`, r`Le coefficient de corrélation r`, r`Le test du Khi-deux`, r`Le test t`], bonne: 2,
+      pourquoi: [r`L'ANOVA relie une variable qualitative et une quantitative.`, r`La corrélation relie deux variables quantitatives.`, r`Quali-quali : test du Khi-deux.`, r`Le test t compare deux groupes sur une variable quantitative.`] },
+    { id: 'qz10', notion: 'choix', enonce: r`Deux variables quantitatives : quelle analyse ?`,
+      choix: [r`Le test du Khi-deux`, r`Le test t`, r`L'ANOVA`, r`Le coefficient de corrélation r`], bonne: 3,
+      pourquoi: [r`Le Khi-deux est réservé aux variables qualitatives.`, r`Le test t demande une variable qualitative à deux modalités.`, r`L'ANOVA demande une variable qualitative pour former les groupes.`, r`Quant-quant : coefficient de corrélation r.`] },
+    { id: 'qz11', notion: 'choix', enonce: r`Une variable qualitative et une variable quantitative : quelles analyses le cours propose-t-il ?`,
+      choix: [r`L'ANOVA ou le test t`, r`Le Khi-deux ou la corrélation`, r`La corrélation seulement`, r`Le Khi-deux seulement`], bonne: 0,
+      pourquoi: [r`Quali-quant : ANOVA, ou test t si la variable qualitative n'a que deux modalités.`, r`Le Khi-deux sert à deux qualitatives, la corrélation à deux quantitatives.`, r`La corrélation demande deux variables quantitatives.`, r`Le Khi-deux demande deux variables qualitatives.`] },
+    { id: 'qz12', notion: 'khideux', enonce: r`Dans quel tableau organise-t-on les données d'un test du Khi-deux ?`,
+      choix: [r`Un tableau de corrélation`, r`Un tableau de contingence (tableau croisé)`, r`Un tableau des moyennes de chaque groupe`, r`Un tableau de fréquences d'une seule variable`], bonne: 1,
+      pourquoi: [r`Le tableau de corrélation donne le r de Pearson entre variables quantitatives.`, r`Une variable en lignes, l'autre en colonnes : c'est le tableau de contingence.`, r`Les moyennes par groupe servent à l'ANOVA.`, r`Une seule variable, c'est l'analyse univariée ; le Khi-deux en croise deux.`] },
+    { id: 'qz13', notion: 'khideux', enonce: r`Plus les fréquences observées s'éloignent des fréquences attendues :`,
+      choix: [r`Plus les deux variables semblent indépendantes`, r`Plus la corrélation est négative`, r`Moins l'idée d'indépendance des deux variables tient`, r`Plus l'échantillon est petit`], bonne: 2,
+      pourquoi: [r`C'est l'inverse : les fréquences attendues sont celles de l'indépendance.`, r`Le Khi-deux ne donne pas de corrélation : r concerne deux variables quantitatives.`, r`Un grand écart suggère une association ; la valeur p dit si elle est significative.`, r`L'écart ne dit rien de la taille de l'échantillon.`] },
+    { id: 'qz14', notion: 'khiexcel', enonce: r`Un Khi-deux entre le genre et la marque préférée donne p = 0,02. Que conclure ?`,
+      choix: [r`Le genre et la marque préférée sont indépendants`, r`2 % des répondants préfèrent la même marque`, r`Le lien est fort, puisque p est proche de 0`, r`La préférence de marque diffère significativement selon le genre`], bonne: 3,
+      pourquoi: [r`Ce serait la conclusion d'une valeur p supérieure à 0,05.`, r`La valeur p n'est pas un pourcentage de répondants.`, r`La valeur p dit si le lien est significatif, pas s'il est fort.`, r`0,02 < 0,05 : on rejette l'hypothèse nulle, la relation est statistiquement significative.`] },
+    { id: 'qz15', notion: 'khiexcel', enonce: r`Pour présenter un Khi-deux dans le rapport, le cours conseille de décrire le tableau avec :`,
+      choix: [r`Des pourcentages plutôt que des fréquences brutes`, r`Les fréquences attendues de chaque case`, r`Le r de Pearson de chaque case`, r`La valeur F et les moyennes`], bonne: 0,
+      pourquoi: [r`Les pourcentages facilitent l'interprétation et la comparaison entre les groupes.`, r`Les fréquences attendues servent au calcul du test, pas à la présentation.`, r`r appartient à la corrélation.`, r`F et les moyennes se présentent pour une ANOVA.`] },
+    { id: 'qz16', notion: 'khiexcel', enonce: r`Qui décide quels résultats du tableau croisé mettre en avant dans le rapport ?`,
+      choix: [r`Personne : on recopie toutes les cases`, r`Le chercheur, selon ses objectifs de recherche et son message`, r`La case où l'écart à l'attendu est le plus grand, toujours`, r`La case avec la plus forte fréquence observée, toujours`], bonne: 1,
+      pourquoi: [r`Recopier tout ne fait pas passer de message ; le cours demande de choisir.`, r`C'est la remarque du cours : cela dépend de vos objectifs de recherche et du message à faire passer.`, r`Aucune règle automatique de ce type dans le cours.`, r`Aucune règle automatique de ce type dans le cours.`] },
+    { id: 'qz17', notion: 'correlation', enonce: r`Entre quelles valeurs varie le r de Pearson ?`,
+      choix: [r`Entre 0 et 1`, r`Entre 0 et 100`, r`Entre –1 et +1`, r`Entre –100 et +100`], bonne: 2,
+      pourquoi: [r`r peut être négatif : la corrélation est alors négative.`, r`r n'est pas un pourcentage.`, r`De –1 (négative parfaite) à +1 (positive parfaite).`, r`r n'est pas exprimé en pourcentage.`] },
+    { id: 'qz18', notion: 'correlation', enonce: r`La corrélation mesure la force et la direction de la relation linéaire entre :`,
+      choix: [r`Deux variables qualitatives`, r`Une variable qualitative et une quantitative`, r`Les modalités d'une même variable`, r`Deux variables quantitatives`], bonne: 3,
+      pourquoi: [r`Deux qualitatives : test du Khi-deux.`, r`Une qualitative et une quantitative : ANOVA ou test t.`, r`Une corrélation relie deux variables, pas les modalités d'une seule.`, r`C'est la définition du cours.`] },
+    { id: 'qz19', notion: 'correlation', enonce: r`Avec l'échelle du cours, comment qualifier $r = -0{,}65$ ?`,
+      choix: [r`Négative modérée`, r`Négative forte`, r`Faible, car r est négatif`, r`Positive modérée`], bonne: 0,
+      pourquoi: [r`–0,65 tombe entre –0,8 et –0,6 : négative modérée.`, r`Forte demanderait une valeur entre –1 et –0,8.`, r`Le signe donne la direction, pas la force.`, r`Le signe moins indique une corrélation négative.`] },
+    { id: 'qz20', notion: 'correlation', enonce: r`$r = 0{,}90$ entre deux variables. Avec l'échelle du cours, cette corrélation est :`,
+      choix: [r`Positive modérée`, r`Positive forte`, r`Faible`, r`Négative forte`], bonne: 1,
+      pourquoi: [r`Modérée, c'est entre 0,6 et 0,8.`, r`0,90 est entre 0,8 et 1 : positive forte.`, r`Faible, c'est entre –0,6 et 0,6.`, r`r est positif : les deux variables varient dans le même sens.`] },
+    { id: 'qz21', notion: 'corrsig', enonce: r`Pour présenter une corrélation, le cours demande d'indiquer :`,
+      choix: [r`La valeur F, la valeur p et les moyennes`, r`Les pourcentages en ligne du tableau`, r`Le r de Pearson, la valeur p et une courte phrase`, r`Le r de Pearson seulement`], bonne: 2,
+      pourquoi: [r`C'est la présentation d'une ANOVA.`, r`Les pourcentages présentent un Khi-deux.`, r`C'est la consigne du cours pour une corrélation.`, r`r seul ne dit pas si la corrélation est significative : il faut aussi la valeur p.`] },
+    { id: 'qz22', notion: 'corrsig', enonce: r`Pour savoir si une corrélation est significative, on regarde :`,
+      choix: [r`Le signe de r`, r`L'ampleur de r`, r`La taille de l'échantillon seule`, r`La valeur p`], bonne: 3,
+      pourquoi: [r`Le signe donne la direction.`, r`L'ampleur donne la force.`, r`La taille de l'échantillon entre dans le calcul de la valeur p, mais ne suffit pas à conclure.`, r`On compare la valeur p à 0,05 : en dessous, la corrélation est significative.`] },
+    { id: 'qz23', notion: 'anova', enonce: r`Que veut dire ANOVA ?`,
+      choix: [r`Analyse de variance`, r`Analyse des variables ordinales`, r`Association de variables nominales`, r`Analyse des valeurs aberrantes`], bonne: 0,
+      pourquoi: [r`ANOVA = ANalysis Of VAriance : analyse de variance.`, r`Les variables ordinales ne sont pas l'objet propre de l'ANOVA.`, r`L'association de deux variables nominales se teste avec le Khi-deux.`, r`Ce n'est pas le sens du sigle.`] },
+    { id: 'qz24', notion: 'anova', enonce: r`Dans une ANOVA, la variable dépendante est toujours :`,
+      choix: [r`Catégorielle`, r`Numérique`, r`Dichotomique`, r`Nominale`], bonne: 1,
+      pourquoi: [r`C'est la variable indépendante qui est toujours catégorielle.`, r`On compare les moyennes d'une variable numérique entre les groupes.`, r`Une variable à deux modalités peut former les groupes (X), pas être la variable dont on compare les moyennes.`, r`Une variable nominale n'a pas de moyenne : elle ne peut pas être la variable dépendante.`] },
+    { id: 'qz25', notion: 'resume', enonce: r`Quelle est la statistique clé de l'ANOVA ?`,
+      choix: [r`χ²`, r`r`, r`La moyenne`, r`F`], bonne: 3,
+      pourquoi: [r`χ² est la statistique clé du Khi-deux.`, r`r est la statistique clé de la corrélation.`, r`Les moyennes de groupe se présentent avec l'ANOVA, mais la statistique clé du test est F.`, r`Tableau « quel test, quand ? » : ANOVA, statistique clé F.`] },
+    { id: 'qz26', notion: 'resume', enonce: r`D'après les points clés du cours, l'analyse bivariée indique :`,
+      choix: [r`La répartition des réponses à une question`, r`Si, et avec quelle intensité, deux variables sont liées`, r`Le pourcentage de données manquantes`, r`La taille d'échantillon nécessaire`], bonne: 1,
+      pourquoi: [r`La répartition d'une variable relève de l'analyse univariée.`, r`C'est le premier point clé du cours.`, r`Les données manquantes se calculent pendant la préparation de la base.`, r`La taille de l'échantillon se décide dans le plan de recherche.`] },
   ],
 };
