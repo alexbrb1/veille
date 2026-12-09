@@ -230,7 +230,7 @@ function rendreLecon() {
       <span>${c.horsEpreuve ? HORS + ' ' : ''}${c.nom}, notion ${rang + 1} sur ${c.notions.length} : ${n.nom}</span>
       <button data-touche="f"><kbd>F</kbd>${memo()}</button></div>
     <div class="scene${vis ? '' : ' seul'}">
-      <div class="texte"><h1 class="fin">${fmt(e.titre.replace(/ ([:;?!])/g, "\u00a0$1"))}</h1>${e.texte ? fmt(e.texte) : ''}
+      <div class="texte">${e.horsEpreuve ? `<p><span class="hors">${typeof e.horsEpreuve === 'string' ? e.horsEpreuve : 'Hors épreuve : ne tombera pas'}</span></p>` : ''}<h1 class="fin">${fmt(e.titre.replace(/ ([:;?!])/g, "\u00a0$1"))}</h1>${e.texte ? fmt(e.texte) : ''}
         ${(e.lignes || []).map(([t, calc], k) => `<div class="ligne"><span class="n">${k + 1}</span><span>${fmt(t)}${calc ? `<span class="calcul">${fmt('$' + calc + '$')}</span>` : ''}</span></div>`).join('')}
         ${e.question ? `<p class="idee">${fmt(e.question.enonce)}</p>${optionsHTML((L.ordre = melanger(e.question.choix.map((_, k) => k))).map(k => e.question.choix[k]))}` : ''}
         <div id="retour-lecon"></div></div>

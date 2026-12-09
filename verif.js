@@ -25,7 +25,7 @@ export async function verifier(katex, seul) {
   };
   const qcm = (q, ou, nbChoix) => {
     texte(q.enonce, ou + ' énoncé');
-    if (!Array.isArray(q.choix) || (nbChoix && q.choix.length !== nbChoix)) return erreurs.push(`${ou} : ${nbChoix} choix attendus`);
+    if (!Array.isArray(q.choix) || (nbChoix && ![].concat(nbChoix).includes(q.choix.length))) return erreurs.push(`${ou} : ${[].concat(nbChoix).join(' ou ')} choix attendus`);
     q.choix.forEach((c, i) => texte(c, `${ou} choix ${i}`));
     if (new Set(q.choix).size !== q.choix.length) erreurs.push(`${ou} : deux choix identiques (${q.choix.join(' | ')})`);
     if (!Number.isInteger(q.bonne) || q.bonne < 0 || q.bonne >= q.choix.length) erreurs.push(`${ou} : « bonne » invalide`);
@@ -119,7 +119,7 @@ export async function verifier(katex, seul) {
         continue;
       }
       if (q.gen) for (let i = 0; i < 300; i++) { const avant = erreurs.length; try { qcm(q.gen(), oq, 3); } catch (e) { erreurs.push(`${oq} : le générateur plante (${e.message})`); } if (erreurs.length > avant) break; }
-      else qcm(q, oq, 3);
+      else qcm(q, oq, [3, 4]); // 4 choix : format des quiz de marché
       if (q.visuel) visuel(q.visuel, oq + ' visuel');
     }
     for (const n of c.notions) if ((parNotion[n.id] || 0) < 4) erreurs.push(`${ou}/${n.id} : seulement ${parNotion[n.id] || 0} question(s), il en faut au moins 4`);
