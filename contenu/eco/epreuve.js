@@ -449,7 +449,7 @@ export default {
         r`Si le déflateur monte, c'est justement que les prix augmentent : la hausse du PIB nominal peut alors venir des seuls prix.`] },
     { id: 's2i', notion: 'fluctuations', enonce: r`Selon le cours, que devient la co-assurance quand un choc défavorable frappe tous les ménages en même temps ?`,
       choix: [r`Elle est moins efficace, mais encore plus nécessaire`, r`Elle est moins efficace, et donc moins nécessaire`, r`Elle est plus efficace, car tous les ménages sont solidaires`, r`Elle est remplacée par l'auto-assurance de chaque ménage`], bonne: 0,
-      pourquoi: [r`C'est la diapositive : quand tout le monde est touché, personne n'a de surplus à partager, alors que chacun en a besoin.`,
+      pourquoi: [r`C'est la diapositive : quand tout le monde est touché, peu de ménages ont un surplus à partager, alors que chacun en a besoin.`,
         r`Un seul mot est faux : le cours dit qu'elle est encore <b>plus</b> nécessaire à ces moments.`,
         r`Quand tous sont touchés, les voisins n'ont plus rien à donner : elle est moins efficace.`,
         r`Le cours ne dit pas cela ; l'auto-assurance a elle aussi ses limites (contraintes de crédit).`] },
